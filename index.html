@@ -20964,7 +20964,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       if(tag === 'COLGROUP' || tag === 'COL' || tag === 'SCRIPT' || tag === 'STYLE') return;
       var cs = getComputedStyle(el);
       if(cs.display === 'none' || cs.visibility === 'hidden') return;
-      var op = parseFloat(cs.opacity); alpha *= isNaN(op) ? 1 : op;
+      var op = parseFloat(cs.opacity); if(!PAPER) alpha *= isNaN(op) ? 1 : op;
       var r = el.getBoundingClientRect(), R;
       if(tag === 'TD' || tag === 'TH'){
         mp = null; R = mapR(r, mp);
@@ -21094,6 +21094,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       + '<div class="rdl-mdshift" id="rosterDlMdShift"></div>'
       + '<div class="rdl-mdhead"><button type="button" class="rdl-mdnav" data-d="-1">&#8249;</button><span class="rdl-mdmonth" id="rosterDlMdMonth"></span><button type="button" class="rdl-mdnav" data-d="1">&#8250;</button></div>'
       + '<div class="rdl-mdcal" id="rosterDlMdCal"></div>'
+      + '<div class="rdl-mdbg" id="rosterDlMdBg"><button type="button" class="rdl-mdbgb" data-bg="white">সাদা</button><button type="button" class="rdl-mdbgb" data-bg="dark">ডার্ক</button></div>'
       + '<button type="button" class="rdl-mdgo" id="rosterDlMdGo" disabled>PNG ডাউনলোড (0 দিন)</button></div>'
       + '<div class="rdl-status" id="rosterDlStatus"></div></div>';
     document.body.appendChild(ov);
@@ -21279,8 +21280,9 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     }
     ctx.restore();
   }
-  function mdBg(){ return 'white'; }
-  function paperMode(){ return 'white'; }
+  var MD_BG_KEY = 'HSIA_RDL_MD_BG_V2';
+  function mdBg(){ try{ return localStorage.getItem(MD_BG_KEY) === 'dark' ? 'dark' : 'white'; }catch(e){ return 'white'; } }
+  function paperMode(){ return mdBg() === 'dark' ? null : 'white'; }
   function setDayKey(iso){ var inp = document.querySelector('.rd-date'); if(!inp) return false; inp.value = iso; inp.dispatchEvent(new Event('change')); return true; }
   function isoParts(iso){ var p = iso.split('-').map(Number); return { y:p[0], m:p[1] - 1, d:p[2] }; }
   function typeOf(iso, k){ var q = isoParts(iso); return String(shiftFor(k, q.y, q.m, q.d)).toLowerCase(); }
@@ -21416,6 +21418,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       if((t = e.target.closest('.rdl-mdsh'))){ mdShift = Number(t.getAttribute('data-i')); mdSel = mdSel.filter(function(iso){ return typeOf(iso, mdShift) !== 'off'; }); mdPaintAll(); }
       else if((t = e.target.closest('.rdl-mdday'))){ if(t.disabled) return; var iso = t.getAttribute('data-iso'), at = mdSel.indexOf(iso); if(at >= 0) mdSel.splice(at, 1); else mdSel.push(iso); mdPaintAll(); }
       else if((t = e.target.closest('.rdl-mdnav'))){ var nm = mdMonth.m + Number(t.getAttribute('data-d')); mdMonth = { y: mdMonth.y + Math.floor(nm / 12), m: ((nm % 12) + 12) % 12 }; mdPaintCal(); }
+      else if((t = e.target.closest('.rdl-mdbgb'))){ try{ localStorage.setItem(MD_BG_KEY, t.getAttribute('data-bg')); }catch(_){} mdPaintBg(); }
       else if((t = e.target.closest('#rosterDlMdGo'))){ if(!t.disabled) runMulti(); }
     });
   }
