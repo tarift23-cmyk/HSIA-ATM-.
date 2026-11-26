@@ -20654,6 +20654,29 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
 .rdl-tab.on i{ border-color:#1e293b; background:#1e293b; }
 .rdl-tab.on i::after{ content:''; position:absolute; left:3px; top:0; width:4px; height:8px; border:solid #cbd5e1; border-width:0 2px 2px 0; transform:rotate(45deg); }
 .rdl-tab[disabled]{ opacity:.5; pointer-events:none; }
+.rdl-md{ margin:4px 0 12px; }
+.rdl-mdshift{ display:flex; gap:6px; margin:0 0 10px; }
+.rdl-mdsh{ flex:1 1 0; border:1px solid var(--border); background:var(--panel-2); color:var(--text); border-radius:10px; padding:7px 0; font:700 13px 'Space Grotesk',sans-serif; cursor:pointer; }
+.rdl-mdsh.on{ background:#cbd5e1; color:#1e293b; border-color:transparent; }
+.rdl-mdhead{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 6px; }
+.rdl-mdnav{ border:1px solid var(--border); background:var(--panel-2); color:var(--text); border-radius:8px; width:32px; height:28px; cursor:pointer; font:700 16px 'Space Grotesk',sans-serif; }
+.rdl-mdmonth{ font:700 13px 'Space Grotesk',sans-serif; color:var(--text); }
+.rdl-mdcal{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.rdl-mdwd{ font:600 10px 'Inter',sans-serif; color:var(--muted); text-align:center; padding:2px 0; }
+.rdl-mdday{ border:1px solid var(--border); background:var(--panel-2); color:var(--text); border-radius:8px; padding:4px 0 3px; cursor:pointer; display:flex; flex-direction:column; align-items:center; line-height:1.1; font:700 13px 'Space Grotesk',sans-serif; }
+.rdl-mdday small{ font:600 9px 'Noto Sans Bengali','Inter',sans-serif; margin-top:2px; color:var(--muted); }
+.rdl-mdday.sh-morning small{ color:#f7c948; }
+.rdl-mdday.sh-afternoon small{ color:#7fd6a0; }
+.rdl-mdday.sh-night small{ color:#f08a8a; }
+.rdl-mdday.off{ opacity:.35; cursor:default; }
+.rdl-mdday.on{ box-shadow:0 0 0 2px #409cff; background:rgba(64,156,255,.18); }
+.rdl-mdbg{ display:flex; gap:6px; margin:10px 0 8px; }
+.rdl-mdbgb{ flex:1 1 0; border:1px solid var(--border); background:var(--panel-2); color:var(--text); border-radius:10px; padding:6px 0; font:700 11px 'Noto Sans Bengali','Space Grotesk',sans-serif; cursor:pointer; }
+.rdl-mdbgb.on{ background:#cbd5e1; color:#1e293b; border-color:transparent; }
+.rdl-mdgo{ width:100%; border:0; border-radius:12px; padding:11px; background:#409cff; color:#fff; font:700 14px 'Noto Sans Bengali','Space Grotesk',sans-serif; cursor:pointer; }
+.rdl-mdgo[disabled]{ opacity:.45; pointer-events:none; }
+.md-d{ font-weight:700; }
+.md-w{ font-size:11px; font-weight:600; opacity:.85; }
 </style>
 <script id="rosterDlJs">
 /* ================= Duty Roster: admin-only PNG download (All / shift A-E) =================
@@ -20787,16 +20810,17 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       while(fs > 6.5 && c.getBoundingClientRect().width > td.clientWidth - 6){ fs -= 0.5; c.style.fontSize = fs + 'px'; }
     });
   }
-  function paint(tbl, sel, single, meta, bgEl){
+  function paint(tbl, sel, single, meta, bgEl, multi){
     if(tbl.classList.contains('rr-png-full')) fitChips(tbl);
     var T = tbl.getBoundingClientRect();
     if(!T.width || !T.height) throw new Error('Roster table is not visible');
     var total = T.width;
     var di = dateInfo(), rootCS = getComputedStyle(document.documentElement);
     var textCol = (rootCS.getPropertyValue('--text') || '#F0F1F3').trim(), mutedCol = (rootCS.getPropertyValue('--muted') || '#8B909B').trim(), borderCol = (rootCS.getPropertyValue('--border') || '#454444').trim();
-    var bannerH = single ? 88 : 54;
+    if(PAPER){ textCol = '#1c1c1e'; borderCol = '#b9b3a6'; }
+    var bannerH = multi ? 66 : (single ? 88 : 54);
     var abx = null;   /* Aero Billing block (Aerodrome Assistant tab only) for the downloaded date + shift */
-    try{ if(bgEl && bgEl.closest && bgEl.closest('#rosterAsstCol') && typeof window.hsiaAeroBillingPaint === 'function') abx = window.hsiaAeroBillingPaint(sel, single, meta, di.iso); }catch(e){ abx = null; }
+    try{ if(!multi && bgEl && bgEl.closest && bgEl.closest('#rosterAsstCol') && typeof window.hsiaAeroBillingPaint === 'function') abx = window.hsiaAeroBillingPaint(sel, single, meta, di.iso); }catch(e){ abx = null; }
     var abH = abx ? abx.h + 16 : 0;
     var cw = total + 2 * PAD, chh = PAD + bannerH + GAP + T.height + abH + 10 + 16 + PAD;
     var S = Math.max(1, Math.min(4, Math.floor(Math.sqrt(12e6 / (cw * chh))))); while(S > 1 && (cw * S > 9000 || chh * S > 16000)) S--;   /* whole-number scale = crisp 1px lines */
@@ -20806,7 +20830,8 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     /* page background = first solid background above the table */
     var bgc = null;
     for(var p = bgEl.parentElement; p && !bgc; p = p.parentElement){ var c0 = col(getComputedStyle(p).backgroundColor); if(c0 && c0.a > 0.95) bgc = c0; }
-    ctx.fillStyle = bgc ? css(bgc) : '#171616'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = PAPER ? (PAPER === 'paper' ? '#fbf9f3' : '#ffffff') : (bgc ? css(bgc) : '#171616'); ctx.fillRect(0, 0, cv.width, cv.height);
+    if(PAPER === 'paper') paperTexture(ctx, cv.width, cv.height);
     ctx.scale(S, S); try{ ctx.textRendering = 'geometricPrecision'; }catch(e){}
     function rrPath(x, y, w, h, r, keep){
       r = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -20820,11 +20845,12 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
 
     /* ---- banner: date (+ shift when one shift is chosen) ---- */
     rrPath(PAD, PAD, total, bannerH, 14);
-    ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = borderCol; ctx.stroke();
+    ctx.fillStyle = PAPER ? '#ffffff' : 'rgba(255,255,255,0.06)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = borderCol; ctx.stroke();
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = textCol;
     ctx.font = "700 20px 'Space Grotesk','Inter'" + BNF;
-    ctx.fillText(di.txt + ' · ' + di.day, PAD + 16, PAD + (single ? 26 : bannerH / 2));
-    if(single){
+    if(multi){ ctx.fillText(multi.title, PAD + 16, PAD + 22); ctx.font = "600 13px 'Space Grotesk','Inter'" + BNF; ctx.fillStyle = PAPER ? '#5b5750' : mutedCol; ctx.fillText(multi.sub, PAD + 16, PAD + 48); ctx.font = "700 20px 'Space Grotesk','Inter'" + BNF; ctx.fillStyle = textCol; }
+    else ctx.fillText(di.txt + ' · ' + di.day, PAD + 16, PAD + (single ? 26 : bannerH / 2));
+    if(single && !multi){
       var mm = meta[sel], label = 'Shift ' + mm.L + ' · ' + mm.bn, sc = shColor(mm.type);
       ctx.font = "700 14px 'Space Grotesk','Inter'" + BNF;
       var pw = ctx.measureText(label).width + 26;
@@ -20852,9 +20878,9 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
         rrPath(R.x - BIG - s.spread, R.y - s.spread, R.w + 2 * s.spread, R.h + 2 * s.spread, rad + s.spread);
         ctx.fill(); ctx.restore();
       });
-      var bg = col(cs.backgroundColor);
+      var bg = paperBg(col(cs.backgroundColor));
       if(bg && bg.a > 0){ rrPath(R.x, R.y, R.w, R.h, rad); ctx.fillStyle = css(bg, alpha); ctx.fill(); }
-      var g = parseGradient(cs.backgroundImage);
+      var g = PAPER ? null : parseGradient(cs.backgroundImage);
       if(g){
         var a = g.ang * Math.PI / 180, sx = Math.sin(a), sy = -Math.cos(a), len = Math.abs(R.w * sx) + Math.abs(R.h * sy), cx = R.x + R.w / 2, cy = R.y + R.h / 2;
         var lg = ctx.createLinearGradient(cx - sx * len / 2, cy - sy * len / 2, cx + sx * len / 2, cy + sy * len / 2);
@@ -20925,7 +20951,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
         var maxW = Math.max(10, PR.w - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
         if(ctx.measureText(txt).width > maxW + 2){ while(txt.length > 1 && ctx.measureText(txt + '…').width > maxW) txt = txt.slice(0, -1); txt += '…'; }
       }
-      var tc = col(cs.color) || { r:240, g:241, b:243, a:1 }, w = ctx.measureText(txt).width, cx = R2.x + R2.w / 2, cy = R2.y + R2.h / 2;
+      var tc = paperInk(col(cs.color) || { r:240, g:241, b:243, a:1 }, el), w = ctx.measureText(txt).width, cx = R2.x + R2.w / 2, cy = R2.y + R2.h / 2;
       ctx.fillStyle = css(tc, alpha); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(txt, cx, cy);
       decoLine(cs, cx - w / 2, cx + w / 2, cy, fs, alpha, tc);
@@ -21063,7 +21089,14 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       + '<div class="rdl-sub" id="rosterDlSub"></div>'
       + '<div class="rdl-tabslab">Tables <small>(একাধিক বেছে নিলে একটাই PNG হবে)</small></div><div class="rdl-tabs" id="rosterDlTabs"></div>'
       + '<div class="rdl-posrow" id="rosterDlPosRow"><button type="button" class="rdl-posbtn" data-pos="1">With main roster position<br><small>মেইন রোস্টারের পজিশন সহ</small></button><button type="button" class="rdl-posbtn" data-pos="0">Without main roster position<br><small>শুধু rearranged</small></button></div>'
-      + '<div class="rdl-grid" id="rosterDlGrid"></div><div class="rdl-status" id="rosterDlStatus"></div></div>';
+      + '<div class="rdl-grid" id="rosterDlGrid"></div>'
+      + '<div class="rdl-md" id="rosterDlMd"><div class="rdl-tabslab">একাধিক তারিখ <small>(Shift বেছে নিন, তারপর তারিখ। অফ দিন বাছা যাবে না)</small></div>'
+      + '<div class="rdl-mdshift" id="rosterDlMdShift"></div>'
+      + '<div class="rdl-mdhead"><button type="button" class="rdl-mdnav" data-d="-1">&#8249;</button><span class="rdl-mdmonth" id="rosterDlMdMonth"></span><button type="button" class="rdl-mdnav" data-d="1">&#8250;</button></div>'
+      + '<div class="rdl-mdcal" id="rosterDlMdCal"></div>'
+      + '<div class="rdl-mdbg" id="rosterDlMdBg"><button type="button" class="rdl-mdbgb" data-bg="paper">সাদা পেপার</button><button type="button" class="rdl-mdbgb" data-bg="white">সাদা</button><button type="button" class="rdl-mdbgb" data-bg="dark">ডার্ক</button></div>'
+      + '<button type="button" class="rdl-mdgo" id="rosterDlMdGo" disabled>PNG ডাউনলোড (0 দিন)</button></div>'
+      + '<div class="rdl-status" id="rosterDlStatus"></div></div>';
     document.body.appendChild(ov);
     var close = function(){ ov.classList.remove('show'); };
     $('rosterDlClose').addEventListener('click', close);
@@ -21083,6 +21116,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       try{ localStorage.setItem('HSIA_RDL_POS_V1', b.getAttribute('data-pos')); }catch(_){}
       paintPosRow();
     });
+    mdWire();
   }
   var DL_TABS = [['rosterCtrlCol','Controllers'], ['rosterAsstCol','Aerodrome Assistant'], ['rosterCommCol','Communication'], ['rosterTHCol#th','Traffic Hand'], ['rosterTHCol#mr','Marshaller']];
   function tabOf(id){ return String(id).split('#')[0]; }
@@ -21205,6 +21239,145 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       if(thIn && oldV != null && window.hsiaTHMRRender){ thIn.value = oldV; try{ window.hsiaTHMRRender(); }catch(e){} }
     }
   }
+
+  /* ---------- paper / white / dark picture background ---------- */
+  var PAPER = null;   /* null = dark (as before); 'paper' or 'white' while a picture is painted on paper */
+  var MD_KEY = 'HSIA_RDL_MD_BG_V1';
+  var MON_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var MON_S = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var mdSel = [], mdShift = 0, mdMonth = null;
+  function lumOf(c){ return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255; }
+  function satOf(c){ return Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b); }
+  function paperBg(c){ if(!PAPER || !c) return c; if(lumOf(c) < 0.3 && satOf(c) < 60) return { r:255, g:255, b:255, a:(c.a > 0.02 ? 1 : 0) }; return c; }
+  function behindSat(el){
+    for(var e = el, i = 0; e && i < 2; e = e.parentElement, i++){ var b = col(getComputedStyle(e).backgroundColor); if(b && b.a > 0.8 && satOf(b) > 60) return true; }
+    return false;
+  }
+  function paperInk(tc, el){ if(!PAPER || !tc) return tc; if(lumOf(tc) > 0.6 && satOf(tc) < 60 && !behindSat(el)) return { r:28, g:28, b:30, a:tc.a }; return tc; }
+  function paperTexture(ctx, w, h){
+    var s = 12345; ctx.save();
+    for(var i = 0, n = Math.min(60000, Math.round(w * h / 700)); i < n; i++){
+      s = (s * 16807) % 2147483647; var x = s % w;
+      s = (s * 16807) % 2147483647; var y = s % h;
+      ctx.fillStyle = (i % 3) ? 'rgba(120,104,80,0.05)' : 'rgba(255,255,255,0.5)';
+      ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.restore();
+  }
+  function mdBg(){ try{ var v = localStorage.getItem(MD_KEY); return (v === 'white' || v === 'dark') ? v : 'paper'; }catch(e){ return 'paper'; } }
+  function paperMode(){ var v = mdBg(); return v === 'dark' ? null : v; }
+  function setDayKey(iso){ var inp = document.querySelector('.rd-date'); if(!inp) return false; inp.value = iso; inp.dispatchEvent(new Event('change')); return true; }
+  function isoParts(iso){ var p = iso.split('-').map(Number); return { y:p[0], m:p[1] - 1, d:p[2] }; }
+  function typeOf(iso, k){ var q = isoParts(iso); return String(shiftFor(k, q.y, q.m, q.d)).toLowerCase(); }
+  function shortDay(iso){ var q = isoParts(iso); return q.d + ' ' + MON_S[q.m]; }
+  function dayName(iso){ var q = isoParts(iso); return BN_DAY[new Date(Date.UTC(q.y, q.m, q.d)).getUTCDay()]; }
+
+  /* one picture: the chosen shift on several dates side by side (duty place column once, one header per date) */
+  async function shotMulti(isos, k, tbl0){
+    if(!tbl0) throw new Error('Table not found');
+    var origKey = selKey(), clones = [], holder = null, cv = null;
+    var hasPos = !!tbl0.querySelector('.rearr-from'), pc = hasPos ? (posWith() ? 'rr-png-full' : 'rr-png-nopos') : '';
+    var tabEl = tabBtn(), tabName = tabEl ? tabEl.textContent.trim() : 'Roster';
+    try{
+      for(var i = 0; i < isos.length; i++){
+        if(!setDayKey(isos[i])) throw new Error('Date box not found');
+        await frames();
+        var t = curTable(); if(!t) throw new Error('Table not found');
+        clones.push(buildShiftClone(t, k, null));
+      }
+      var base = clones[0].table, n = base.tBodies[0].rows.length;
+      for(var c = 0; c < clones.length; c++){ if(clones[c].table.tBodies[0].rows.length !== n) throw new Error('তারিখগুলোর টেবিল মিলছে না'); }
+      var table = document.createElement('table');
+      table.className = tbl0.className; if(pc) table.classList.add(pc);
+      var firstW = base.querySelector('thead th').getBoundingClientRect().width, cg = '<col style="width:' + firstW + 'px">';
+      isos.forEach(function(){ cg += '<col style="width:' + SW + 'px">'; });
+      table.innerHTML = '<colgroup>' + cg + '</colgroup>';
+      var thead = document.createElement('thead'), htr = document.createElement('tr');
+      var th0 = base.querySelector('thead th').cloneNode(true); th0.textContent = 'DUTY PLACE'; htr.appendChild(th0);
+      isos.forEach(function(iso, j){
+        var th = clones[j].table.querySelectorAll('thead th')[1].cloneNode(true), ty = typeOf(iso, k);
+        th.innerHTML = '<div class="md-d">' + shortDay(iso) + '</div><div class="md-w">' + dayName(iso) + '</div><span class="rd-sub d-' + ty + '">' + (BN_SH[ty] || '') + '</span>';
+        htr.appendChild(th);
+      });
+      thead.appendChild(htr); table.appendChild(thead);
+      var tbody = document.createElement('tbody'), brows = base.tBodies[0].rows;
+      for(var r = 0; r < n; r++){
+        var tr = document.createElement('tr'); tr.className = brows[r].className;
+        tr.appendChild(brows[r].cells[0].cloneNode(true));
+        for(var j2 = 0; j2 < clones.length; j2++){
+          var cell = clones[j2].table.tBodies[0].rows[r].cells[1];
+          tr.appendChild(cell ? cell.cloneNode(true) : document.createElement('td'));
+        }
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      holder = document.createElement('div'); holder.className = 'roster-tablewrap';
+      holder.style.cssText = 'position:absolute;left:-10000px;top:0;overflow:visible;';
+      holder.appendChild(table); document.body.appendChild(holder);
+      table.style.width = (firstW + SW * isos.length) + 'px';
+      await frames();
+      PAPER = paperMode();
+      cv = paint(table, k, false, null, tbl0, { title: tabName + ' · Shift ' + LET[k], sub: isos.map(shortDay).join('  ·  ') });
+      return cv;
+    }finally{
+      PAPER = null;
+      clones.forEach(function(c){ c.holder.remove(); });
+      if(holder) holder.remove();
+      if(selKey() !== origKey) setDayKey(origKey);
+    }
+  }
+  async function runMulti(){
+    var btn = $('rosterDlMdGo'), st = mdSel.slice().sort();
+    if(!st.length){ status('অন্তত একটা তারিখ বাছো'); return; }
+    var tabEl = tabBtn(), origId = tabEl ? tabEl.getAttribute('data-tab') : null;
+    if(origId === 'rosterTHCol'){ status('Traffic Hand-এ একাধিক-তারিখ এখনো নেই'); return; }
+    var card = $('rosterCardOuter'), wasCollapsed = !!(card && card.classList.contains('collapsed'));
+    btn.disabled = true; status('PNG বানানো হচ্ছে…');
+    try{
+      if(wasCollapsed){ card.classList.remove('collapsed'); await frames(); }
+      var cv = await shotMulti(st, mdShift, curTable());
+      var blob = await encodePng(cv); if(!blob) throw new Error('PNG failed');
+      var slug = String(tabEl ? tabEl.textContent : 'Roster').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Roster';
+      save(blob, 'Roster_' + slug + '_' + st[0] + '_to_' + st[st.length - 1] + '_Shift-' + LET[mdShift] + '.png');
+      cv.width = cv.height = 1;
+      status('PNG ready ✓');
+      setTimeout(function(){ var ov = $('rosterDlOverlay'); if(ov) ov.classList.remove('show'); }, 700);
+    }catch(e){ status('Failed: ' + (e && e.message ? e.message : e)); }
+    if(wasCollapsed && card) card.classList.add('collapsed');
+    btn.disabled = !mdSel.length;
+  }
+
+  /* multi-day panel: shift chips, month calendar (off days greyed), background choice, download button */
+  function mdPaintShifts(){
+    $('rosterDlMdShift').innerHTML = LET.map(function(L, i){ return '<button type="button" class="rdl-mdsh' + (i === mdShift ? ' on' : '') + '" data-i="' + i + '">' + L + '</button>'; }).join('');
+  }
+  function mdPaintCal(){
+    if(!mdMonth){ var q = isoParts(selKey()); mdMonth = { y:q.y, m:q.m }; }
+    var y = mdMonth.y, m = mdMonth.m, lim = window.hsiaRosterRange ? window.hsiaRosterRange() : null;
+    var first = new Date(Date.UTC(y, m, 1)).getUTCDay(), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    var html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(function(w){ return '<div class="rdl-mdwd">' + w + '</div>'; }).join('');
+    for(var i = 0; i < first; i++) html += '<div></div>';
+    for(var d = 1; d <= days; d++){
+      var iso = y + '-' + pad2(m + 1) + '-' + pad2(d), ty = typeOf(iso, mdShift);
+      var off = ty === 'off' || !!(lim && (iso < lim.min || iso > lim.max)), on = mdSel.indexOf(iso) >= 0;
+      html += '<button type="button" class="rdl-mdday sh-' + ty + (on ? ' on' : '') + (off ? ' off' : '') + '" data-iso="' + iso + '"' + (off ? ' disabled' : '') + '><b>' + d + '</b><small>' + (BN_SH[ty] || '') + '</small></button>';
+    }
+    $('rosterDlMdCal').innerHTML = html;
+    $('rosterDlMdMonth').textContent = MON_EN[m] + ' ' + y;
+  }
+  function mdPaintBg(){ var cur = mdBg(); Array.prototype.forEach.call(document.querySelectorAll('#rosterDlMdBg .rdl-mdbgb'), function(b){ b.classList.toggle('on', b.getAttribute('data-bg') === cur); }); }
+  function mdPaintBtn(){ var b = $('rosterDlMdGo'); if(!b) return; b.textContent = '\u2B07 PNG ডাউনলোড (' + mdSel.length + ' দিন)'; b.disabled = !mdSel.length; }
+  function mdPaintAll(){ mdPaintShifts(); mdPaintCal(); mdPaintBg(); mdPaintBtn(); }
+  function mdWire(){
+    $('rosterDlMd').addEventListener('click', function(e){
+      var t;
+      if((t = e.target.closest('.rdl-mdsh'))){ mdShift = Number(t.getAttribute('data-i')); mdSel = mdSel.filter(function(iso){ return typeOf(iso, mdShift) !== 'off'; }); mdPaintAll(); }
+      else if((t = e.target.closest('.rdl-mdday'))){ if(t.disabled) return; var iso = t.getAttribute('data-iso'), at = mdSel.indexOf(iso); if(at >= 0) mdSel.splice(at, 1); else mdSel.push(iso); mdPaintAll(); }
+      else if((t = e.target.closest('.rdl-mdnav'))){ var nm = mdMonth.m + Number(t.getAttribute('data-d')); mdMonth = { y: mdMonth.y + Math.floor(nm / 12), m: ((nm % 12) + 12) % 12 }; mdPaintCal(); }
+      else if((t = e.target.closest('.rdl-mdbgb'))){ try{ localStorage.setItem(MD_KEY, t.getAttribute('data-bg')); }catch(_){} mdPaintBg(); }
+      else if((t = e.target.closest('#rosterDlMdGo'))){ if(!t.disabled) runMulti(); }
+    });
+  }
   function shotFor(id, k){ return tabOf(id) === 'rosterTHCol' ? shotTH(k, partOf(id)) : shotCurrent(k); }
   /* several pictures stacked top-to-bottom in ONE canvas, each with its table name above it */
   function stackShots(shots){
@@ -21250,6 +21423,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       + meta.map(function(m){ return '<button type="button" class="rdl-opt" data-k="' + m.L + '">' + m.L + '<small style="color:' + shColor(m.type) + '">' + m.bn + '</small></button>'; }).join('');
     /* the choice shows only while the Internal rearrange view is on for this tab (there are green main-position chips) */
     $('rosterDlPosRow').classList.toggle('show', !!tbl.querySelector('.rearr-from')); paintPosRow();
+    mdSel = []; mdMonth = null; mdPaintAll();
     status(''); $('rosterDlOverlay').classList.add('show');
   }
   function save(blob, name){
@@ -21262,7 +21436,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     var ids = selTabs(), orig = tabBtn(), origId = orig ? orig.getAttribute('data-tab') : null;
     if(!ids.length){ status('অন্তত একটা table বাছো'); return; }
     var card = $('rosterCardOuter'), wasCollapsed = !!(card && card.classList.contains('collapsed'));
-    btns.forEach(function(x){ x.disabled = true; }); tabEls.forEach(function(x){ x.disabled = true; }); status('PNG বানানো হচ্ছে…');
+    btns.forEach(function(x){ x.disabled = true; }); tabEls.forEach(function(x){ x.disabled = true; }); PAPER = paperMode(); status('PNG বানানো হচ্ছে…');
     try{
       if(wasCollapsed){ card.classList.remove('collapsed'); await frames(); }
       var cv, slug;
@@ -21292,7 +21466,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     }catch(e){ status('Failed: ' + (e && e.message ? e.message : e)); }
     if(origId && tabBtn() && tabBtn().getAttribute('data-tab') !== origId){ gotoTab(origId); }   /* back to the tab that was open */
     if(wasCollapsed && card) card.classList.add('collapsed');
-    btns.forEach(function(x){ x.disabled = false; }); tabEls.forEach(function(x){ x.disabled = false; });
+    btns.forEach(function(x){ x.disabled = false; }); tabEls.forEach(function(x){ x.disabled = false; }); PAPER = null;
   }
   /* PNG download icon is open to every logged-in user (EIN / Google / old session) */
   function userSync(){
