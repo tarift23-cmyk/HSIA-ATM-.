@@ -20817,7 +20817,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     var total = T.width;
     var di = dateInfo(), rootCS = getComputedStyle(document.documentElement);
     var textCol = (rootCS.getPropertyValue('--text') || '#F0F1F3').trim(), mutedCol = (rootCS.getPropertyValue('--muted') || '#8B909B').trim(), borderCol = (rootCS.getPropertyValue('--border') || '#454444').trim();
-    if(PAPER){ textCol = '#1c1c1e'; borderCol = '#b9b3a6'; }
+    if(PAPER){ textCol = '#111318'; borderCol = '#9ca3af'; }
     var bannerH = multi ? 66 : (single ? 88 : 54);
     var abx = null;   /* Aero Billing block (Aerodrome Assistant tab only) for the downloaded date + shift */
     try{ if(!multi && bgEl && bgEl.closest && bgEl.closest('#rosterAsstCol') && typeof window.hsiaAeroBillingPaint === 'function') abx = window.hsiaAeroBillingPaint(sel, single, meta, di.iso); }catch(e){ abx = null; }
@@ -20830,8 +20830,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     /* page background = first solid background above the table */
     var bgc = null;
     for(var p = bgEl.parentElement; p && !bgc; p = p.parentElement){ var c0 = col(getComputedStyle(p).backgroundColor); if(c0 && c0.a > 0.95) bgc = c0; }
-    ctx.fillStyle = PAPER ? (PAPER === 'paper' ? '#fbf9f3' : '#ffffff') : (bgc ? css(bgc) : '#171616'); ctx.fillRect(0, 0, cv.width, cv.height);
-    if(PAPER === 'paper') paperTexture(ctx, cv.width, cv.height);
+    ctx.fillStyle = PAPER ? '#ffffff' : (bgc ? css(bgc) : '#171616'); ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.scale(S, S); try{ ctx.textRendering = 'geometricPrecision'; }catch(e){}
     function rrPath(x, y, w, h, r, keep){
       r = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -20848,7 +20847,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     ctx.fillStyle = PAPER ? '#ffffff' : 'rgba(255,255,255,0.06)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = borderCol; ctx.stroke();
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = textCol;
     ctx.font = "700 20px 'Space Grotesk','Inter'" + BNF;
-    if(multi){ ctx.fillText(multi.title, PAD + 16, PAD + 22); ctx.font = "600 13px 'Space Grotesk','Inter'" + BNF; ctx.fillStyle = PAPER ? '#5b5750' : mutedCol; ctx.fillText(multi.sub, PAD + 16, PAD + 48); ctx.font = "700 20px 'Space Grotesk','Inter'" + BNF; ctx.fillStyle = textCol; }
+    if(multi){ ctx.fillText(multi.title, PAD + 16, PAD + 22); ctx.font = "600 13px 'Space Grotesk','Inter'" + BNF; ctx.fillStyle = PAPER ? '#4b5563' : mutedCol; ctx.fillText(multi.sub, PAD + 16, PAD + 48); ctx.font = "700 20px 'Space Grotesk','Inter'" + BNF; ctx.fillStyle = textCol; }
     else ctx.fillText(di.txt + ' · ' + di.day, PAD + 16, PAD + (single ? 26 : bannerH / 2));
     if(single && !multi){
       var mm = meta[sel], label = 'Shift ' + mm.L + ' · ' + mm.bn, sc = shColor(mm.type);
@@ -20880,7 +20879,8 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       });
       var bg = paperBg(col(cs.backgroundColor));
       if(bg && bg.a > 0){ rrPath(R.x, R.y, R.w, R.h, rad); ctx.fillStyle = css(bg, alpha); ctx.fill(); }
-      var g = PAPER ? null : parseGradient(cs.backgroundImage);
+      var g = parseGradient(cs.backgroundImage);
+      if(g && PAPER && g.stops.every(function(st){ return lumOf(st.c) < 0.3 && satOf(st.c) < 60; })) g = null;
       if(g){
         var a = g.ang * Math.PI / 180, sx = Math.sin(a), sy = -Math.cos(a), len = Math.abs(R.w * sx) + Math.abs(R.h * sy), cx = R.x + R.w / 2, cy = R.y + R.h / 2;
         var lg = ctx.createLinearGradient(cx - sx * len / 2, cy - sy * len / 2, cx + sx * len / 2, cy + sy * len / 2);
@@ -21094,7 +21094,6 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       + '<div class="rdl-mdshift" id="rosterDlMdShift"></div>'
       + '<div class="rdl-mdhead"><button type="button" class="rdl-mdnav" data-d="-1">&#8249;</button><span class="rdl-mdmonth" id="rosterDlMdMonth"></span><button type="button" class="rdl-mdnav" data-d="1">&#8250;</button></div>'
       + '<div class="rdl-mdcal" id="rosterDlMdCal"></div>'
-      + '<div class="rdl-mdbg" id="rosterDlMdBg"><button type="button" class="rdl-mdbgb" data-bg="paper">সাদা পেপার</button><button type="button" class="rdl-mdbgb" data-bg="white">সাদা</button><button type="button" class="rdl-mdbgb" data-bg="dark">ডার্ক</button></div>'
       + '<button type="button" class="rdl-mdgo" id="rosterDlMdGo" disabled>PNG ডাউনলোড (0 দিন)</button></div>'
       + '<div class="rdl-status" id="rosterDlStatus"></div></div>';
     document.body.appendChild(ov);
@@ -21248,12 +21247,28 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
   var mdSel = [], mdShift = 0, mdMonth = null;
   function lumOf(c){ return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255; }
   function satOf(c){ return Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b); }
-  function paperBg(c){ if(!PAPER || !c) return c; if(lumOf(c) < 0.3 && satOf(c) < 60) return { r:255, g:255, b:255, a:(c.a > 0.02 ? 1 : 0) }; return c; }
-  function behindSat(el){
-    for(var e = el, i = 0; e && i < 2; e = e.parentElement, i++){ var b = col(getComputedStyle(e).backgroundColor); if(b && b.a > 0.8 && satOf(b) > 60) return true; }
-    return false;
+  function paperBg(c){
+    if(!PAPER || !c) return c;
+    if(lumOf(c) < 0.3 && satOf(c) < 60) return { r:255, g:255, b:255, a:(c.a > 0.02 ? 1 : 0) };
+    if(satOf(c) > 60) return { r:c.r, g:c.g, b:c.b, a:Math.min(1, c.a * 2.2) };
+    return c;
   }
-  function paperInk(tc, el){ if(!PAPER || !tc) return tc; if(lumOf(tc) > 0.6 && satOf(tc) < 60 && !behindSat(el)) return { r:28, g:28, b:30, a:tc.a }; return tc; }
+  function pillBg(el){
+    for(var e = el, i = 0; e && i < 2; e = e.parentElement, i++){
+      var cs = getComputedStyle(e), b = col(cs.backgroundColor);
+      if(b && b.a > 0.5 && satOf(b) > 60) return b;
+      var g = parseGradient(cs.backgroundImage);
+      if(g && g.stops.length && satOf(g.stops[0].c) > 60) return g.stops[0].c;
+    }
+    return null;
+  }
+  function paperInk(tc, el){
+    if(!PAPER) return tc;
+    var pill = pillBg(el);
+    if(pill) return lumOf(pill) < 0.6 ? { r:255, g:255, b:255, a:1 } : { r:17, g:19, b:24, a:1 };
+    if(satOf(tc) > 60 && lumOf(tc) > 0.2) return { r:Math.round(tc.r * 0.7), g:Math.round(tc.g * 0.7), b:Math.round(tc.b * 0.7), a:1 };
+    return { r:17, g:19, b:24, a:1 };
+  }
   function paperTexture(ctx, w, h){
     var s = 12345; ctx.save();
     for(var i = 0, n = Math.min(60000, Math.round(w * h / 700)); i < n; i++){
@@ -21264,8 +21279,8 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     }
     ctx.restore();
   }
-  function mdBg(){ try{ var v = localStorage.getItem(MD_KEY); return (v === 'white' || v === 'dark') ? v : 'paper'; }catch(e){ return 'paper'; } }
-  function paperMode(){ var v = mdBg(); return v === 'dark' ? null : v; }
+  function mdBg(){ return 'white'; }
+  function paperMode(){ return 'white'; }
   function setDayKey(iso){ var inp = document.querySelector('.rd-date'); if(!inp) return false; inp.value = iso; inp.dispatchEvent(new Event('change')); return true; }
   function isoParts(iso){ var p = iso.split('-').map(Number); return { y:p[0], m:p[1] - 1, d:p[2] }; }
   function typeOf(iso, k){ var q = isoParts(iso); return String(shiftFor(k, q.y, q.m, q.d)).toLowerCase(); }
@@ -21285,13 +21300,13 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
         var t = curTable(); if(!t) throw new Error('Table not found');
         clones.push(buildShiftClone(t, k, null));
       }
-      var base = clones[0].table, n = base.tBodies[0].rows.length;
-      for(var c = 0; c < clones.length; c++){ if(clones[c].table.tBodies[0].rows.length !== n) throw new Error('তারিখগুলোর টেবিল মিলছে না'); }
+      var base = clones[0].table, firstW = base.querySelector('thead th').getBoundingClientRect().width;
+      var nightOne = isos.length === 1 && typeOf(isos[0], k) === 'night';
+      var colsHtml = '<col style="width:' + firstW + 'px">';
+      isos.forEach(function(){ colsHtml += '<col style="width:' + SW + 'px">'; });
       var table = document.createElement('table');
       table.className = tbl0.className; if(pc) table.classList.add(pc);
-      var firstW = base.querySelector('thead th').getBoundingClientRect().width, cg = '<col style="width:' + firstW + 'px">';
-      isos.forEach(function(){ cg += '<col style="width:' + SW + 'px">'; });
-      table.innerHTML = '<colgroup>' + cg + '</colgroup>';
+      table.innerHTML = '<colgroup>' + colsHtml + '</colgroup>';
       var thead = document.createElement('thead'), htr = document.createElement('tr');
       var th0 = base.querySelector('thead th').cloneNode(true); th0.textContent = 'DUTY PLACE'; htr.appendChild(th0);
       isos.forEach(function(iso, j){
@@ -21300,15 +21315,42 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
         htr.appendChild(th);
       });
       thead.appendChild(htr); table.appendChild(thead);
-      var tbody = document.createElement('tbody'), brows = base.tBodies[0].rows;
-      for(var r = 0; r < n; r++){
-        var tr = document.createElement('tr'); tr.className = brows[r].className;
-        tr.appendChild(brows[r].cells[0].cloneNode(true));
-        for(var j2 = 0; j2 < clones.length; j2++){
-          var cell = clones[j2].table.tBodies[0].rows[r].cells[1];
-          tr.appendChild(cell ? cell.cloneNode(true) : document.createElement('td'));
-        }
-        tbody.appendChild(tr);
+      var tbody = document.createElement('tbody');
+      var addRow = function(cls, cells){ var tr = document.createElement('tr'); if(cls) tr.className = cls; cells.forEach(function(c){ tr.appendChild(c); }); tbody.appendChild(tr); };
+      if(nightOne){
+        var g1 = [], g2 = [];
+        Array.prototype.forEach.call(clones[0].table.tBodies[0].rows, function(tr){
+          var txt = tr.cells[1] ? tr.cells[1].textContent : '';
+          if(/1st\s*Night/i.test(txt)) g1.push(tr); else if(/2nd\s*Night/i.test(txt)) g2.push(tr);
+          else addRow(tr.className, [tr.cells[0].cloneNode(true), tr.cells[1].cloneNode(true)]);
+        });
+        [[g1, '1st Night', '#dbeafe', '#1e3a8a'], [g2, '2nd Night', '#ede9fe', '#5b21b6']].forEach(function(g){
+          if(!g[0].length) return;
+          var gtd = document.createElement('td'); gtd.colSpan = 2; gtd.textContent = '\u{1F319} ' + g[1];
+          gtd.setAttribute('style', 'background:' + g[2] + ';color:' + g[3] + ';font-weight:700;text-align:center;padding:6px 4px;');
+          addRow('', [gtd]);
+          g[0].forEach(function(tr){ addRow(tr.className, [tr.cells[0].cloneNode(true), tr.cells[1].cloneNode(true)]); });
+        });
+      } else {
+        var labelOf = function(tr){ return tr.cells[0] ? tr.cells[0].textContent.replace(/\s+/g, ' ').trim() : ''; };
+        var order = [], maps = clones.map(function(c){
+          var mp = {}, prev = null;
+          Array.prototype.forEach.call(c.table.tBodies[0].rows, function(tr){
+            var L = labelOf(tr);
+            if(!(L in mp)) mp[L] = tr;
+            if(order.indexOf(L) < 0) order.splice(prev === null ? order.length : order.indexOf(prev) + 1, 0, L);
+            prev = L;
+          });
+          return mp;
+        });
+        order.forEach(function(L){
+          var first = null;
+          maps.forEach(function(mp){ if(!first && mp[L]) first = mp[L]; });
+          if(!first) return;
+          var cells = [first.cells[0].cloneNode(true)];
+          maps.forEach(function(mp){ var tr = mp[L], cell = tr ? tr.cells[1] : null; cells.push(cell ? cell.cloneNode(true) : document.createElement('td')); });
+          addRow(first.className, cells);
+        });
       }
       table.appendChild(tbody);
       holder = document.createElement('div'); holder.className = 'roster-tablewrap';
@@ -21374,7 +21416,6 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       if((t = e.target.closest('.rdl-mdsh'))){ mdShift = Number(t.getAttribute('data-i')); mdSel = mdSel.filter(function(iso){ return typeOf(iso, mdShift) !== 'off'; }); mdPaintAll(); }
       else if((t = e.target.closest('.rdl-mdday'))){ if(t.disabled) return; var iso = t.getAttribute('data-iso'), at = mdSel.indexOf(iso); if(at >= 0) mdSel.splice(at, 1); else mdSel.push(iso); mdPaintAll(); }
       else if((t = e.target.closest('.rdl-mdnav'))){ var nm = mdMonth.m + Number(t.getAttribute('data-d')); mdMonth = { y: mdMonth.y + Math.floor(nm / 12), m: ((nm % 12) + 12) % 12 }; mdPaintCal(); }
-      else if((t = e.target.closest('.rdl-mdbgb'))){ try{ localStorage.setItem(MD_KEY, t.getAttribute('data-bg')); }catch(_){} mdPaintBg(); }
       else if((t = e.target.closest('#rosterDlMdGo'))){ if(!t.disabled) runMulti(); }
     });
   }
