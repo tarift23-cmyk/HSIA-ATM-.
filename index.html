@@ -20904,9 +20904,9 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       ctx.strokeStyle = css(dc, alpha); ctx.lineWidth = Math.max(1, fs / 13);
       ctx.beginPath(); ctx.moveTo(x0, y - fs * 0.03); ctx.lineTo(x1, y - fs * 0.03); ctx.stroke();
     }
-    function drawField(val, cs, R, alpha){
+    function drawField(val, cs, R, alpha, el){
       if(!val) return;
-      var tc = col(cs.color) || { r:240, g:241, b:243, a:1 }, fs = parseFloat(cs.fontSize) || 12;
+      var tc = paperInk(col(cs.color) || { r:240, g:241, b:243, a:1 }, el), fs = parseFloat(cs.fontSize) || 12;
       var x0 = R.x + (parseFloat(cs.paddingLeft) || 0), x1 = R.x + R.w - (parseFloat(cs.paddingRight) || 0), ta = cs.textAlign;
       ctx.save(); ctx.beginPath(); ctx.rect(R.x, R.y, R.w, R.h); ctx.clip();
       setFont(cs); ctx.fillStyle = css(tc, alpha); ctx.textBaseline = 'middle';
@@ -20970,7 +20970,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
         mp = null; R = mapR(r, mp);
       } else R = mapR(r, mp);
       if(r.width > 0 || r.height > 0) paintBox(cs, R, alpha);
-      if(tag === 'INPUT'){ drawField(el.value, cs, R, alpha); return; }
+      if(tag === 'INPUT'){ drawField(el.value, cs, R, alpha, el); return; }
       if(tag === 'TEXTAREA'){ drawArea(el.value, cs, R, alpha); return; }
       var kids = el.childNodes;
       for(var i = 0; i < kids.length; i++){
@@ -21266,7 +21266,11 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
   function paperInk(tc, el){
     if(!PAPER) return tc;
     var pill = pillBg(el);
-    if(pill) return lumOf(pill) < 0.6 ? { r:255, g:255, b:255, a:1 } : { r:17, g:19, b:24, a:1 };
+    if(pill){
+      var a = pill.a > 0.5 && satOf(pill) > 60 ? Math.min(1, pill.a * 2.2) : 1;
+      var pc = { r: pill.r * a + 255 * (1 - a), g: pill.g * a + 255 * (1 - a), b: pill.b * a + 255 * (1 - a) };
+      return lumOf(pc) < 0.5 ? { r:255, g:255, b:255, a:1 } : { r:17, g:19, b:24, a:1 };
+    }
     if(satOf(tc) > 60 && lumOf(tc) > 0.2) return { r:Math.round(tc.r * 0.7), g:Math.round(tc.g * 0.7), b:Math.round(tc.b * 0.7), a:1 };
     return { r:17, g:19, b:24, a:1 };
   }
@@ -21334,7 +21338,11 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
           g[0].forEach(function(tr){ addRow(tr.className, [tr.cells[0].cloneNode(true), tr.cells[1].cloneNode(true)]); });
         });
       } else {
-        var labelOf = function(tr){ return tr.cells[0] ? tr.cells[0].textContent.replace(/\s+/g, ' ').trim() : ''; };
+        var labelOf = function(tr){
+          var c0 = tr.cells[0]; if(!c0) return '';
+          var inp = c0.querySelector('input'); var t = inp ? inp.value : c0.textContent;
+          return String(t || '').replace(/\s+/g, ' ').trim();
+        };
         var order = [], maps = clones.map(function(c){
           var mp = {}, prev = null;
           Array.prototype.forEach.call(c.table.tBodies[0].rows, function(tr){
