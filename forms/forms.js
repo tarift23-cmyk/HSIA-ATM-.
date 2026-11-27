@@ -71,6 +71,15 @@
     '.xf-dt td.p{ text-align:center; width:30%; }',
     '.xf-dt .xf-lat{ font-family:"Times New Roman",Times,"Liberation Serif",serif; font-size:12pt; }',
     '.xf-duty.xf-tight .xf-dt td{ padding:0.2mm 1.5mm; }',
+    '.xf-cl .xf-dsig{ display:flex; justify-content:space-between; align-items:flex-start; height:74mm; margin:3mm 0 0; }',
+    '.xf-cl .xf-dsig .xf-duty{ width:100mm; height:74mm; flex:none; margin:0; overflow:hidden; }',
+    '.xf-cl .xf-dsig .xf-duty table{ width:100%; border-collapse:collapse; table-layout:fixed; }',
+    '.xf-cl .xf-dsig .xf-dt td{ white-space:nowrap; overflow:hidden; line-height:1.1; }',
+    '.xf-cl .xf-dsig .xf-dt td.p{ width:28mm; }',
+    '.xf-cl .xf-dsig .xf-sigbox{ width:72mm; flex:none; margin:0; }',
+    '.xf-pv .xf-cl .xf-dsig .xf-duty:empty{ height:74mm; min-height:0; width:100mm; }',
+    '.xf-pv .xf-cl .xf-dsig .xf-duty{ overflow:visible; position:relative; }',
+    '.xf-pv .xf-cl .xf-dmore{ position:absolute; left:0; bottom:-10mm; }',
     '.xf-sheet .xf-fill.xf-empty{ color:transparent; }',
     ''
   ].join('\n');
@@ -126,26 +135,45 @@
 
   function sgi(V, k){ return V && V[k] && /^data:image\//.test(V[k]) ? '<img class="xf-sgi" alt="" src="' + V[k] + '">' : ''; }
   /* ---------- CL duty table (position | date + shift), filled from the roster popup ---------- */
+  var DUTY_H = 74;   /* mm: the fixed area beside the signature box; the table always fits inside it */
   function dutyHtml(V){
     var a = V && V.duty; if(!a || !a.length) return '<div class="xf-duty"></div>';
-    return '<div class="xf-duty' + (a.length > 7 ? ' xf-tight' : '') + '"><table class="xf-dt">'
-      + a.map(function(r, i){ return '<tr data-di="' + i + '"><td class="p">' + esc(r.p) + '</td><td>' + esc(r.t) + '</td></tr>'; }).join('')
+    var n = a.length, rh = Math.min(9, DUTY_H * 0.97 / n), fs = Math.max(6, Math.min(10.5, rh * 2.2)), pad = Math.max(0.1, Math.min(0.9, (rh - fs * 0.42) / 2));
+    return '<div class="xf-duty' + (n > 7 ? ' xf-tight' : '') + '" style="height:' + DUTY_H + 'mm"><table class="xf-dt" style="font-size:' + fs.toFixed(1) + 'pt">'
+      + a.map(function(r, i){ return '<tr data-di="' + i + '" style="height:' + rh.toFixed(2) + 'mm"><td class="p" style="padding:' + pad.toFixed(2) + 'mm 2mm">' + esc(r.p) + '</td><td style="padding:' + pad.toFixed(2) + 'mm 2mm">' + esc(r.t) + '</td></tr>'; }).join('')
       + '</table></div>';
+  }
+  /* item 3 text from the duty rows: first day, last day and the number of days (night shifts like 07-08/12 count both days) */
+  function dutyPeriod(duty){
+    if(!duty || !duty.length) return '';
+    var days = {}, mon = null, yr = null;
+    duty.forEach(function(r){
+      var m = /(\d{1,2})(?:\s*-\s*(\d{1,2}))?\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/.exec(String(r.t || ''));
+      if(!m) return;
+      var d1 = +m[1], d2 = m[2] ? +m[2] : d1; mon = +m[3]; yr = +m[4];
+      for(var d = d1; d <= d2; d++) days[d] = true;
+    });
+    var list = Object.keys(days).map(Number).sort(function(x, y){ return x - y; });
+    if(!list.length) return '';
+    var pad2 = function(x){ return (x < 10 ? '0' : '') + x; }, mm = pad2(mon);
+    return bnDate(pad2(list[0]) + '/' + mm + '/' + yr + ' থেকে ' + pad2(list[list.length - 1]) + '/' + mm + '/' + yr + ' = ' + list.length + ' দিন');
   }
   /* ---------- CL form (A4 portrait) ---------- */
   function clHtml(V){
     var li = function(n, label, k){ return '<div class="xf-li"><span class="n">' + n + '</span><span class="l">' + label + '</span>' + fill(V, k) + '</div>'; };
+    var per = dutyPeriod(V && V.duty);   /* item 3: automatic when duty days are selected, otherwise typed */
+    var period = per ? '<div class="xf-li"><span class="n">৩।</span><span class="l">প্রার্থিত ছুটির সময় কাল ও পরিমান</span><span class="xf-fill">' + esc(per) + '</span></div>' : li('৩।', 'প্রার্থিত ছুটির সময় কাল ও পরিমান', 'period');
     return '<div class="xf-sheet xf-cl">'
       + '<div class="xf-hdr"><img alt="" src="' + HDR + '"></div>'
       + '<div class="xf-office"><span>অফিস</span>' + fill(V, 'office') + '</div>'
       + '<div class="xf-title"><span>নৈমিত্তিক ছুটির দরখাস্ত ফরম</span></div>'
       + li('১।', 'দরখাস্তকারী কর্মকর্তা/কর্মচারীর নাম ও পদবী', 'name')
       + li('২।', 'মোট জমাকৃত ছুটির পরিমান', 'total')
-      + li('৩।', 'প্রার্থিত ছুটির সময় কাল ও পরিমান', 'period')
+      + period
       + li('৪।', 'ছুটির কারণ', 'reason')
       + li('৫।', 'প্রার্থীর ছুটি সময়কালীন ঠিকানা', 'addr')
-      + dutyHtml(V)
-      + '<div class="xf-sigbox"><div class="xf-sg" data-sig="sig1">' + sgi(V, 'sig1') + '</div><div class="xf-dots"></div><div class="xf-b">দরখাস্তকারীর স্বাক্ষর</div><div class="xf-sl"><span>তারিখ :-</span>' + fill(V, 'adate') + '</div></div>'
+      + '<div class="xf-dsig">' + dutyHtml(V)
+      + '<div class="xf-sigbox"><div class="xf-sg" data-sig="sig1">' + sgi(V, 'sig1') + '</div><div class="xf-dots"></div><div class="xf-b">দরখাস্তকারীর স্বাক্ষর</div><div class="xf-sl"><span>তারিখ :-</span>' + fill(V, 'adate') + '</div></div></div>'
       + '<div class="xf-row xf-ind1"><span class="t">ঊর্ধ্বতন কর্তৃপক্ষের সুপারিশ</span>' + fill(V, 'rec1') + '</div>'
       + '<div class="xf-row xf-ind2">' + fill(V, 'rec2') + '</div>'
       + '<div class="xf-row xf-ind2"><span class="t">স্বাক্ষর</span><span class="xf-fill xf-sgf" data-sig="sig2">' + sgi(V, 'sig2') + '</span><span class="t">পদবী</span>' + fill(V, 'rpost') + '</div>'
