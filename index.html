@@ -3766,7 +3766,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
     var sc = e.target.closest && e.target.closest('[data-scan]');
     if(sc){ withBlank(function(){ window.hsiaOpenBlank({ scan:true }); }); return; }
     var ed = e.target.closest && e.target.closest('[data-edit]');
-    if(ed){ var k = ed.getAttribute('data-edit'); if(k === 'blank'){ withBlank(function(){ window.hsiaOpenBlank(); }); return; } if(k === 'salary'){ withSalary(function(){ window.hsiaOpenSalary(); }); return; } if(k === 'earned' || k === 'abroad'){ withImgForm(function(){ window.hsiaOpenImgForm(k); }); return; } withForms(function(){ if(window.hsiaFormMeta && !window.hsiaFormMeta[k]){ alert('ফর্ম ফাইলটি পুরনো। নতুন forms.js টি forms ফোল্ডারে আপলোড করো, তারপর পেজ রিফ্রেশ দাও।'); return; } window.hsiaOpenForm(k); }); return; }
+    if(ed){ var k = ed.getAttribute('data-edit'); if(k === 'blank'){ withBlank(function(){ window.hsiaOpenBlank(); }); return; } if(k === 'salary'){ withSalary(function(){ window.hsiaOpenSalary(); }); return; } if(k === 'earned' || k === 'abroad'){ withImgForm(function(){ window.hsiaOpenImgForm(k); }); return; } withForms(function(){ if(window.hsiaFormMeta && !window.hsiaFormMeta[k]){ alert('The form file is outdated. Upload the new forms.js to the forms folder, then refresh the page.'); return; } window.hsiaOpenForm(k); }); return; }
     var h = e.target.closest && e.target.closest('.imp-h');
     if(h){ var it = h.parentNode, was = it.classList.contains('open'); [].slice.call(it.parentNode.children).forEach(function(x){ if(x !== it) x.classList.remove('open'); }); it.classList.toggle('open', !was); }
   });
