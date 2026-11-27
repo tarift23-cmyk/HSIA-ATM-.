@@ -277,7 +277,7 @@
   function build(){
     injectCss();
     ov = document.createElement('div'); ov.className = 'xf-ov'; ov.hidden = true;
-    ov.innerHTML = '<div class="xf-top"><button type="button" data-x="close" aria-label="Close">✕</button><div class="xf-tt"></div><button type="button" data-x="reset" title="সব মুছুন">↺</button><button type="button" class="ico" data-x="png" aria-label="PNG ডাউনলোড" title="PNG ডাউনলোড (A4)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" class="pri" data-x="print">🖨️ প্রিন্ট</button></div>'
+    ov.innerHTML = '<div class="xf-top"><button type="button" data-x="close" aria-label="Close">✕</button><div class="xf-tt"></div><button type="button" data-x="reset" title="সব মুছুন">↺</button><button type="button" class="ico" data-x="png" aria-label="PDF ডাউনলোড" title="PDF ডাউনলোড (A4)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" class="pri" data-x="print">🖨️ প্রিন্ট</button></div>'
       + '<div class="xf-body"><div class="xf-pv"><div class="xf-pvin"></div></div></div>';
     document.body.appendChild(ov);
     nocFile = document.createElement('input'); nocFile.type = 'file'; nocFile.accept = 'application/pdf'; nocFile.hidden = true; ov.appendChild(nocFile);
@@ -612,11 +612,22 @@
     if(cur === 'noc'){ return nocPdf(btn); }
     var f = FORMS[cur], old = btn.innerHTML;
     btn.disabled = true; btn.textContent = '⏳';
-    renderPng(f).then(function(blob){
-      var a = document.createElement('a'), u = URL.createObjectURL(blob);
-      a.href = u; a.download = f.png; document.body.appendChild(a); a.click(); a.remove();
+    /* A4 PDF, lossless: the page is drawn at the highest dpi the device allows (up to 600) and embedded as a PNG (Flate) image - no JPEG, so no quality loss; PNG compression keeps the file small */
+    Promise.all([ renderPng(f), loadPdfLib() ]).then(function(r){
+      var L = r[1];
+      return Promise.all([ r[0].arrayBuffer(), L.PDFDocument.create() ]).then(function(q){
+        var doc = q[1];
+        try{ doc.setTitle(f.title); doc.setCreator('HSIA ATM'); }catch(e){}
+        return doc.embedPng(new Uint8Array(q[0])).then(function(im){
+          doc.addPage([595.28, 841.89]).drawImage(im, { x:0, y:0, width:595.28, height:841.89 });
+          return doc.save({ useObjectStreams: true });
+        });
+      });
+    }).then(function(bytes){
+      var a = document.createElement('a'), u = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' }));
+      a.href = u; a.download = f.png.replace(/\.png$/i, '.pdf'); document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function(){ URL.revokeObjectURL(u); }, 15000);
-    }).catch(function(){ alert('PNG বানানো যায়নি। আবার চেষ্টা করুন, অথবা প্রিন্ট থেকে “Save as PDF” ব্যবহার করুন।'); })
+    }).catch(function(){ alert('PDF বানানো যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন, অথবা প্রিন্ট থেকে “Save as PDF” ব্যবহার করুন।'); })
     .then(function(){ btn.disabled = false; btn.innerHTML = old; });
   }
 
