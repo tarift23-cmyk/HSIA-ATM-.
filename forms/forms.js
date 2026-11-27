@@ -702,8 +702,10 @@
   function xdShift(t, y, m, d){
     var R = xdRoster();
     if(typeof R.shift === 'function'){ try{ var r = R.shift(t, y, m, d); if(typeof r === 'number') return r > 2 || r < 0 ? -1 : r; }catch(e){} }
-    var n = Math.round((Date.UTC(y, m, d) - Date.UTC(2026, 9, 22)) / 864e5);   /* fallback 5-shift cycle: 22/10/2026 = D morning, A evening, C night */
-    var k = (((n + 1 - 2 * t) % 5) + 5) % 5; return k > 2 ? -1 : k;
+    /* fallback = exactly the same cycle as index.html (REF 1 Aug 2026, BASE = Night, Off, Off, Afternoon, Morning) */
+    var n = Math.round((Date.UTC(y, m, d) - Date.UTC(2026, 7, 1)) / 864e5);
+    var s = ['Night', 'Off', 'Off', 'Afternoon', 'Morning'][(((n - t) % 5) + 5) % 5];
+    return s === 'Morning' ? 0 : s === 'Afternoon' ? 1 : s === 'Night' ? 2 : -1;
   }
   function p2(n){ return (n < 10 ? '0' : '') + n; }
   function xdKey(y, m, d){ return y + '-' + p2(m + 1) + '-' + p2(d); }
