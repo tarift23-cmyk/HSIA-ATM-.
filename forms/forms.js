@@ -88,15 +88,15 @@
     '.xf-noc .xf-ad{ margin-bottom:6mm; }',
     '.xf-noc .xf-l{ margin-bottom:2.5mm; }',
     '.xf-noc .xf-sbj{ margin:4mm 0 7mm; }',
-    '.xf-noc .xf-sbj .xf-txt{ font-weight:700; text-decoration:underline; text-underline-offset:1.2mm; text-decoration-thickness:1px; }',
+    '.xf-noc .xf-sbj .xf-txt{ font-weight:700; }',   /* export: no underline anywhere */
     '.xf-noc .xf-p{ text-align:left; margin-bottom:6mm; }',
     '.xf-noc .xf-sgn{ margin-top:10mm; }',
     '.xf-noc .xf-sgn .xf-sg{ height:17mm; width:62mm; margin:1mm 0 1mm; }',
     '.xf-noc .xf-sgn .xf-sgi{ bottom:0.5mm; max-height:15mm; }',
     '.xf-noc .xf-fill{ display:inline; padding:0 0.6mm; }',
     '.xf-noc .xf-fill.xf-empty{ display:inline-block; min-width:34mm; }',
-    '.xf-noc .xf-sbj .xf-fill{ text-decoration:underline; text-underline-offset:1.2mm; text-decoration-thickness:1px; font-weight:700; }',
-    '.xf-noc .xf-sbj .xf-fill.xf-empty{ min-width:30mm; border-bottom:1px solid #000; text-decoration:none; }',
+    '.xf-noc .xf-sbj .xf-fill{ font-weight:700; }',   /* filled text inherits the one underline of the whole subject line */
+    '.xf-noc .xf-sbj .xf-fill.xf-empty{ min-width:30mm; }',
     '.xf-noc .xf-dpk{ position:relative; white-space:nowrap; }',   /* the date and খ্রি. stay on one line */
     '.xf-noc .xf-dpk.xf-empty{ min-width:34mm; }',
     '.xf-pv .xf-noc .xf-fill, .xf-pv .xf-noc .xf-dpk{ display:inline-block; vertical-align:baseline; background:rgba(43,108,176,.14); border-bottom:1px dashed #2b6cb0; }',
