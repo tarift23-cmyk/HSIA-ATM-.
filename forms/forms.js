@@ -415,26 +415,124 @@
     });
     return pdfLibP;
   }
-  function nocPdf(btn){
-    if(vals.attName && !nocAtt){ alert('সংযুক্ত নিয়োগ বিজ্ঞপ্তির PDF আবার সিলেক্ট করুন, তারপর এক্সপোর্ট করুন।'); return; }
-    btn.disabled = true; var old = btn.innerHTML; btn.textContent = '⏳';
-    Promise.all([ renderPng(FORMS.noc), loadPdfLib() ]).then(function(r){
-      var png = r[0], L = r[1], pw = 595.28, ph = 841.89;
-      return Promise.all([ png.arrayBuffer(), L.PDFDocument.create() ]).then(function(a){
-        var doc = a[1];
-        return doc.embedPng(new Uint8Array(a[0])).then(function(im){
-          doc.addPage([pw, ph]).drawImage(im, { x:0, y:0, width:pw, height:ph });
-          if(!nocAtt) return doc;
-          return L.PDFDocument.load(nocAtt, { ignoreEncryption:true }).then(function(src){
-            return doc.copyPages(src, src.getPageIndices()).then(function(ps){ ps.forEach(function(p){ doc.addPage(p); }); return doc; });
+  /* attached notice PDF: pages are shown as thumbnails (pdf.js) so the user can cross out the pages that must not go into the final PDF */
+  var PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', pdfJsP = null;
+  var nocAppBlob = null, nocSkip = {};
+  function loadPdfJs(){
+    if(window.pdfjsLib && window.pdfjsLib.getDocument) return Promise.resolve(window.pdfjsLib);
+    if(!pdfJsP) pdfJsP = new Promise(function(res, rej){
+      var s = document.createElement('script'); s.src = PDFJS_URL;
+      s.onload = function(){ if(!window.pdfjsLib){ rej(new Error('pdfjs')); return; } window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; res(window.pdfjsLib); };
+      s.onerror = function(){ s.remove(); pdfJsP = null; rej(new Error('pdfjs')); };
+      document.head.appendChild(s);
+    });
+    return pdfJsP;
+  }
+  function nocSave(bytes){
+    var u = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' })), a = document.createElement('a');
+    a.href = u; a.download = 'NOC.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 15000);
+  }
+  /* final PDF: the application page (unless crossed out) + the attached PDF's pages that are not crossed out */
+  function nocBuild(withApp, skip){
+    return loadPdfLib().then(function(L){
+      return L.PDFDocument.create().then(function(doc){
+        var p = Promise.resolve();
+        if(withApp){
+          p = nocAppBlob.arrayBuffer().then(function(ab){ return doc.embedPng(new Uint8Array(ab)); }).then(function(im){
+            doc.addPage([595.28, 841.89]).drawImage(im, { x:0, y:0, width:595.28, height:841.89 });
           });
-        });
+        }
+        if(nocAtt){
+          p = p.then(function(){ return L.PDFDocument.load(nocAtt.slice(), { ignoreEncryption:true }); }).then(function(src){
+            var idx = src.getPageIndices().filter(function(i){ return !skip[i]; });
+            if(!idx.length) return;
+            return doc.copyPages(src, idx).then(function(ps){ ps.forEach(function(q){ doc.addPage(q); }); });
+          });
+        }
+        return p.then(function(){ return doc.save(); });
       });
-    }).then(function(doc){ return doc.save(); }).then(function(bytes){
-      var u = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' })), a = document.createElement('a');
-      a.href = u; a.download = 'NOC.pdf'; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(u); }, 15000);
-    }).catch(function(){ alert('PDF বানানো যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন।'); })
+    });
+  }
+  /* one small thumbnail per page of the attached PDF */
+  function attachThumbs(){
+    return loadPdfJs().then(function(pj){ return pj.getDocument({ data: nocAtt.slice() }).promise; }).then(function(doc){
+      var out = [], chain = Promise.resolve();
+      for(var n = 1; n <= doc.numPages; n++) (function(n){
+        chain = chain.then(function(){ return doc.getPage(n).then(function(pg){
+          var v0 = pg.getViewport({ scale:1 }), vp = pg.getViewport({ scale: 260 / v0.width }), cv = document.createElement('canvas');
+          cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+          return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function(){ out.push({ i:n - 1, url: cv.toDataURL('image/jpeg', .85) }); });
+        }); });
+      })(n);
+      return chain.then(function(){ return out; });
+    });
+  }
+  var xnCssDone = false;
+  function injectXnCss(){
+    if(xnCssDone) return; xnCssDone = true;
+    var st = document.createElement('style');
+    st.textContent = '.xn-ov{position:fixed;inset:0;z-index:20002;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px;}'
+      + '.xn-box{background:#1b1b1f;color:#ececf0;border-radius:14px;width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;padding:12px;box-sizing:border-box;font-family:inherit;}'
+      + '.xn-h{font-size:16px;font-weight:700;margin:2px 4px;}.xn-note{font-size:12.5px;color:#a9a9b3;margin:4px 4px 8px;line-height:1.5;}'
+      + '.xn-grid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:4px;flex:1 1 auto;}'
+      + '.xn-card{position:relative;border:1px solid #3b3b42;border-radius:8px;padding:4px;background:#101012;}'
+      + '.xn-card img{width:100%;display:block;background:#fff;border-radius:4px;}'
+      + '.xn-card span{display:block;text-align:center;font-size:12px;color:#b5b5bf;margin-top:3px;}'
+      + '.xn-x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:#e53935;color:#fff;font-size:14px;font-weight:700;line-height:26px;padding:0;cursor:pointer;}'
+      + '.xn-card.off{opacity:.45;}.xn-card.off img{filter:grayscale(1);}.xn-card.off .xn-x{background:#555;}'
+      + '.xn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}'
+      + '.xn-row button{height:40px;padding:0 14px;border-radius:10px;border:1px solid #3b3b42;background:#26262b;color:#ececf0;font-size:14px;cursor:pointer;font-family:inherit;}'
+      + '.xn-row button.pri{background:#e8c35a;color:#1a1405;border-color:#e8c35a;font-weight:700;}'
+      + '.xn-row button[disabled]{opacity:.6;}';
+    document.head.appendChild(st);
+  }
+  /* preview popup: application page + every page of the attached PDF; crossed pages are left out of the final PDF */
+  function nocPreview(){
+    nocSkip = {};
+    injectXnCss();
+    var ov2 = document.createElement('div'); ov2.className = 'xn-ov';
+    ov2.innerHTML = '<div class="xn-box"><div class="xn-h">Select pages before export</div>'
+      + '<div class="xn-note">Tap ✕ on a page to leave it out of the final PDF. Tap again to put it back.</div>'
+      + '<div class="xn-grid"></div><div class="xn-row"><button type="button" data-a="cancel">Cancel</button><button type="button" class="pri" data-a="go">Export PDF</button></div></div>';
+    document.body.appendChild(ov2);
+    var grid = ov2.querySelector('.xn-grid'), go = ov2.querySelector('[data-a="go"]'), appUrl = URL.createObjectURL(nocAppBlob);
+    function addCard(key, url, label){
+      var c = document.createElement('div'); c.className = 'xn-card'; c.setAttribute('data-key', key);
+      c.innerHTML = '<img alt="" src="' + url + '"><span>' + label + '</span><button type="button" class="xn-x" data-x="1" aria-label="Leave out">✕</button>';
+      grid.appendChild(c);
+    }
+    function count(){
+      var n = 0; Array.prototype.forEach.call(grid.querySelectorAll('.xn-card'), function(c){ if(!nocSkip[c.getAttribute('data-key')]) n++; });
+      go.textContent = 'Export PDF (' + n + (n === 1 ? ' page)' : ' pages)'); return n;
+    }
+    function close(){ URL.revokeObjectURL(appUrl); ov2.remove(); }
+    addCard('app', appUrl, 'Application'); count();
+    attachThumbs().then(function(list){
+      list.forEach(function(p){ addCard(String(p.i), p.url, 'Page ' + (p.i + 1)); });
+      count();
+    }).catch(function(){ alert('Could not read the notice PDF. Please select it again.'); close(); });
+    ov2.addEventListener('click', function(e){
+      var t = e.target, x = t.closest && t.closest('[data-x]');
+      if(x){ var c = x.parentNode, k = c.getAttribute('data-key'); nocSkip[k] = !nocSkip[k]; c.classList.toggle('off', !!nocSkip[k]); x.textContent = nocSkip[k] ? '↺' : '✕'; count(); return; }
+      var act = t.getAttribute && t.getAttribute('data-a');
+      if(t === ov2 || act === 'cancel'){ close(); return; }
+      if(act === 'go'){
+        if(!count()){ alert('Keep at least one page.'); return; }
+        go.disabled = true; go.textContent = '⏳';
+        nocBuild(!nocSkip.app, nocSkip).then(function(bytes){ nocSave(bytes); close(); })
+          .catch(function(){ alert('Could not create the PDF. Try again.'); go.disabled = false; count(); });
+      }
+    });
+  }
+  function nocPdf(btn){
+    if(vals.attName && !nocAtt){ alert('The attached notice PDF is missing. Please select it again, then export.'); return; }
+    btn.disabled = true; var old = btn.innerHTML; btn.textContent = '⏳';
+    renderPng(FORMS.noc).then(function(b){
+      nocAppBlob = b;
+      if(!nocAtt) return nocBuild(true, {}).then(nocSave);
+      nocPreview();
+    }).catch(function(){ alert('Could not create the PDF. Check the internet connection and try again.'); })
     .then(function(){ btn.disabled = false; btn.innerHTML = old; });
   }
   function doPng(btn){
