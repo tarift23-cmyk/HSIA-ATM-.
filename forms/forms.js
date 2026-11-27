@@ -72,13 +72,13 @@
     '.xf-dt .xf-lat{ font-family:"Times New Roman",Times,"Liberation Serif",serif; font-size:12pt; }',
     '.xf-duty.xf-tight .xf-dt td{ padding:0.2mm 1.5mm; }',
     '.xf-cl .xf-dsig{ display:flex; justify-content:space-between; align-items:flex-start; height:74mm; margin:3mm 0 0; }',
-    '.xf-cl .xf-dsig .xf-duty{ width:96mm; height:74mm; flex:none; margin:0; overflow:hidden; }',
+    '.xf-cl .xf-dsig .xf-duty{ width:88mm; height:74mm; flex:none; margin:0; overflow:hidden; }',
     '.xf-cl .xf-dsig .xf-duty table{ width:100%; border-collapse:collapse; table-layout:fixed; }',
-    '.xf-cl .xf-dsig .xf-dt td{ white-space:nowrap; overflow:hidden; line-height:1.1; }',
-    '.xf-cl .xf-dsig .xf-dt td.p{ width:28mm; }',
+    '.xf-cl .xf-dsig .xf-dt td{ white-space:nowrap; line-height:1.1; }',
+    '.xf-cl .xf-dsig .xf-dt td.p{ width:26mm; }',
     '.xf-cl .xf-dsig .xf-dt td{ font-family:"Times New Roman",Times,"Liberation Serif",serif; }',
     '.xf-cl .xf-dsig .xf-sigbox{ width:70mm; flex:none; margin:0 0 0 auto; }',
-    '.xf-pv .xf-cl .xf-dsig .xf-duty:empty{ height:74mm; min-height:0; width:96mm; }',
+    '.xf-pv .xf-cl .xf-dsig .xf-duty:empty{ height:74mm; min-height:0; width:88mm; }',
     '.xf-pv .xf-cl .xf-dsig .xf-duty{ overflow:visible; position:relative; }',
     '.xf-pv .xf-cl .xf-dmore{ position:absolute; left:0; bottom:2mm; }',
     '.xf-sheet .xf-fill.xf-empty{ color:transparent; }',
@@ -139,9 +139,9 @@
   var DUTY_H = 74;   /* mm: the fixed area beside the signature box; the table always fits inside it */
   function dutyHtml(V){
     var a = V && V.duty; if(!a || !a.length) return '<div class="xf-duty"></div>';
-    var n = a.length, rh = Math.min(9, DUTY_H * 0.97 / n), fs = Math.max(6, Math.min(9, rh * 2.2)), pad = Math.max(0.1, Math.min(0.9, (rh - fs * 0.42) / 2));
-    return '<div class="xf-duty' + (n > 7 ? ' xf-tight' : '') + '" style="height:' + DUTY_H + 'mm"><table class="xf-dt" style="font-size:' + fs.toFixed(1) + 'pt;width:96mm">'
-      + a.map(function(r, i){ return '<tr data-di="' + i + '" style="height:' + rh.toFixed(2) + 'mm"><td class="p" style="padding:' + pad.toFixed(2) + 'mm 2mm">' + esc(r.p) + '</td><td style="padding:' + pad.toFixed(2) + 'mm 2mm">' + esc(r.t) + '</td></tr>'; }).join('')
+    var n = a.length, rh = Math.min(9, DUTY_H * 0.97 / n), fs = Math.max(6, Math.min(8, rh * 2.2)), pad = Math.max(0.1, Math.min(0.9, (rh - fs * 0.42) / 2));
+    return '<div class="xf-duty' + (n > 7 ? ' xf-tight' : '') + '" style="height:' + DUTY_H + 'mm"><table class="xf-dt" style="font-size:' + fs.toFixed(1) + 'pt;width:88mm">'
+      + a.map(function(r, i){ return '<tr data-di="' + i + '" style="height:' + rh.toFixed(2) + 'mm"><td class="p" style="padding:' + pad.toFixed(2) + 'mm 1mm">' + esc(r.p) + '</td><td style="padding:' + pad.toFixed(2) + 'mm 1mm">' + esc(r.t) + '</td></tr>'; }).join('')
       + '</table></div>';
   }
   /* item 3 text from the duty rows: first day, last day and the number of days (night shifts like 07-08/12 count both days) */
