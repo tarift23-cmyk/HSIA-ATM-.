@@ -11,11 +11,14 @@
   }
   function ensureSmj(){
     if(!smj && window.hsiaSMJ) smj = window.hsiaSMJ;
+    if(smj && !smj.conjFixed){   /* blank.js maps ন্ন to a half-ন + ন pair; SutonnyMJ has a single ন্ন glyph (U+0161) */
+      var origBj = smj.toBijoy; smj.toBijoy = function(x){ return origBj(x).replace(/\u203a\u0062/g, '\u0161'); }; smj.conjFixed = true;
+    }
     if(smj){ injectSmjFace(); return Promise.resolve(true); }
     if(smjFail) return Promise.resolve(false);
     if(!smjLoading) smjLoading = new Promise(function(res){
       var s = document.createElement('script'); s.src = BASE + 'blank.js?v=' + VER;
-      s.onload = function(){ smj = window.hsiaSMJ || null; if(!smj) smjFail = true; res(!!smj); };
+      s.onload = function(){ smj = window.hsiaSMJ || null; if(!smj) smjFail = true; else if(!smj.conjFixed){ var ob = smj.toBijoy; smj.toBijoy = function(x){ return ob(x).replace(/\u203a\u0062/g, '\u0161'); }; smj.conjFixed = true; } res(!!smj); };
       s.onerror = function(){ smjFail = true; s.remove(); res(false); };
       document.head.appendChild(s);
     });
