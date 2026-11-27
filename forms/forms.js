@@ -71,17 +71,17 @@
     '.xf-dt td.p{ text-align:center; width:30%; }',
     '.xf-dt .xf-lat{ font-family:"Times New Roman",Times,"Liberation Serif",serif; font-size:12pt; }',
     '.xf-duty.xf-tight .xf-dt td{ padding:0.2mm 1.5mm; }',
-    '.xf-cl .xf-dsig{ display:flex; justify-content:space-between; align-items:flex-start; height:74mm; margin:3mm 0 0; }',
-    '.xf-cl .xf-dsig .xf-duty{ width:88mm; height:74mm; flex:none; margin:0; overflow:hidden; }',
+    '.xf-cl .xf-dsig{ display:flex; justify-content:space-between; align-items:flex-start; height:20mm; margin:0; }',
+    '.xf-cl .xf-dsig .xf-duty{ width:88mm; height:20mm; flex:none; margin:0; overflow:hidden; }',
     '.xf-cl .xf-dsig .xf-duty table{ width:100%; border-collapse:collapse; table-layout:fixed; }',
     '.xf-cl .xf-dsig .xf-dt td{ white-space:nowrap; line-height:1.1; }',
     '.xf-cl .xf-dsig .xf-dt td.p{ width:26mm; }',
     '.xf-cl .xf-dsig .xf-dt td{ font-family:"Times New Roman",Times,"Liberation Serif",serif; }',
     '.xf-cl .xf-dsig .xf-dt .xf-lat{ font-size:inherit; }',
     '.xf-cl .xf-dsig .xf-sigbox{ width:70mm; flex:none; margin:0 0 0 auto; }',
-    '.xf-pv .xf-cl .xf-dsig .xf-duty:empty{ height:74mm; min-height:0; width:88mm; }',
+    '.xf-pv .xf-cl .xf-dsig .xf-duty:empty{ height:20mm; min-height:0; width:88mm; }',
     '.xf-pv .xf-cl .xf-dsig .xf-duty{ overflow:visible; position:relative; }',
-    '.xf-pv .xf-cl .xf-dmore{ position:absolute; left:0; bottom:2mm; }',
+    '.xf-pv .xf-cl .xf-dmore{ position:absolute; left:0; bottom:-9mm; }',
     '.xf-sheet .xf-fill.xf-empty{ color:transparent; }',
     ''
   ].join('\n');
@@ -137,7 +137,7 @@
 
   function sgi(V, k){ return V && V[k] && /^data:image\//.test(V[k]) ? '<img class="xf-sgi" alt="" src="' + V[k] + '">' : ''; }
   /* ---------- CL duty table (position | date + shift), filled from the roster popup ---------- */
-  var DUTY_H = 74;   /* mm: the fixed free area beside the signature box; the table always fits inside it, whatever the row count */
+  var DUTY_H = 20;   /* mm: the fixed free area beside the signature box; the table always fits inside it, whatever the row count */
   /* width of a text in em, measured with the same font the table uses (falls back to an estimate if canvas is unavailable) */
   function duEm(t){
     try{
@@ -151,7 +151,7 @@
     var n = a.length, rh = Math.min(9, DUTY_H * 0.97 / n);           /* rows: as tall as possible (max 9mm), shorter when there are many */
     var emP = a.reduce(function(m, r){ return Math.max(m, duEm(r.p)); }, 0), emT = a.reduce(function(m, r){ return Math.max(m, duEm(r.t)); }, 0);
     var fsP = (26 - 2) / (emP * 0.3528), fsT = (88 - 26 - 2) / (emT * 0.3528);   /* widest text must fit its cell (mm -> pt) */
-    var fs = Math.max(5.5, Math.min(9, rh * 2.2, fsP, fsT)), pad = Math.max(0.1, Math.min(0.9, (rh - fs * 0.42) / 2));
+    var fs = Math.max(4.5, Math.min(9, rh * 2.2, fsP, fsT)), pad = Math.max(0.1, Math.min(0.9, (rh - fs * 0.42) / 2));
     return '<div class="xf-duty' + (n > 7 ? ' xf-tight' : '') + '" style="height:' + DUTY_H + 'mm"><table class="xf-dt" style="font-size:' + fs.toFixed(2) + 'pt;width:88mm">'
       + a.map(function(r, i){ return '<tr data-di="' + i + '" style="height:' + rh.toFixed(2) + 'mm"><td class="p" style="padding:' + pad.toFixed(2) + 'mm 1mm">' + esc(r.p) + '</td><td style="padding:' + pad.toFixed(2) + 'mm 1mm">' + esc(r.t) + '</td></tr>'; }).join('')
       + '</table></div>';
