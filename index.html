@@ -15201,6 +15201,15 @@ function shiftFor(teamIndex,y,m,day){
   const idx = (((n0 - teamIndex) % 5) + 5) % 5;
   return BASE[idx];
 }
+/* CL form (forms/forms.js) duty calendar reads the roster from here, so it always matches this app's calendar.
+   shift(): 0 = morning, 1 = evening(Afternoon), 2 = night, -1 = off */
+window.hsiaRoster = {
+  teams: TEAMS,
+  shift: function(t, y, m0, d){
+    const st = shiftFor(t, y, m0, d);
+    return st === 'Morning' ? 0 : st === 'Afternoon' ? 1 : st === 'Night' ? 2 : -1;
+  }
+};
 function windowFor(shiftType,y,m,day){
   if(shiftType==='Off') return null;
   if(shiftType==='Morning') return {start:dhakaInstant(y,m,day,7,30), end:dhakaInstant(y,m,day,14,0)};
