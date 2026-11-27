@@ -99,10 +99,9 @@
     '.xf-noc .xf-sbj .xf-fill.xf-empty{ min-width:30mm; border-bottom:1px solid #000; text-decoration:none; }',
     '.xf-noc .xf-dpk{ position:relative; white-space:nowrap; }',   /* the date and খ্রি. stay on one line */
     '.xf-noc .xf-dpk.xf-empty{ min-width:34mm; }',
-    '.xf-pv .xf-noc .xf-fill.xf-empty, .xf-pv .xf-noc .xf-dpk.xf-empty{ background:rgba(43,108,176,.14); }',
-    '.xf-pv .xf-noc .xf-fill.xf-editing{ display:inline-block; min-width:14mm; }',
-    '.xf-pv .xf-noc .xf-dpk{ display:inline-block; cursor:pointer; overflow:hidden; }',
-    '.xf-pv .xf-noc .xf-dpk.xf-empty::after{ content:none; }',
+    '.xf-pv .xf-noc .xf-fill, .xf-pv .xf-noc .xf-dpk{ display:inline-block; vertical-align:baseline; background:rgba(43,108,176,.14); border-bottom:1px dashed #2b6cb0; }',
+    '.xf-pv .xf-noc .xf-dpk{ cursor:pointer; overflow:hidden; }',
+    '.xf-pv .xf-noc .xf-fill.xf-editing{ min-width:14mm; }',
     '.xf-dinp{ position:absolute; left:0; top:0; width:100%; height:100%; opacity:0; border:0; padding:0; margin:0; font-size:16px; }',
     '.xf-plus{ display:none; }',
     '.xf-attc{ display:none; }',
@@ -442,19 +441,19 @@
   /* final PDF: the application page (unless crossed out) + the attached PDF's pages that are not crossed out */
   function nocBuild(withApp, skip){
     return loadPdfLib().then(function(L){
-      return L.PDFDocument.create().then(function(doc){
-        var p = Promise.resolve();
+      var src = null, idx = [];
+      var ready = nocAtt ? L.PDFDocument.load(nocAtt.slice(), { ignoreEncryption:true }).then(function(d){
+        src = d; idx = d.getPageIndices().filter(function(i){ return !skip[i]; });
+      }) : Promise.resolve();
+      return ready.then(function(){ return L.PDFDocument.create(); }).then(function(doc){
+        var copies = (src && idx.length) ? 2 : 1, p = Promise.resolve();   /* with a notice attached: application x2, then the notice pages */
         if(withApp){
           p = nocAppBlob.arrayBuffer().then(function(ab){ return doc.embedPng(new Uint8Array(ab)); }).then(function(im){
-            doc.addPage([595.28, 841.89]).drawImage(im, { x:0, y:0, width:595.28, height:841.89 });
+            for(var c = 0; c < copies; c++) doc.addPage([595.28, 841.89]).drawImage(im, { x:0, y:0, width:595.28, height:841.89 });
           });
         }
-        if(nocAtt){
-          p = p.then(function(){ return L.PDFDocument.load(nocAtt.slice(), { ignoreEncryption:true }); }).then(function(src){
-            var idx = src.getPageIndices().filter(function(i){ return !skip[i]; });
-            if(!idx.length) return;
-            return doc.copyPages(src, idx).then(function(ps){ ps.forEach(function(q){ doc.addPage(q); }); });
-          });
+        if(src && idx.length){
+          p = p.then(function(){ return doc.copyPages(src, idx); }).then(function(ps){ ps.forEach(function(q){ doc.addPage(q); }); });
         }
         return p.then(function(){ return doc.save(); });
       });
@@ -513,7 +512,7 @@
       go.textContent = 'Export PDF (' + n + (n === 1 ? ' page)' : ' pages)'); return n;
     }
     function close(){ URL.revokeObjectURL(appUrl); ov2.remove(); }
-    addCard('app', appUrl, 'Application'); count();
+    addCard('app', appUrl, nocAtt ? 'Application (2 copies)' : 'Application'); count();
     if(nocAtt){
       attachThumbs().then(function(list){
         list.forEach(function(p){ addCard(String(p.i), p.url, 'Page ' + (p.i + 1)); });
