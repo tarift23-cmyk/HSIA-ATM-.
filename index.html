@@ -3698,6 +3698,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
     { key:'blank', title:'Blank Page' },
     { key:'cl', title:'CL Form', file:'cl-form.pdf', name:'CL-Form.pdf' },
     { key:'ex', title:'Exchange Form', file:'exchange-form.pdf', name:'Exchange-Form.pdf' },
+    { key:'noc', title:'NOC' },
     { key:'earned', title:'অর্জিত ছুটির আবেদন (CSC-2/A)', file:'earned-leave-form.pdf', name:'Earned-Leave-Form.pdf' },
     { key:'abroad', title:'বিদেশ ভ্রমণের আবেদন (CA/Pro-3)', file:'foreign-travel-form.pdf', name:'Foreign-Travel-Form.pdf' },
     { key:'others', title:'Others', folder:true, items:[] }
@@ -3709,6 +3710,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
     if(f.key === 'blank') return '<div class="imp-item" data-k="blank"><button type="button" class="imp-h"><span>📝 ' + f.title + '</span><span>▾</span></button>'
       + '<div class="imp-act"><button type="button" data-edit="blank">✏️ Edit</button>'
       + '<button type="button" data-scan="blank" aria-label="Scan page" title="Scan page" style="flex:0 0 52px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button></div></div>';
+    if(!f.file) return '<div class="imp-item" data-k="' + f.key + '"><button type="button" class="imp-h"><span>📝 ' + f.title + '</span><span>▾</span></button><div class="imp-act"><button type="button" data-edit="' + f.key + '">✏️ Edit</button></div></div>';
     return '<div class="imp-item" data-k="' + f.key + '"><button type="button" class="imp-h"><span>📝 ' + f.title + '</span><span>▾</span></button>'
       + '<div class="imp-act"><a href="' + BASE + f.file + '" download="' + f.name + '">⬇️ Download</a><button type="button" data-edit="' + f.key + '">✏️ Edit</button></div></div>';
   }
