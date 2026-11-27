@@ -90,19 +90,28 @@
     '.xf-noc .xf-sbj{ margin:4mm 0 7mm; }',
     '.xf-noc .xf-sbj .xf-txt{ font-weight:700; text-decoration:underline; text-underline-offset:1.2mm; text-decoration-thickness:1px; }',
     '.xf-noc .xf-p{ text-align:left; margin-bottom:6mm; }',
-    '.xf-noc .xf-sbj .xf-fill{ display:inline-block; border-bottom:1px solid #000; min-width:24mm; padding:0 0.6mm; }',
     '.xf-noc .xf-sgn{ margin-top:10mm; }',
     '.xf-noc .xf-sgn .xf-sg{ height:17mm; width:62mm; margin:1mm 0 1mm; }',
     '.xf-noc .xf-sgn .xf-sgi{ bottom:0.5mm; max-height:15mm; }',
     '.xf-noc .xf-fill{ display:inline; padding:0 0.6mm; }',
     '.xf-noc .xf-fill.xf-empty{ display:inline-block; min-width:34mm; }',
+    '.xf-noc .xf-sbj .xf-fill{ text-decoration:underline; text-underline-offset:1.2mm; text-decoration-thickness:1px; font-weight:700; }',
+    '.xf-noc .xf-sbj .xf-fill.xf-empty{ min-width:30mm; border-bottom:1px solid #000; text-decoration:none; }',
+    '.xf-noc .xf-dpk{ position:relative; }',
     '.xf-noc .xf-dpk.xf-empty{ min-width:30mm; }',
-    '.xf-pv .xf-noc .xf-fill.xf-empty, .xf-pv .xf-noc .xf-dpk.xf-empty{ background:rgba(43,108,176,.14); border-bottom:1px dashed #2b6cb0; }',
-    '.xf-pv .xf-noc .xf-dpk{ cursor:pointer; }',
+    '.xf-pv .xf-noc .xf-fill.xf-empty, .xf-pv .xf-noc .xf-dpk.xf-empty{ background:rgba(43,108,176,.14); }',
+    '.xf-pv .xf-noc .xf-fill.xf-editing{ display:inline-block; min-width:14mm; }',
+    '.xf-pv .xf-noc .xf-dpk{ display:inline-block; cursor:pointer; overflow:hidden; }',
     '.xf-pv .xf-noc .xf-dpk.xf-empty::after{ content:"\\1F4C5"; font-size:10pt; }',
+    '.xf-dinp{ position:absolute; left:0; top:0; width:100%; height:100%; opacity:0; border:0; padding:0; margin:0; font-size:16px; }',
+    '.xf-plus{ display:none; }',
+    '.xf-attc{ display:none; }',
+    '.xf-pv .xf-plus{ display:inline-flex; align-items:center; justify-content:center; width:7mm; height:7mm; border-radius:50%; background:#e53935; color:#fff; font:700 15pt system-ui,sans-serif; line-height:1; margin-left:2.5mm; cursor:pointer; vertical-align:middle; }',
+    '.xf-pv .xf-attc{ display:inline; font:600 9pt system-ui,sans-serif; color:#2b6cb0; margin-left:2mm; }',
+    '.xf-pv .xf-attc b{ color:#c00; cursor:pointer; margin-left:1.5mm; }',
     ''
   ].join('\n');
-  XF_CSS += NOC_CSS;
+  XF_CSS = XF_CSS.replace('/* ---- edit screen ---- */', NOC_CSS + '/* ---- edit screen ---- */');   /* before the edit-screen marker: the PNG/PDF export uses the part above it */
   function injectCss(){
     if(document.getElementById('xfStyle')) return;
     var st = document.createElement('style'); st.id = 'xfStyle'; st.textContent = XF_CSS; document.head.appendChild(st);
@@ -187,11 +196,11 @@
       + '<div class="xf-p">অতএব মহোদয়ের নিকট বিনীত নিবেদন এই যে, ' + fill(V, 'org') + ' এর প্রকাশিত নিয়োগ বিজ্ঞপ্তি এর উপরোক্ত পদসমূহে আবেদনের অনুমতি দিয়ে ছাড়পত্র প্রদানে আপনার একান্ত মর্জি হয়।</div>'
       + '<div class="xf-sgn"><div>নিবেদক</div>'
       + '<div class="xf-sg" data-sig="sig">' + sgi(V, 'sig') + '</div>'
-      + '<div>মোঃ ' + fill(V, 'nm') + '</div>'
-      + '<div>' + fill(V, 'dsg') + '</div>'
+      + '<div>' + fill(V, 'nm') + '</div>'
+      + '<div>এরোড্রাম সহকারী</div>'
       + '<div>হশাআবি, কুর্মিটোলা, ঢাকা</div>'
       + '<div>আইডি: ' + fill(V, 'eid') + '</div>'
-      + '<div style="margin-top:6mm">সংযুক্তি: নিয়োগ বিজ্ঞপ্তি</div></div>'
+      + '<div style="margin-top:6mm">সংযুক্তি: নিয়োগ বিজ্ঞপ্তি<span class="xf-plus" data-att="add">+</span>' + (V && V.attName ? '<span class="xf-attc">📎 ' + esc(V.attName) + ' <b data-attx="1">✕</b></span>' : '') + '</div></div>'
       + '</div>';
   }
 
@@ -208,12 +217,13 @@
       { t:'৫। নিয়ন্ত্রক কর্মকর্তা', f:[['remark','মন্তব্য','area']] } ] },
     noc: { title:'NOC — ছাড়পত্র', page:'210mm 297mm', w:210, h:297, png:'NOC.png', defaults:{}, html:nocHtml, groups:[
       { t:'তারিখ ও নিয়োগ বিজ্ঞপ্তি', f:[['ldate','চিঠির তারিখ (পিক করুন)'],['ndate','বিজ্ঞপ্তির তারিখ (পিক করুন)'],['org','বিসিআইসি-এর নাম'],['smarak','স্মারক নং'],['post','পদের নাম']] },
-      { t:'আবেদনকারী', f:[['nm','নাম'],['dsg','পদবী'],['eid','আইডি']] } ] }
+      { t:'আবেদনকারী', f:[['nm','নাম'],['eid','আইডি']] } ] }
   };
   window.hsiaFormHtml = function(key, V){ return FORMS[key].html(V || {}); };
   window.hsiaFormMeta = FORMS;
 
   var ov = null, cur = null, vals = {}, pageStyle = null, printRoot = null;
+  var nocFile = null, nocAtt = null;   /* the attached notice PDF: bytes live in memory only (not saved to localStorage) */
   function key(k){ return 'hsia_form_' + k; }
   function load(k){ var v = {}; try{ v = JSON.parse(localStorage.getItem(key(k)) || '{}') || {}; }catch(e){ v = {}; } return withDefaults(k, v); }
   function withDefaults(k, v){ var d = FORMS[k].defaults || {}; for(var n in d){ if(!v[n]) v[n] = d[n]; } return v; }
@@ -224,11 +234,20 @@
     ov.innerHTML = '<div class="xf-top"><button type="button" data-x="close" aria-label="Close">✕</button><div class="xf-tt"></div><button type="button" data-x="reset" title="সব মুছুন">↺</button><button type="button" class="ico" data-x="png" aria-label="PNG ডাউনলোড" title="PNG ডাউনলোড (A4)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" class="pri" data-x="print">🖨️ প্রিন্ট</button></div>'
       + '<div class="xf-body"><div class="xf-pv"><div class="xf-pvin"></div></div></div>';
     document.body.appendChild(ov);
+    nocFile = document.createElement('input'); nocFile.type = 'file'; nocFile.accept = 'application/pdf'; nocFile.hidden = true; ov.appendChild(nocFile);
+    nocFile.addEventListener('change', function(){
+      var f = nocFile.files && nocFile.files[0]; if(!f) return;
+      var r = new FileReader(); r.onload = function(){ nocAtt = new Uint8Array(r.result); vals.attName = f.name; save(); preview(); }; r.readAsArrayBuffer(f);
+      nocFile.value = '';
+    });
     pageStyle = document.createElement('style'); pageStyle.id = 'xfPageStyle'; document.head.appendChild(pageStyle);
     printRoot = document.createElement('div'); printRoot.id = 'xfPrint'; document.body.appendChild(printRoot);
     ov.addEventListener('click', function(e){
       if(dutyClick(e)) return;
-      var dk = e.target.closest && e.target.closest('[data-dk]'); if(dk && ov.querySelector('.xf-pv').contains(dk)){ pickDate(dk.getAttribute('data-dk')); return; }
+      var inPv = function(el){ return !!el && ov.querySelector('.xf-pv').contains(el); };
+      var at = e.target.closest && e.target.closest('[data-att]'); if(inPv(at)){ nocFile.click(); return; }
+      var ax = e.target.closest && e.target.closest('[data-attx]'); if(inPv(ax)){ nocAtt = null; delete vals.attName; save(); preview(); return; }
+      var ff = e.target.closest && e.target.closest('.xf-fill[data-k]'); if(inPv(ff) && document.activeElement !== ff){ ff.focus(); }
       var sg = e.target.closest && e.target.closest('[data-sig]'); if(sg && ov.querySelector('.xf-pv').contains(sg)){ openSig(sg.getAttribute('data-sig')); return; }
       var b = e.target.closest && e.target.closest('[data-x]'); if(!b) return; var a = b.getAttribute('data-x');
       if(a === 'close') close(); else if(a === 'print') doPrint(); else if(a === 'png') doPng(b); else if(a === 'reset'){ if(confirm('এই ফর্মের সব লেখা মুছে ফেলবেন?')){ vals = withDefaults(cur, {}); save(); preview(); } }
@@ -280,21 +299,22 @@
       el.spellcheck = false; el.setAttribute('autocapitalize', 'off'); el.setAttribute('autocomplete', 'off');
     });
     decorateDuty(inn);
+    decorateDates(inn);
     fit();
   }
-  /* date cells open the calendar; the picked date is kept as yyyy-mm-dd and shown in Bangla digits */
-  function pickDate(k){
-    if(!ov) return;
-    Array.prototype.forEach.call(ov.querySelectorAll('.xf-dpick'), function(x){ x.parentNode && x.parentNode.removeChild(x); });
-    var inp = document.createElement('input'); inp.type = 'date'; inp.className = 'xf-dpick';
-    inp.style.cssText = 'position:fixed;left:50%;top:40%;width:1px;height:1px;opacity:0;border:0;padding:0;';
-    if(vals[k + '_iso']) inp.value = vals[k + '_iso'];
-    ov.appendChild(inp);
-    inp.addEventListener('change', function(){
-      if(inp.value){ var p = inp.value.split('-'); vals[k] = bnDate(p[2] + '/' + p[1] + '/' + p[0]) + ' খ্রি.'; vals[k + '_iso'] = inp.value; save(); preview(); }
-      if(inp.parentNode) inp.parentNode.removeChild(inp);
+  /* date cells: a transparent native date input covers each cell, so one tap opens the calendar */
+  function decorateDates(inn){
+    Array.prototype.forEach.call(inn.querySelectorAll('.xf-dpk[data-dk]'), function(sp){
+      var k = sp.getAttribute('data-dk'), inp = document.createElement('input');
+      inp.type = 'date'; inp.className = 'xf-dinp';
+      if(vals[k + '_iso']) inp.value = vals[k + '_iso'];
+      inp.addEventListener('change', function(){
+        if(inp.value){ var p = inp.value.split('-'); vals[k] = bnDate(p[2] + '/' + p[1] + '/' + p[0]) + ' খ্রি.'; vals[k + '_iso'] = inp.value; }
+        else { delete vals[k]; delete vals[k + '_iso']; }
+        save(); preview();
+      });
+      sp.appendChild(inp);
     });
-    try{ inp.showPicker(); }catch(e){ inp.focus(); inp.click(); }
   }
   function open(k){
     if(!FORMS[k]) return; if(!ov) build();
@@ -376,8 +396,43 @@
       return attempt();
     });
   }
+  /* NOC export: A4 PDF (A4 size = blank.js PAPERS.a4, 595.28 x 841.89 pt). The application comes first, then the attached notice PDF. */
+  var PDFLIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', pdfLibP = null;
+  function loadPdfLib(){
+    if(window.PDFLib) return Promise.resolve(window.PDFLib);
+    if(!pdfLibP) pdfLibP = new Promise(function(res, rej){
+      var s = document.createElement('script'); s.src = PDFLIB_URL;
+      s.onload = function(){ window.PDFLib ? res(window.PDFLib) : rej(new Error('pdf-lib')); };
+      s.onerror = function(){ s.remove(); pdfLibP = null; rej(new Error('pdf-lib')); };
+      document.head.appendChild(s);
+    });
+    return pdfLibP;
+  }
+  function nocPdf(btn){
+    if(vals.attName && !nocAtt){ alert('সংযুক্ত নিয়োগ বিজ্ঞপ্তির PDF আবার সিলেক্ট করুন, তারপর এক্সপোর্ট করুন।'); return; }
+    btn.disabled = true; var old = btn.innerHTML; btn.textContent = '⏳';
+    Promise.all([ renderPng(FORMS.noc), loadPdfLib() ]).then(function(r){
+      var png = r[0], L = r[1], pw = 595.28, ph = 841.89;
+      return Promise.all([ png.arrayBuffer(), L.PDFDocument.create() ]).then(function(a){
+        var doc = a[1];
+        return doc.embedPng(new Uint8Array(a[0])).then(function(im){
+          doc.addPage([pw, ph]).drawImage(im, { x:0, y:0, width:pw, height:ph });
+          if(!nocAtt) return doc;
+          return L.PDFDocument.load(nocAtt, { ignoreEncryption:true }).then(function(src){
+            return doc.copyPages(src, src.getPageIndices()).then(function(ps){ ps.forEach(function(p){ doc.addPage(p); }); return doc; });
+          });
+        });
+      });
+    }).then(function(doc){ return doc.save(); }).then(function(bytes){
+      var u = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' })), a = document.createElement('a');
+      a.href = u; a.download = 'NOC.pdf'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 15000);
+    }).catch(function(){ alert('PDF বানানো যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন।'); })
+    .then(function(){ btn.disabled = false; btn.innerHTML = old; });
+  }
   function doPng(btn){
     if(btn.disabled) return;
+    if(cur === 'noc'){ return nocPdf(btn); }
     var f = FORMS[cur], old = btn.innerHTML;
     btn.disabled = true; btn.textContent = '⏳';
     renderPng(f).then(function(blob){
