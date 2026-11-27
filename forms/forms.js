@@ -97,7 +97,7 @@
     '.xf-noc .xf-fill.xf-empty{ display:inline-block; min-width:34mm; }',
     '.xf-noc .xf-sbj .xf-fill{ text-decoration:underline; text-underline-offset:1.2mm; text-decoration-thickness:1px; font-weight:700; }',
     '.xf-noc .xf-sbj .xf-fill.xf-empty{ min-width:30mm; border-bottom:1px solid #000; text-decoration:none; }',
-    '.xf-noc .xf-dpk{ position:relative; }',
+    '.xf-noc .xf-dpk{ position:relative; white-space:nowrap; }',   /* the date and খ্রি. stay on one line */
     '.xf-noc .xf-dpk.xf-empty{ min-width:30mm; }',
     '.xf-pv .xf-noc .xf-fill.xf-empty, .xf-pv .xf-noc .xf-dpk.xf-empty{ background:rgba(43,108,176,.14); }',
     '.xf-pv .xf-noc .xf-fill.xf-editing{ display:inline-block; min-width:14mm; }',
@@ -225,7 +225,10 @@
   var ov = null, cur = null, vals = {}, pageStyle = null, printRoot = null;
   var nocFile = null, nocAtt = null;   /* the attached notice PDF: bytes live in memory only (not saved to localStorage) */
   function key(k){ return 'hsia_form_' + k; }
-  function load(k){ var v = {}; try{ v = JSON.parse(localStorage.getItem(key(k)) || '{}') || {}; }catch(e){ v = {}; } return withDefaults(k, v); }
+  function load(k){
+    if(k === 'noc'){ try{ localStorage.removeItem(key(k)); }catch(e){} return withDefaults(k, {}); }   /* NOC always starts blank: every application is filled in again */
+    var v = {}; try{ v = JSON.parse(localStorage.getItem(key(k)) || '{}') || {}; }catch(e){ v = {}; } return withDefaults(k, v);
+  }
   function withDefaults(k, v){ var d = FORMS[k].defaults || {}; for(var n in d){ if(!v[n]) v[n] = d[n]; } return v; }
   function save(){ try{ localStorage.setItem(key(cur), JSON.stringify(vals)); }catch(e){} }
   function build(){
@@ -307,6 +310,10 @@
     Array.prototype.forEach.call(inn.querySelectorAll('.xf-dpk[data-dk]'), function(sp){
       var k = sp.getAttribute('data-dk'), inp = document.createElement('input');
       inp.type = 'date'; inp.className = 'xf-dinp';
+      /* inline !important: the app's own stylesheet shows date inputs as boxes; this one must stay an invisible tap target over the cell */
+      sp.style.setProperty('position', 'relative', 'important');
+      var ov2 = { position:'absolute', left:'0', top:'0', width:'100%', height:'100%', margin:'0', padding:'0', border:'0', opacity:'0', 'z-index':'2', background:'transparent', 'font-size':'16px', display:'block' };
+      Object.keys(ov2).forEach(function(p){ inp.style.setProperty(p, ov2[p], 'important'); });
       if(vals[k + '_iso']) inp.value = vals[k + '_iso'];
       inp.addEventListener('change', function(){
         if(inp.value){ var p = inp.value.split('-'); vals[k] = bnDate(p[2] + '/' + p[1] + '/' + p[0]) + ' খ্রি.'; vals[k + '_iso'] = inp.value; }
