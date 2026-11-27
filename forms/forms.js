@@ -98,11 +98,11 @@
     '.xf-noc .xf-sbj .xf-fill{ text-decoration:underline; text-underline-offset:1.2mm; text-decoration-thickness:1px; font-weight:700; }',
     '.xf-noc .xf-sbj .xf-fill.xf-empty{ min-width:30mm; border-bottom:1px solid #000; text-decoration:none; }',
     '.xf-noc .xf-dpk{ position:relative; white-space:nowrap; }',   /* the date and খ্রি. stay on one line */
-    '.xf-noc .xf-dpk.xf-empty{ min-width:30mm; }',
+    '.xf-noc .xf-dpk.xf-empty{ min-width:34mm; }',
     '.xf-pv .xf-noc .xf-fill.xf-empty, .xf-pv .xf-noc .xf-dpk.xf-empty{ background:rgba(43,108,176,.14); }',
     '.xf-pv .xf-noc .xf-fill.xf-editing{ display:inline-block; min-width:14mm; }',
     '.xf-pv .xf-noc .xf-dpk{ display:inline-block; cursor:pointer; overflow:hidden; }',
-    '.xf-pv .xf-noc .xf-dpk.xf-empty::after{ content:"\\1F4C5"; font-size:10pt; }',
+    '.xf-pv .xf-noc .xf-dpk.xf-empty::after{ content:none; }',
     '.xf-dinp{ position:absolute; left:0; top:0; width:100%; height:100%; opacity:0; border:0; padding:0; margin:0; font-size:16px; }',
     '.xf-plus{ display:none; }',
     '.xf-attc{ display:none; }',
@@ -254,6 +254,12 @@
       var sg = e.target.closest && e.target.closest('[data-sig]'); if(sg && ov.querySelector('.xf-pv').contains(sg)){ openSig(sg.getAttribute('data-sig')); return; }
       var b = e.target.closest && e.target.closest('[data-x]'); if(!b) return; var a = b.getAttribute('data-x');
       if(a === 'close') close(); else if(a === 'print') doPrint(); else if(a === 'png') doPng(b); else if(a === 'reset'){ if(confirm('এই ফর্মের সব লেখা মুছে ফেলবেন?')){ vals = withDefaults(cur, {}); save(); preview(); } }
+    });
+    /* switch the field to editable text on pointerdown (before the browser focuses it), so the keyboard opens on the first tap */
+    ov.addEventListener('pointerdown', function(e){
+      var fe = e.target.closest && e.target.closest('.xf-fill[data-k]');
+      if(!fe || fe.classList.contains('xf-editing') || !ov.querySelector('.xf-pv').contains(fe)) return;
+      var kk = fe.getAttribute('data-k'); fe.classList.add('xf-editing'); fe.classList.remove('xf-empty'); fe.textContent = vals[kk] || '';
     });
     function fk(t){ return t && t.classList && t.classList.contains('xf-fill') && t.getAttribute('data-k') ? t.getAttribute('data-k') : null; }
     ov.addEventListener('focusin', function(e){
@@ -508,10 +514,15 @@
     }
     function close(){ URL.revokeObjectURL(appUrl); ov2.remove(); }
     addCard('app', appUrl, 'Application'); count();
-    attachThumbs().then(function(list){
-      list.forEach(function(p){ addCard(String(p.i), p.url, 'Page ' + (p.i + 1)); });
-      count();
-    }).catch(function(){ alert('Could not read the notice PDF. Please select it again.'); close(); });
+    if(nocAtt){
+      attachThumbs().then(function(list){
+        list.forEach(function(p){ addCard(String(p.i), p.url, 'Page ' + (p.i + 1)); });
+        count();
+      }).catch(function(){
+        var n = document.createElement('div'); n.className = 'xn-note'; n.textContent = 'Could not load the attached PDF pages. Check the internet connection, then try again.';
+        ov2.querySelector('.xn-box').insertBefore(n, grid);
+      });
+    }
     ov2.addEventListener('click', function(e){
       var t = e.target, x = t.closest && t.closest('[data-x]');
       if(x){ var c = x.parentNode, k = c.getAttribute('data-key'); nocSkip[k] = !nocSkip[k]; c.classList.toggle('off', !!nocSkip[k]); x.textContent = nocSkip[k] ? '↺' : '✕'; count(); return; }
@@ -528,12 +539,9 @@
   function nocPdf(btn){
     if(vals.attName && !nocAtt){ alert('The attached notice PDF is missing. Please select it again, then export.'); return; }
     btn.disabled = true; var old = btn.innerHTML; btn.textContent = '⏳';
-    renderPng(FORMS.noc).then(function(b){
-      nocAppBlob = b;
-      if(!nocAtt) return nocBuild(true, {}).then(nocSave);
-      nocPreview();
-    }).catch(function(){ alert('Could not create the PDF. Check the internet connection and try again.'); })
-    .then(function(){ btn.disabled = false; btn.innerHTML = old; });
+    renderPng(FORMS.noc).then(function(b){ nocAppBlob = b; nocPreview(); })
+      .catch(function(){ alert('Could not create the PDF. Check the internet connection and try again.'); })
+      .then(function(){ btn.disabled = false; btn.innerHTML = old; });
   }
   function doPng(btn){
     if(btn.disabled) return;
