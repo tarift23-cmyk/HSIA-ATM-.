@@ -101,7 +101,7 @@
     '.xf-noc .xf-dpk.xf-empty{ min-width:34mm; }',
     '.xf-pv .xf-noc .xf-fill, .xf-pv .xf-noc .xf-dpk{ display:inline-block; vertical-align:baseline; background:rgba(43,108,176,.14); border-bottom:1px dashed #2b6cb0; }',
     '.xf-pv .xf-noc .xf-dpk{ cursor:pointer; overflow:hidden; }',
-    '.xf-pv .xf-noc .xf-fill.xf-editing{ min-width:14mm; }',
+    '.xf-pv .xf-noc .xf-fill.xf-editing{ min-width:14mm; font-family:"Noto Sans Bengali","Nirmala UI","Vrinda","Siyam Rupali",sans-serif; }',   /* while typing the text is plain Unicode, so show it in a Unicode Bengali font, not SutonnyMJ */
     '.xf-dinp{ position:absolute; left:0; top:0; width:100%; height:100%; opacity:0; border:0; padding:0; margin:0; font-size:16px; }',
     '.xf-plus{ display:none; }',
     '.xf-attc{ display:none; }',
@@ -191,7 +191,7 @@
       + '<div class="xf-l">মাধ্যম: যথাযথ কর্তৃপক্ষ।</div>'
       + '<div class="xf-sbj">বিষয়: <span class="xf-txt">' + fill(V, 'org') + ' কর্তৃক প্রকাশিত নিয়োগ বিজ্ঞপ্তির ' + fill(V, 'post') + ' পদে আবেদনের জন্য ছাড়পত্র প্রদান প্রসঙ্গে।</span></div>'
       + '<div class="xf-l">মহোদয়,</div>'
-      + '<div class="xf-p">বিনীত নিবেদন এই যে, আমি নিম্ন স্বাক্ষরকারী বর্তমানে বাংলাদেশ বেসামরিক বিমান চলাচল কর্তৃপক্ষ (বেবিচক) এর হযরত শাহজালাল আন্তর্জাতিক বিমানবন্দর (হশাআবি), এটিএম শাখায় এরোড্রাম সহকারী পদে কর্মরত আছি। গত ' + dfill(V, 'ndate') + ' তারিখে ' + fill(V, 'org') + ' কর্তৃক স্মারক নং ' + fill(V, 'smarak') + ' এর মাধ্যমে প্রকাশিত নিয়োগ বিজ্ঞপ্তির ' + fill(V, 'post') + ' পদে আমি আবেদন করতে ইচ্ছুক।</div>'
+      + '<div class="xf-p">বিনীত নিবেদন এই যে, আমি নিম্ন স্বাক্ষরকারী বর্তমানে বাংলাদেশ বেসামরিক বিমান চলাচল কর্তৃপক্ষ (বেবিচক) এর হযরত শাহজালাল আন্তর্জাতিক বিমানবন্দর (হশাআবি), এটিএম শাখায় এরোড্রাম সহকারী পদে কর্মরত আছি। গত ' + dfill(V, 'ndate') + ' তারিখে ' + fill(V, 'org') + ' কর্তৃক স্মারক নং ' + fill(V, 'smarak') + ' এর মাধ্যমে প্রকাশিত নিয়োগ বিজ্ঞপ্তির ' + fill(V, /বিভিন্ন/.test(V.post || '') ? 'postB' : 'post') + ' পদে আমি আবেদন করতে ইচ্ছুক।</div>'
       + '<div class="xf-p">অতএব মহোদয়ের নিকট বিনীত নিবেদন এই যে, ' + fill(V, 'org') + ' এর প্রকাশিত নিয়োগ বিজ্ঞপ্তি এর উপরোক্ত পদসমূহে আবেদনের অনুমতি দিয়ে ছাড়পত্র প্রদানে আপনার একান্ত মর্জি হয়।</div>'
       + '<div class="xf-sgn"><div>নিবেদক</div>'
       + '<div class="xf-sg" data-sig="sig">' + sgi(V, 'sig') + '</div>'
@@ -297,6 +297,7 @@
     var kk = el.getAttribute('data-k'), v = vals[kk] || '';
     if(isBlank(v)){ delete vals[kk]; save(); v = ''; }
     paintAll(kk, v, null);
+    if(cur === 'noc' && kk === 'post') setTimeout(preview, 0);   /* 'বিভিন্ন' switches the body post field between linked and independent */
   }
   function preview(){
     var f = FORMS[cur], inn = ov.querySelector('.xf-pvin');
@@ -439,22 +440,42 @@
     setTimeout(function(){ URL.revokeObjectURL(u); }, 15000);
   }
   /* final PDF: the application page (unless crossed out) + the attached PDF's pages that are not crossed out */
+  /* selected pages of the attached PDF as white-background JPEGs (pdf.js renders them; this avoids pdf-lib page copying, which fails on some PDFs) */
+  function rasterAttached(skip){
+    return loadPdfJs().then(function(pj){ return pj.getDocument({ data: nocAtt.slice() }).promise; }).then(function(doc){
+      var idx = [], out = [], chain = Promise.resolve();
+      for(var i = 0; i < doc.numPages; i++) if(!skip[i]) idx.push(i);
+      idx.forEach(function(i){
+        chain = chain.then(function(){ return doc.getPage(i + 1).then(function(pg){
+          var vp1 = pg.getViewport({ scale:1 }), vp = pg.getViewport({ scale:2 }), cv = document.createElement('canvas'), cx;
+          cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+          cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+          return pg.render({ canvasContext: cx, viewport: vp }).promise
+            .then(function(){ return new Promise(function(res){ cv.toBlob(res, 'image/jpeg', 0.92); }); })
+            .then(function(bl){ return bl.arrayBuffer(); })
+            .then(function(ab){ out.push({ w: vp1.width, h: vp1.height, bytes: new Uint8Array(ab) }); });
+        }); });
+      });
+      return chain.then(function(){ return out; });
+    });
+  }
+  /* final PDF: application page(s) first (x2 when a notice is attached), then the selected notice pages */
   function nocBuild(withApp, skip){
-    return loadPdfLib().then(function(L){
-      var src = null, idx = [];
-      var ready = nocAtt ? L.PDFDocument.load(nocAtt.slice(), { ignoreEncryption:true }).then(function(d){
-        src = d; idx = d.getPageIndices().filter(function(i){ return !skip[i]; });
-      }) : Promise.resolve();
-      return ready.then(function(){ return L.PDFDocument.create(); }).then(function(doc){
-        var copies = (src && idx.length) ? 2 : 1, p = Promise.resolve();   /* with a notice attached: application x2, then the notice pages */
+    var pagesP = nocAtt ? rasterAttached(skip) : Promise.resolve([]);
+    return Promise.all([ loadPdfLib(), pagesP ]).then(function(r){
+      var L = r[0], imgs = r[1], copies = imgs.length ? 2 : 1;
+      return L.PDFDocument.create().then(function(doc){
+        var p = Promise.resolve();
         if(withApp){
           p = nocAppBlob.arrayBuffer().then(function(ab){ return doc.embedPng(new Uint8Array(ab)); }).then(function(im){
             for(var c = 0; c < copies; c++) doc.addPage([595.28, 841.89]).drawImage(im, { x:0, y:0, width:595.28, height:841.89 });
           });
         }
-        if(src && idx.length){
-          p = p.then(function(){ return doc.copyPages(src, idx); }).then(function(ps){ ps.forEach(function(q){ doc.addPage(q); }); });
-        }
+        imgs.forEach(function(pg){
+          p = p.then(function(){ return doc.embedJpg(pg.bytes); }).then(function(im){
+            doc.addPage([pg.w, pg.h]).drawImage(im, { x:0, y:0, width:pg.w, height:pg.h });
+          });
+        });
         return p.then(function(){ return doc.save(); });
       });
     });
