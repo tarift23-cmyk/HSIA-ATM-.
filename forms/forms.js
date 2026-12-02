@@ -119,7 +119,9 @@
     '.xf-penon .xf-pv .xf-noc .xf-fx{ display:inline-block; background:rgba(232,195,90,.2); border-bottom:1px dashed #b8860b; cursor:text; }',
     '.xf-ntb{ margin:6mm 0 0; }',
     '.xf-nt{ width:100%; border-collapse:collapse; table-layout:fixed; }',
-    '.xf-nt td{ border:0.5pt solid #000; padding:1mm 2mm; height:6mm; vertical-align:top; word-wrap:break-word; font-size:11pt; line-height:1.4; }',
+    '.xf-nt td.xf-th{ font-weight:700; text-align:center; }',
+    '.xf-ntb{ margin:4mm 0; }',
+    '.xf-nt td{ border:0.5pt solid #000; padding:1mm 1.5mm; min-height:6mm; vertical-align:top; white-space:normal; overflow-wrap:anywhere; font-size:10pt; line-height:1.35; }',
     '.xf-tctl{ display:none; gap:2mm; margin-top:2mm; flex-wrap:wrap; }',
     '.xf-penon .xf-tctl{ display:flex; }',
     '.xf-penon .xf-tctl button{ font:600 9pt system-ui,sans-serif; padding:2px 8px; border-radius:8px; border:1px solid #888; background:#fff; color:#111; cursor:pointer; }',
@@ -240,12 +242,19 @@
   /* a date cell: not typed, but picked on the calendar; the shown text is already Bangla */
   function dfill(V, k){ var t = V && V[k] && !isBlank(V[k]) ? String(V[k]) : ''; return '<span class="xf-fill xf-dpk' + (t ? '' : ' xf-empty') + '" data-dk="' + k + '">' + (t ? esc(t) : '') + '</span>'; }
   /* tables added in pen mode: vals.tbls = [{rows:[[text,...],...]}]; the controls are hidden outside pen mode, so export has no controls */
-  function tblHtml(V){
+  var MAIN_HEAD = ['ক্রমিক নং', 'প্রতিষ্ঠান/কর্তৃপক্ষ', 'বিজ্ঞপ্তি প্রকাশের তারিখ', 'স্মারক নং', 'পদের নাম'];
+  /* the main table (where the sentence used to be) is always there; it is kept as the first entry of vals.tbls */
+  function ensureMain(){
+    vals.tbls = vals.tbls || [];
+    if(!vals.tbls.some(function(t){ return t.main; })) vals.tbls.unshift({ main:true, rows:[MAIN_HEAD.slice(), ['', '', '', '', '']] });
+  }
+  function tblHtml(V, main){
     var tb = (V && V.tbls) || [];
     return tb.map(function(t, i){
+      if(!!t.main !== !!main) return '';
       var rows = t.rows || [];
       var body = rows.map(function(r, ri){
-        return '<tr>' + r.map(function(c, ci){ return '<td class="xf-tc" data-tc="' + i + ',' + ri + ',' + ci + '">' + esc(c || '') + '</td>'; }).join('') + '</tr>';
+        return '<tr>' + r.map(function(c, ci){ return '<td class="xf-tc' + (t.main && ri === 0 ? ' xf-th' : '') + '" data-tc="' + i + ',' + ri + ',' + ci + '">' + esc(c || '') + '</td>'; }).join('') + '</tr>';
       }).join('');
       var ctl = '<div class="xf-tctl">'
         + '<button type="button" data-tb="' + i + '" data-tbc="rowadd">+ Row</button>'
@@ -253,8 +262,21 @@
         + '<button type="button" data-tb="' + i + '" data-tbc="coladd">+ Col</button>'
         + '<button type="button" data-tb="' + i + '" data-tbc="coldel">− Col</button>'
         + '<button type="button" data-tb="' + i + '" data-tbc="del">✕ Table</button></div>';
-      return '<div class="xf-ntb" data-tb="' + i + '"><table class="xf-nt"><tbody>' + body + '</tbody></table>' + ctl + '</div>';
+      var cw = colPct(rows);
+      return '<div class="xf-ntb" data-tb="' + i + '"><table class="xf-nt"><colgroup>' + cw.map(function(p){ return '<col style="width:' + p.toFixed(2) + '%">'; }).join('') + '</colgroup><tbody>' + body + '</tbody></table>' + ctl + '</div>';
     }).join('');
+  }
+  /* column share (%) from the text: header's longest word, or the longest entry capped at 28 characters; minimum 6% per column */
+  function colPct(rows){
+    var n = rows[0] ? rows[0].length : 0, w = [];
+    for(var c = 0; c < n; c++){
+      var words = String(rows[0][c] || '').split(/[\s\/]+/), lw = words.reduce(function(m, x){ return Math.max(m, Array.from(x).length); }, 0);
+      var mx = rows.slice(1).reduce(function(m, r){ return Math.max(m, Array.from(String(r[c] || '')).length); }, 0);
+      w.push(Math.min(lw, 9) + Math.min(mx, 28) * 0.5 + 2 + (mx ? 0 : 0));
+    }
+    var tot = w.reduce(function(a, b){ return a + b; }, 0) || 1;
+    var pct = w.map(function(x){ return Math.max(6, x / tot * 100); }), sum = pct.reduce(function(a, b){ return a + b; }, 0);
+    return pct.map(function(p){ return p / sum * 100; });
   }
   function ntAdd(){
     vals.tbls = (vals.tbls || []).concat([{ rows:[['', '', ''], ['', '', ''], ['', '', '']] }]);
@@ -284,7 +306,7 @@
       + '<div class="xf-l">' + fx(V, 'madh', 'মাধ্যম: যথাযথ কর্তৃপক্ষ।') + '</div>'
       + '<div class="xf-sbj">' + fx(V, 'sb0', 'বিষয়: ') + '<span class="xf-txt">' + fill(V, 'org') + fx(V, 'sb1', ' কর্তৃক প্রকাশিত নিয়োগ বিজ্ঞপ্তির ') + fill(V, 'post') + fx(V, 'sb2', ' পদে আবেদনের জন্য ছাড়পত্র প্রদান প্রসঙ্গে।') + '</span></div>'
       + '<div class="xf-l">' + fx(V, 'mh', 'মহোদয়,') + '</div>'
-      + '<div class="xf-p">' + fx(V, 'b1a', 'বিনীত নিবেদন এই যে, আমি নিম্ন স্বাক্ষরকারী বর্তমানে বাংলাদেশ বেসামরিক বিমান চলাচল কর্তৃপক্ষ (বেবিচক) এর হযরত শাহজালাল আন্তর্জাতিক বিমানবন্দর (হশাআবি), এটিএম শাখায় এরোড্রাম সহকারী পদে কর্মরত আছি। গত ') + dfill(V, 'ndate') + fx(V, 'b1b', ' তারিখে ') + fill(V, 'org') + fx(V, 'b1c', ' কর্তৃক স্মারক নং ') + fill(V, 'smarak') + fx(V, 'b1d', ' এর মাধ্যমে প্রকাশিত নিয়োগ বিজ্ঞপ্তির ') + fill(V, pm) + fx(V, 'b1e', ' পদে আমি আবেদন করতে ইচ্ছুক।') + '</div>'
+      + '<div class="xf-p">' + fx(V, 'b1a', 'বিনীত নিবেদন এই যে, আমি নিম্ন স্বাক্ষরকারী বর্তমানে বাংলাদেশ বেসামরিক বিমান চলাচল কর্তৃপক্ষ (বেবিচক) এর হযরত শাহজালাল আন্তর্জাতিক বিমানবন্দর (হশাআবি), এটিএম শাখায় এরোড্রাম সহকারী পদে কর্মরত আছি। ') + fx(V, 'b1f', 'নিম্নবর্ণিত পদ সমূহে আমি আবেদন করতে ইচ্ছুক :') + '</div>' + tblHtml(V, true)
       + '<div class="xf-p">' + fx(V, 'b2a', 'অতএব মহোদয়ের নিকট বিনীত নিবেদন এই যে, ') + fill(V, 'org') + fx(V, 'b2b', ' এর প্রকাশিত নিয়োগ বিজ্ঞপ্তি এর উপরোক্ত পদসমূহে আবেদনের অনুমতি দিয়ে ছাড়পত্র প্রদানে আপনার একান্ত মর্জি হয়।') + '</div>'
       + '<div class="xf-sgn">' + fx(V, 'nib', 'নিবেদক')
       + '<div class="xf-sg" data-sig="sig">' + sgi(V, 'sig') + '</div>'
@@ -293,7 +315,7 @@
       + '<div>' + fx(V, 'addr', 'হশাআবি, কুর্মিটোলা, ঢাকা') + '</div>'
       + '<div>' + fx(V, 'idl', 'আইডি: ') + fill(V, 'eid') + '</div>'
       + '<div style="margin-top:6mm">' + fx(V, 'att', 'সংযুক্তি: নিয়োগ বিজ্ঞপ্তি') + '<span class="xf-plus" data-att="add">+</span>' + (V && V.attName ? '<span class="xf-attc">📎 ' + esc(V.attName) + ' <b data-attx="1">✕</b></span>' : '') + '</div></div>'
-      + tblHtml(V)
+      + tblHtml(V, false)
       + '</div>';
   }
 
@@ -415,6 +437,7 @@
   }
   function preview(){
     var f = FORMS[cur], inn = ov.querySelector('.xf-pvin');
+    if(cur === 'noc') ensureMain();
     inn.innerHTML = sheetHtml(f, vals);
     var pb = ov.querySelector('[data-x="pen"]'); if(pb){ pb.hidden = cur !== 'noc'; pb.classList.toggle('on', fxPen && cur === 'noc'); }
     var tbb = ov.querySelector('[data-x="ntadd"]'); if(tbb) tbb.hidden = !(fxPen && cur === 'noc');
