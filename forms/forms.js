@@ -114,6 +114,10 @@
     '.xf-noc .xf-dpk{ position:relative; white-space:nowrap; }',   /* the date and খ্রি. stay on one line */
     '.xf-noc .xf-dpk.xf-empty{ min-width:34mm; }',
     '.xf-pv .xf-noc .xf-fill, .xf-pv .xf-noc .xf-dpk{ display:inline-block; vertical-align:baseline; background:rgba(43,108,176,.14); border-bottom:1px dashed #2b6cb0; }',
+    '.xf-noc .xf-fx{ padding:0; }',
+    '.xf-pv .xf-noc .xf-fx{ display:inline; background:none; border-bottom:0; }',
+    '.xf-penon .xf-pv .xf-noc .xf-fx{ display:inline-block; background:rgba(232,195,90,.2); border-bottom:1px dashed #b8860b; cursor:text; }',
+    '.xf-pv .xf-top button.on{ background:#e8c35a; color:#1a1405; }',
     '.xf-pv .xf-noc .xf-dpk{ cursor:pointer; overflow:hidden; }',
     '.xf-pv .xf-noc .xf-fill.xf-editing{ min-width:14mm; font-family:"Noto Sans Bengali","Nirmala UI","Vrinda","Siyam Rupali",sans-serif; }',   /* while typing the text is plain Unicode, so show it in a Unicode Bengali font, not SutonnyMJ */
     '.xf-dinp{ position:absolute; left:0; top:0; width:100%; height:100%; opacity:0; border:0; padding:0; margin:0; font-size:16px; }',
@@ -227,23 +231,29 @@
   function bnDate(s){ return String(s).replace(/\d/g, function(c){ return '০১২৩৪৫৬৭৮৯'.charAt(c); }); }
   /* a date cell: not typed, but picked on the calendar; the shown text is already Bangla */
   function dfill(V, k){ var t = V && V[k] && !isBlank(V[k]) ? String(V[k]) : ''; return '<span class="xf-fill xf-dpk' + (t ? '' : ' xf-empty') + '" data-dk="' + k + '">' + (t ? esc(t) : '') + '</span>'; }
+  /* fixed text of the letter: same look as before, but editable with the pen tool; an edited value is kept in vals['fx:id'] */
+  function fx(V, id, text){
+    var v = (V && V['fx:' + id] !== undefined) ? V['fx:' + id] : text;
+    return '<span class="xf-fill xf-fx" data-k="fx:' + id + '">' + esc(v) + '</span>';
+  }
   function nocHtml(V){
+    var pm = /বিভিন্ন/.test((V && V.post) || '') ? 'postB' : 'post';
     return '<div class="xf-sheet xf-noc">'
-      + '<div class="xf-nd">তারিখ: ' + dfill(V, 'ldate') + '</div>'
-      + '<div class="xf-ad">বরাবর<br>চেয়ারম্যান<br>বেসামরিক বিমান চলাচল কর্তৃপক্ষ<br>কুর্মিটোলা, ঢাকা-১২২৯।</div>'
-      + '<div class="xf-l">মনোযোগ: পরিচালক (প্রশাসন), সিএএবি, সদরদপ্তর, কুর্মিটোলা, ঢাকা।</div>'
-      + '<div class="xf-l">মাধ্যম: যথাযথ কর্তৃপক্ষ।</div>'
-      + '<div class="xf-sbj">বিষয়: <span class="xf-txt">' + fill(V, 'org') + ' কর্তৃক প্রকাশিত নিয়োগ বিজ্ঞপ্তির ' + fill(V, 'post') + ' পদে আবেদনের জন্য ছাড়পত্র প্রদান প্রসঙ্গে।</span></div>'
-      + '<div class="xf-l">মহোদয়,</div>'
-      + '<div class="xf-p">বিনীত নিবেদন এই যে, আমি নিম্ন স্বাক্ষরকারী বর্তমানে বাংলাদেশ বেসামরিক বিমান চলাচল কর্তৃপক্ষ (বেবিচক) এর হযরত শাহজালাল আন্তর্জাতিক বিমানবন্দর (হশাআবি), এটিএম শাখায় এরোড্রাম সহকারী পদে কর্মরত আছি। গত ' + dfill(V, 'ndate') + ' তারিখে ' + fill(V, 'org') + ' কর্তৃক স্মারক নং ' + fill(V, 'smarak') + ' এর মাধ্যমে প্রকাশিত নিয়োগ বিজ্ঞপ্তির ' + fill(V, /বিভিন্ন/.test(V.post || '') ? 'postB' : 'post') + ' পদে আমি আবেদন করতে ইচ্ছুক।</div>'
-      + '<div class="xf-p">অতএব মহোদয়ের নিকট বিনীত নিবেদন এই যে, ' + fill(V, 'org') + ' এর প্রকাশিত নিয়োগ বিজ্ঞপ্তি এর উপরোক্ত পদসমূহে আবেদনের অনুমতি দিয়ে ছাড়পত্র প্রদানে আপনার একান্ত মর্জি হয়।</div>'
-      + '<div class="xf-sgn"><div>নিবেদক</div>'
+      + '<div class="xf-nd">' + fx(V, 'l_date', 'তারিখ:') + ' ' + dfill(V, 'ldate') + '</div>'
+      + '<div class="xf-ad">' + fx(V, 'ad1', 'বরাবর') + '<br>' + fx(V, 'ad2', 'চেয়ারম্যান') + '<br>' + fx(V, 'ad3', 'বেসামরিক বিমান চলাচল কর্তৃপক্ষ') + '<br>' + fx(V, 'ad4', 'কুর্মিটোলা, ঢাকা-১২২৯।') + '</div>'
+      + '<div class="xf-l">' + fx(V, 'mon', 'মনোযোগ: পরিচালক (প্রশাসন), সিএএবি, সদরদপ্তর, কুর্মিটোলা, ঢাকা।') + '</div>'
+      + '<div class="xf-l">' + fx(V, 'madh', 'মাধ্যম: যথাযথ কর্তৃপক্ষ।') + '</div>'
+      + '<div class="xf-sbj">' + fx(V, 'sb0', 'বিষয়: ') + '<span class="xf-txt">' + fill(V, 'org') + fx(V, 'sb1', ' কর্তৃক প্রকাশিত নিয়োগ বিজ্ঞপ্তির ') + fill(V, 'post') + fx(V, 'sb2', ' পদে আবেদনের জন্য ছাড়পত্র প্রদান প্রসঙ্গে।') + '</span></div>'
+      + '<div class="xf-l">' + fx(V, 'mh', 'মহোদয়,') + '</div>'
+      + '<div class="xf-p">' + fx(V, 'b1a', 'বিনীত নিবেদন এই যে, আমি নিম্ন স্বাক্ষরকারী বর্তমানে বাংলাদেশ বেসামরিক বিমান চলাচল কর্তৃপক্ষ (বেবিচক) এর হযরত শাহজালাল আন্তর্জাতিক বিমানবন্দর (হশাআবি), এটিএম শাখায় এরোড্রাম সহকারী পদে কর্মরত আছি। গত ') + dfill(V, 'ndate') + fx(V, 'b1b', ' তারিখে ') + fill(V, 'org') + fx(V, 'b1c', ' কর্তৃক স্মারক নং ') + fill(V, 'smarak') + fx(V, 'b1d', ' এর মাধ্যমে প্রকাশিত নিয়োগ বিজ্ঞপ্তির ') + fill(V, pm) + fx(V, 'b1e', ' পদে আমি আবেদন করতে ইচ্ছুক।') + '</div>'
+      + '<div class="xf-p">' + fx(V, 'b2a', 'অতএব মহোদয়ের নিকট বিনীত নিবেদন এই যে, ') + fill(V, 'org') + fx(V, 'b2b', ' এর প্রকাশিত নিয়োগ বিজ্ঞপ্তি এর উপরোক্ত পদসমূহে আবেদনের অনুমতি দিয়ে ছাড়পত্র প্রদানে আপনার একান্ত মর্জি হয়।') + '</div>'
+      + '<div class="xf-sgn">' + fx(V, 'nib', 'নিবেদক')
       + '<div class="xf-sg" data-sig="sig">' + sgi(V, 'sig') + '</div>'
       + '<div>' + fill(V, 'nm') + '</div>'
-      + '<div>এরোড্রাম সহকারী</div>'
-      + '<div>হশাআবি, কুর্মিটোলা, ঢাকা</div>'
-      + '<div>আইডি: ' + fill(V, 'eid') + '</div>'
-      + '<div style="margin-top:6mm">সংযুক্তি: নিয়োগ বিজ্ঞপ্তি<span class="xf-plus" data-att="add">+</span>' + (V && V.attName ? '<span class="xf-attc">📎 ' + esc(V.attName) + ' <b data-attx="1">✕</b></span>' : '') + '</div></div>'
+      + '<div>' + fx(V, 'dsg', 'এরোড্রাম সহকারী') + '</div>'
+      + '<div>' + fx(V, 'addr', 'হশাআবি, কুর্মিটোলা, ঢাকা') + '</div>'
+      + '<div>' + fx(V, 'idl', 'আইডি: ') + fill(V, 'eid') + '</div>'
+      + '<div style="margin-top:6mm">' + fx(V, 'att', 'সংযুক্তি: নিয়োগ বিজ্ঞপ্তি') + '<span class="xf-plus" data-att="add">+</span>' + (V && V.attName ? '<span class="xf-attc">📎 ' + esc(V.attName) + ' <b data-attx="1">✕</b></span>' : '') + '</div></div>'
       + '</div>';
   }
 
@@ -266,7 +276,7 @@
   window.hsiaFormMeta = FORMS;
 
   var ov = null, cur = null, vals = {}, pageStyle = null, printRoot = null;
-  var nocFile = null, nocAtt = null;   /* the attached notice PDF: bytes live in memory only (not saved to localStorage) */
+  var nocFile = null, nocAtt = null, fxPen = false;   /* the attached notice PDF: bytes live in memory only (not saved to localStorage) */
   function key(k){ return 'hsia_form_' + k; }
   function load(k){
     if(k === 'noc'){ try{ localStorage.removeItem(key(k)); }catch(e){} return withDefaults(k, {}); }   /* NOC always starts blank: every application is filled in again */
@@ -277,7 +287,7 @@
   function build(){
     injectCss();
     ov = document.createElement('div'); ov.className = 'xf-ov'; ov.hidden = true;
-    ov.innerHTML = '<div class="xf-top"><button type="button" data-x="close" aria-label="Close">✕</button><div class="xf-tt"></div><button type="button" data-x="reset" title="সব মুছুন">↺</button><button type="button" class="ico" data-x="png" aria-label="PDF ডাউনলোড" title="PDF ডাউনলোড (A4)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" class="pri" data-x="print">🖨️ প্রিন্ট</button></div>'
+    ov.innerHTML = '<div class="xf-top"><button type="button" data-x="close" aria-label="Close">✕</button><div class="xf-tt"></div><button type="button" data-x="pen" title="Edit letter text" hidden>✏️</button><button type="button" data-x="reset" title="সব মুছুন">↺</button><button type="button" class="ico" data-x="png" aria-label="PNG ডাউনলোড" title="PNG ডাউনলোড (A4)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" class="pri" data-x="print">🖨️ প্রিন্ট</button></div>'
       + '<div class="xf-body"><div class="xf-pv"><div class="xf-pvin"></div></div></div>';
     document.body.appendChild(ov);
     nocFile = document.createElement('input'); nocFile.type = 'file'; nocFile.accept = 'application/pdf'; nocFile.hidden = true; ov.appendChild(nocFile);
@@ -293,15 +303,16 @@
       var inPv = function(el){ return !!el && ov.querySelector('.xf-pv').contains(el); };
       var at = e.target.closest && e.target.closest('[data-att]'); if(inPv(at)){ nocFile.click(); return; }
       var ax = e.target.closest && e.target.closest('[data-attx]'); if(inPv(ax)){ nocAtt = null; delete vals.attName; save(); preview(); return; }
-      var ff = e.target.closest && e.target.closest('.xf-fill[data-k]'); if(inPv(ff) && document.activeElement !== ff){ ff.focus(); }
+      var ff = e.target.closest && e.target.closest('.xf-fill[data-k]'); if(inPv(ff) && document.activeElement !== ff && (!ff.classList.contains('xf-fx') || fxPen)){ ff.focus(); }
       var sg = e.target.closest && e.target.closest('[data-sig]'); if(sg && ov.querySelector('.xf-pv').contains(sg)){ openSig(sg.getAttribute('data-sig')); return; }
       var b = e.target.closest && e.target.closest('[data-x]'); if(!b) return; var a = b.getAttribute('data-x');
+      if(a === 'pen'){ fxPen = !fxPen; preview(); return; }
       if(a === 'close') close(); else if(a === 'print') doPrint(); else if(a === 'png') doPng(b); else if(a === 'reset'){ if(confirm('এই ফর্মের সব লেখা মুছে ফেলবেন?')){ vals = withDefaults(cur, {}); save(); preview(); } }
     });
     /* switch the field to editable text on pointerdown (before the browser focuses it), so the keyboard opens on the first tap */
     ov.addEventListener('pointerdown', function(e){
       var fe = e.target.closest && e.target.closest('.xf-fill[data-k]');
-      if(!fe || fe.classList.contains('xf-editing') || !ov.querySelector('.xf-pv').contains(fe)) return;
+      if(!fe || fe.classList.contains('xf-editing') || !ov.querySelector('.xf-pv').contains(fe) || (fe.classList.contains('xf-fx') && !fxPen)) return;
       var kk = fe.getAttribute('data-k'); fe.classList.add('xf-editing'); fe.classList.remove('xf-empty'); fe.textContent = vals[kk] || '';
     });
     function fk(t){ return t && t.classList && t.classList.contains('xf-fill') && t.getAttribute('data-k') ? t.getAttribute('data-k') : null; }
@@ -346,7 +357,10 @@
   function preview(){
     var f = FORMS[cur], inn = ov.querySelector('.xf-pvin');
     inn.innerHTML = sheetHtml(f, vals);
+    var pb = ov.querySelector('[data-x="pen"]'); if(pb){ pb.hidden = cur !== 'noc'; pb.classList.toggle('on', fxPen && cur === 'noc'); }
+    ov.classList.toggle('xf-penon', fxPen && cur === 'noc');
     Array.prototype.forEach.call(inn.querySelectorAll('.xf-fill[data-k]'), function(el){
+      if(el.classList.contains('xf-fx') && !(fxPen && cur === 'noc')) return;   /* fixed text: editable only while the pen tool is on */
       try{ el.contentEditable = 'plaintext-only'; }catch(e){}
       if(el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
       el.spellcheck = false; el.setAttribute('autocapitalize', 'off'); el.setAttribute('autocomplete', 'off');
@@ -612,22 +626,11 @@
     if(cur === 'noc'){ return nocPdf(btn); }
     var f = FORMS[cur], old = btn.innerHTML;
     btn.disabled = true; btn.textContent = '⏳';
-    /* A4 PDF, lossless: the page is drawn at the highest dpi the device allows (up to 600) and embedded as a PNG (Flate) image - no JPEG, so no quality loss; PNG compression keeps the file small */
-    Promise.all([ renderPng(f), loadPdfLib() ]).then(function(r){
-      var L = r[1];
-      return Promise.all([ r[0].arrayBuffer(), L.PDFDocument.create() ]).then(function(q){
-        var doc = q[1];
-        try{ doc.setTitle(f.title); doc.setCreator('HSIA ATM'); }catch(e){}
-        return doc.embedPng(new Uint8Array(q[0])).then(function(im){
-          doc.addPage([595.28, 841.89]).drawImage(im, { x:0, y:0, width:595.28, height:841.89 });
-          return doc.save({ useObjectStreams: true });
-        });
-      });
-    }).then(function(bytes){
-      var a = document.createElement('a'), u = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' }));
-      a.href = u; a.download = f.png.replace(/\.png$/i, '.pdf'); document.body.appendChild(a); a.click(); a.remove();
+    renderPng(f).then(function(blob){
+      var a = document.createElement('a'), u = URL.createObjectURL(blob);
+      a.href = u; a.download = f.png; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function(){ URL.revokeObjectURL(u); }, 15000);
-    }).catch(function(){ alert('PDF বানানো যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন, অথবা প্রিন্ট থেকে “Save as PDF” ব্যবহার করুন।'); })
+    }).catch(function(){ alert('PNG বানানো যায়নি। আবার চেষ্টা করুন, অথবা প্রিন্ট থেকে “Save as PDF” ব্যবহার করুন।'); })
     .then(function(){ btn.disabled = false; btn.innerHTML = old; });
   }
 
@@ -713,10 +716,8 @@
   function xdShift(t, y, m, d){
     var R = xdRoster();
     if(typeof R.shift === 'function'){ try{ var r = R.shift(t, y, m, d); if(typeof r === 'number') return r > 2 || r < 0 ? -1 : r; }catch(e){} }
-    /* fallback = exactly the same cycle as index.html (REF 1 Aug 2026, BASE = Night, Off, Off, Afternoon, Morning) */
-    var n = Math.round((Date.UTC(y, m, d) - Date.UTC(2026, 7, 1)) / 864e5);
-    var s = ['Night', 'Off', 'Off', 'Afternoon', 'Morning'][(((n - t) % 5) + 5) % 5];
-    return s === 'Morning' ? 0 : s === 'Afternoon' ? 1 : s === 'Night' ? 2 : -1;
+    var n = Math.round((Date.UTC(y, m, d) - Date.UTC(2026, 9, 22)) / 864e5);   /* fallback 5-shift cycle: 22/10/2026 = D morning, A evening, C night */
+    var k = (((n + 1 - 2 * t) % 5) + 5) % 5; return k > 2 ? -1 : k;
   }
   function p2(n){ return (n < 10 ? '0' : '') + n; }
   function xdKey(y, m, d){ return y + '-' + p2(m + 1) + '-' + p2(d); }
