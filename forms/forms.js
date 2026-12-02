@@ -117,6 +117,14 @@
     '.xf-noc .xf-fx{ padding:0; }',
     '.xf-pv .xf-noc .xf-fx{ display:inline; background:none; border-bottom:0; }',
     '.xf-penon .xf-pv .xf-noc .xf-fx{ display:inline-block; background:rgba(232,195,90,.2); border-bottom:1px dashed #b8860b; cursor:text; }',
+    '.xf-ntb{ margin:6mm 0 0; }',
+    '.xf-nt{ width:100%; border-collapse:collapse; table-layout:fixed; }',
+    '.xf-nt td{ border:0.5pt solid #000; padding:1mm 2mm; height:6mm; vertical-align:top; word-wrap:break-word; font-size:11pt; line-height:1.4; }',
+    '.xf-tctl{ display:none; gap:2mm; margin-top:2mm; flex-wrap:wrap; }',
+    '.xf-penon .xf-tctl{ display:flex; }',
+    '.xf-penon .xf-tctl button{ font:600 9pt system-ui,sans-serif; padding:2px 8px; border-radius:8px; border:1px solid #888; background:#fff; color:#111; cursor:pointer; }',
+    '.xf-penon .xf-nt td{ outline:1px dashed #b8860b; outline-offset:-2px; cursor:text; }',
+    '.xf-penon .xf-nt td.xf-editing{ font-family:"Noto Sans Bengali","Nirmala UI",sans-serif; }',
     '.xf-pv .xf-top button.on{ background:#e8c35a; color:#1a1405; }',
     '.xf-pv .xf-noc .xf-dpk{ cursor:pointer; overflow:hidden; }',
     '.xf-pv .xf-noc .xf-fill.xf-editing{ min-width:14mm; font-family:"Noto Sans Bengali","Nirmala UI","Vrinda","Siyam Rupali",sans-serif; }',   /* while typing the text is plain Unicode, so show it in a Unicode Bengali font, not SutonnyMJ */
@@ -231,10 +239,41 @@
   function bnDate(s){ return String(s).replace(/\d/g, function(c){ return '০১২৩৪৫৬৭৮৯'.charAt(c); }); }
   /* a date cell: not typed, but picked on the calendar; the shown text is already Bangla */
   function dfill(V, k){ var t = V && V[k] && !isBlank(V[k]) ? String(V[k]) : ''; return '<span class="xf-fill xf-dpk' + (t ? '' : ' xf-empty') + '" data-dk="' + k + '">' + (t ? esc(t) : '') + '</span>'; }
+  /* tables added in pen mode: vals.tbls = [{rows:[[text,...],...]}]; the controls are hidden outside pen mode, so export has no controls */
+  function tblHtml(V){
+    var tb = (V && V.tbls) || [];
+    return tb.map(function(t, i){
+      var rows = t.rows || [];
+      var body = rows.map(function(r, ri){
+        return '<tr>' + r.map(function(c, ci){ return '<td class="xf-tc" data-tc="' + i + ',' + ri + ',' + ci + '">' + esc(c || '') + '</td>'; }).join('') + '</tr>';
+      }).join('');
+      var ctl = '<div class="xf-tctl">'
+        + '<button type="button" data-tb="' + i + '" data-tbc="rowadd">+ Row</button>'
+        + '<button type="button" data-tb="' + i + '" data-tbc="rowdel">− Row</button>'
+        + '<button type="button" data-tb="' + i + '" data-tbc="coladd">+ Col</button>'
+        + '<button type="button" data-tb="' + i + '" data-tbc="coldel">− Col</button>'
+        + '<button type="button" data-tb="' + i + '" data-tbc="del">✕ Table</button></div>';
+      return '<div class="xf-ntb" data-tb="' + i + '"><table class="xf-nt"><tbody>' + body + '</tbody></table>' + ctl + '</div>';
+    }).join('');
+  }
+  function ntAdd(){
+    vals.tbls = (vals.tbls || []).concat([{ rows:[['', '', ''], ['', '', ''], ['', '', '']] }]);
+    save(); preview();
+  }
+  function ntOp(i, op){
+    var list = vals.tbls || [], t = list[i]; if(!t) return;
+    var rows = t.rows || [], cols = rows[0] ? rows[0].length : 0;
+    if(op === 'rowadd') rows.push(new Array(cols).fill(''));
+    else if(op === 'rowdel'){ if(rows.length > 1) rows.pop(); else list.splice(i, 1); }
+    else if(op === 'coladd') rows.forEach(function(r){ r.push(''); });
+    else if(op === 'coldel'){ if(cols > 1) rows.forEach(function(r){ r.pop(); }); else list.splice(i, 1); }
+    else if(op === 'del') list.splice(i, 1);
+    vals.tbls = list; save(); preview();
+  }
   /* fixed text of the letter: same look as before, but editable with the pen tool; an edited value is kept in vals['fx:id'] */
   function fx(V, id, text){
     var v = (V && V['fx:' + id] !== undefined) ? V['fx:' + id] : text;
-    return '<span class="xf-fill xf-fx" data-k="fx:' + id + '">' + esc(v) + '</span>';
+    return '<span class="xf-fill xf-fx" data-k="fx:' + id + '" data-def="' + esc(text) + '">' + esc(v) + '</span>';
   }
   function nocHtml(V){
     var pm = /বিভিন্ন/.test((V && V.post) || '') ? 'postB' : 'post';
@@ -254,6 +293,7 @@
       + '<div>' + fx(V, 'addr', 'হশাআবি, কুর্মিটোলা, ঢাকা') + '</div>'
       + '<div>' + fx(V, 'idl', 'আইডি: ') + fill(V, 'eid') + '</div>'
       + '<div style="margin-top:6mm">' + fx(V, 'att', 'সংযুক্তি: নিয়োগ বিজ্ঞপ্তি') + '<span class="xf-plus" data-att="add">+</span>' + (V && V.attName ? '<span class="xf-attc">📎 ' + esc(V.attName) + ' <b data-attx="1">✕</b></span>' : '') + '</div></div>'
+      + tblHtml(V)
       + '</div>';
   }
 
@@ -287,7 +327,7 @@
   function build(){
     injectCss();
     ov = document.createElement('div'); ov.className = 'xf-ov'; ov.hidden = true;
-    ov.innerHTML = '<div class="xf-top"><button type="button" data-x="close" aria-label="Close">✕</button><div class="xf-tt"></div><button type="button" data-x="pen" title="Edit letter text" hidden>✏️</button><button type="button" data-x="reset" title="সব মুছুন">↺</button><button type="button" class="ico" data-x="png" aria-label="PNG ডাউনলোড" title="PNG ডাউনলোড (A4)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" class="pri" data-x="print">🖨️ প্রিন্ট</button></div>'
+    ov.innerHTML = '<div class="xf-top"><button type="button" data-x="close" aria-label="Close">✕</button><div class="xf-tt"></div><button type="button" data-x="pen" title="Edit letter text" hidden>✏️</button><button type="button" data-x="ntadd" title="Add table" hidden>▦</button><button type="button" data-x="reset" title="সব মুছুন">↺</button><button type="button" class="ico" data-x="png" aria-label="PNG ডাউনলোড" title="PNG ডাউনলোড (A4)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" class="pri" data-x="print">🖨️ প্রিন্ট</button></div>'
       + '<div class="xf-body"><div class="xf-pv"><div class="xf-pvin"></div></div></div>';
     document.body.appendChild(ov);
     nocFile = document.createElement('input'); nocFile.type = 'file'; nocFile.accept = 'application/pdf'; nocFile.hidden = true; ov.appendChild(nocFile);
@@ -304,21 +344,39 @@
       var at = e.target.closest && e.target.closest('[data-att]'); if(inPv(at)){ nocFile.click(); return; }
       var ax = e.target.closest && e.target.closest('[data-attx]'); if(inPv(ax)){ nocAtt = null; delete vals.attName; save(); preview(); return; }
       var ff = e.target.closest && e.target.closest('.xf-fill[data-k]'); if(inPv(ff) && document.activeElement !== ff && (!ff.classList.contains('xf-fx') || fxPen)){ ff.focus(); }
+      var tcb = e.target.closest && e.target.closest('[data-tbc]'); if(tcb && inPv(tcb)){ ntOp(+tcb.getAttribute('data-tb'), tcb.getAttribute('data-tbc')); return; }
       var sg = e.target.closest && e.target.closest('[data-sig]'); if(sg && ov.querySelector('.xf-pv').contains(sg)){ openSig(sg.getAttribute('data-sig')); return; }
       var b = e.target.closest && e.target.closest('[data-x]'); if(!b) return; var a = b.getAttribute('data-x');
       if(a === 'pen'){ fxPen = !fxPen; preview(); return; }
+      if(a === 'ntadd'){ ntAdd(); return; }
       if(a === 'close') close(); else if(a === 'print') doPrint(); else if(a === 'png') doPng(b); else if(a === 'reset'){ if(confirm('এই ফর্মের সব লেখা মুছে ফেলবেন?')){ vals = withDefaults(cur, {}); save(); preview(); } }
     });
     /* switch the field to editable text on pointerdown (before the browser focuses it), so the keyboard opens on the first tap */
     ov.addEventListener('pointerdown', function(e){
       var fe = e.target.closest && e.target.closest('.xf-fill[data-k]');
       if(!fe || fe.classList.contains('xf-editing') || !ov.querySelector('.xf-pv').contains(fe) || (fe.classList.contains('xf-fx') && !fxPen)) return;
-      var kk = fe.getAttribute('data-k'); fe.classList.add('xf-editing'); fe.classList.remove('xf-empty'); fe.textContent = vals[kk] || '';
+      var kk = fe.getAttribute('data-k'); fe.classList.add('xf-editing'); fe.classList.remove('xf-empty'); fe.textContent = fieldText(fe, kk);
     });
     function fk(t){ return t && t.classList && t.classList.contains('xf-fill') && t.getAttribute('data-k') ? t.getAttribute('data-k') : null; }
+    function tcIdx(t){ var p = (t && t.getAttribute && t.getAttribute('data-tc') || '').split(','); return p.length === 3 ? [+p[0], +p[1], +p[2]] : null; }
+    ov.addEventListener('pointerdown', function(e){
+      var tc = e.target.closest && e.target.closest('.xf-tc'); if(!tc || !fxPen || !ov.querySelector('.xf-pv').contains(tc)) return;
+      var ix = tcIdx(tc); if(!ix || !vals.tbls || !vals.tbls[ix[0]]) return;
+      tc.classList.add('xf-editing'); tc.textContent = vals.tbls[ix[0]].rows[ix[1]][ix[2]] || '';
+    });
+    ov.addEventListener('input', function(e){
+      var tc = e.target, ix = tcIdx(tc); if(!ix || !vals.tbls || !vals.tbls[ix[0]]) return;
+      vals.tbls[ix[0]].rows[ix[1]][ix[2]] = (tc.textContent || '').replace(/\u00a0/g, ' '); save();
+    });
+    ov.addEventListener('focusout', function(e){
+      var tc = e.target, ix = tcIdx(tc); if(!ix || !vals.tbls || !vals.tbls[ix[0]]) return;
+      tc.classList.remove('xf-editing'); paintFill(tc, vals.tbls[ix[0]].rows[ix[1]][ix[2]] || '');
+    });
+    /* the text an editable field shows when it is focused: its value, or the letter's own text for fixed text */
+    function fieldText(el, k){ return vals[k] !== undefined ? vals[k] : (el.getAttribute('data-def') || ''); }
     ov.addEventListener('focusin', function(e){
       var t = e.target, k = fk(t); if(!k || t.classList.contains('xf-editing')) return;
-      t.classList.add('xf-editing'); t.classList.remove('xf-empty'); t.textContent = vals[k] || '';
+      t.classList.add('xf-editing'); t.classList.remove('xf-empty'); t.textContent = fieldText(t, k);
       try{ var r = document.createRange(); r.selectNodeContents(t); r.collapse(false); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }catch(x){}
     });
     ov.addEventListener('focusout', function(e){
@@ -351,6 +409,7 @@
   function renderFill(el){   /* redraw one field after editing, in every place it appears */
     var kk = el.getAttribute('data-k'), v = vals[kk] || '';
     if(isBlank(v)){ delete vals[kk]; save(); v = ''; }
+    if(!v && kk.indexOf('fx:') === 0) v = el.getAttribute('data-def') || '';   /* a cleared fixed text goes back to the letter's text */
     paintAll(kk, v, null);
     if(cur === 'noc' && kk === 'post') setTimeout(preview, 0);   /* 'বিভিন্ন' switches the body post field between linked and independent */
   }
@@ -358,6 +417,8 @@
     var f = FORMS[cur], inn = ov.querySelector('.xf-pvin');
     inn.innerHTML = sheetHtml(f, vals);
     var pb = ov.querySelector('[data-x="pen"]'); if(pb){ pb.hidden = cur !== 'noc'; pb.classList.toggle('on', fxPen && cur === 'noc'); }
+    var tbb = ov.querySelector('[data-x="ntadd"]'); if(tbb) tbb.hidden = !(fxPen && cur === 'noc');
+    Array.prototype.forEach.call(inn.querySelectorAll('.xf-tc'), function(c){ c.contentEditable = (fxPen && cur === 'noc') ? 'true' : 'false'; });
     ov.classList.toggle('xf-penon', fxPen && cur === 'noc');
     Array.prototype.forEach.call(inn.querySelectorAll('.xf-fill[data-k]'), function(el){
       if(el.classList.contains('xf-fx') && !(fxPen && cur === 'noc')) return;   /* fixed text: editable only while the pen tool is on */
