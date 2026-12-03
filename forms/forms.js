@@ -576,9 +576,9 @@
     });
     return pdfJsP;
   }
-  function nocSave(bytes){
+  function nocSave(bytes, name){
     var u = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' })), a = document.createElement('a');
-    a.href = u; a.download = 'NOC.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    a.href = u; a.download = name || 'NOC.pdf'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(u); }, 15000);
   }
   /* final PDF: the application page (unless crossed out) + the attached PDF's pages that are not crossed out */
@@ -705,9 +705,22 @@
       .catch(function(){ alert('Could not create the PDF. Check the internet connection and try again.'); })
       .then(function(){ btn.disabled = false; btn.innerHTML = old; });
   }
+  /* every form exports as an A4 PDF: the 600 dpi page image is placed on one A4 page (no attachment for these forms) */
+  function formPdf(btn, f){
+    var old = btn.innerHTML, keepAtt = nocAtt, keepBlob = nocAppBlob;
+    btn.disabled = true; btn.textContent = '⏳';
+    renderPng(f).then(function(b){
+      nocAtt = null; nocAppBlob = b;
+      return nocBuild(true, {}).then(function(bytes){ nocSave(bytes, (f.png || 'form.png').replace(/\.png$/i, '') + '.pdf'); });
+    }).catch(function(){ alert('PDF বানানো যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন।'); })
+    .then(function(){ nocAtt = keepAtt; nocAppBlob = keepBlob; btn.disabled = false; btn.innerHTML = old; });
+  }
   function doPng(btn){
     if(btn.disabled) return;
     if(cur === 'noc'){ return nocPdf(btn); }
+    return formPdf(btn, FORMS[cur]);
+  }
+  function doPngOld(btn){
     var f = FORMS[cur], old = btn.innerHTML;
     btn.disabled = true; btn.textContent = '⏳';
     renderPng(f).then(function(blob){
