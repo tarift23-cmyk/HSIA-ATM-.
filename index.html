@@ -22293,12 +22293,14 @@ window.hsiaFs = function(wrap, on, onExit){
       "auto" = no file ending written: the app finds out by itself what you uploaded and opens the right viewer:
       a PDF (map1.pdf), an image (map1.png / jpg / webp), or - for HUGE maps - a tiles folder made with make_tiles.py (map1/info.json + level folders).
       (A line with a fixed file, e.g.  { label:'Map 4', file:'pdfs/map4.png' },  also works.)
-   "Map 2" is the live-search map that is built into this page (pane:'mapPaneSvg'), keep that line as it is.
+   "Map 3" is the live-search map that is built into this page (pane:'mapPaneSvg'), keep that line as it is.
+   "Map 2" is the Dhaka FIR ATS routes + frequency map: upload it as pdfs/map2.pdf (it is NOT stored inside this page, so index.html stays small).
    DEFAULT_TAB = the label that is open first. */
 (function(){
   var MAP_TABS = [
     { label:'Map 1', tiles:'pdfs' },
-    { label:'Map 2', pane:'mapPaneSvg' }
+    { label:'Map 2', auto:'pdfs/map2' },
+    { label:'Map 3', pane:'mapPaneSvg' }
   ];
   var DEFAULT_TAB = 'Map 1';
 
