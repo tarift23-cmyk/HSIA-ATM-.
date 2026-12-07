@@ -1646,7 +1646,7 @@ body:not(.roster-editing) #abControls{ display:none !important; }
 /* Aero Billing / SATO add-person row (New person, group, + Add, Edit/Done) removed from the roster edit panel */
 #abControls{ display:none !important; }
 /* Information flow tables (Adjacent / VCC / Others): "+ নতুন সারি" and Save stay hidden until the pen is pressed */
-.iflow-save-row:not(.is-editing) .fr-dbimport:not(#iflowAdjEditBtn):not(#iflowVccEditBtn):not(#iflowTwrEditBtn):not(#iflowRccEditBtn):not(#iflowAccEditBtn):not(#iflowOthersEditBtn){ display:none !important; }
+.iflow-save-row:not(.is-editing) .fr-dbimport:not(#iflowAdjEditBtn):not(#iflowVccEditBtn):not(#iflowTwrEditBtn):not(#iflowRccEditBtn):not(#iflowAccEditBtn):not(#iflowOthersEditBtn):not(#freqEditBtn){ display:none !important; }
 /* Notepad: add / rename / manage controls stay hidden until the pen unlocks editing */
 body:not(.np-editing) #npAddBtn,
 body:not(.np-editing) .np-chip-rename,
@@ -3868,7 +3868,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
 <div class="gd-pane" id="gdPaneFreq">
 <div class="loa-sub">Transfer of control/communication points shall be as follows:</div>
 <div class="loa-tablewrap">
-<table class="loa-table">
+<table class="loa-table" id="freqTable">
   <thead>
     <tr>
       <th rowspan="2">ATS ROUTE</th>
@@ -3899,6 +3899,12 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
   </tbody>
 </table>
 </div>
+<div class="iflow-save-row" style="margin-top:8px;">
+          <button type="button" class="icon-only fr-dbimport" id="freqEditBtn" title="Edit" aria-label="Edit"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button>
+          <button type="button" class="fr-dbimport" id="freqAddRow" disabled="" style="opacity:.5;">+ নতুন সারি</button>
+          <button type="button" class="icon-only fr-dbimport" id="freqSaveBtn" title="Save" aria-label="Save"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><path d="M17 21v-8H7v8"></path><path d="M7 3v5h8"></path></svg></button>
+          <span class="iflow-saved-chip" id="freqSavedChip"></span>
+        </div>
 </div>
 
 
@@ -12372,7 +12378,7 @@ function connectFirebaseSync(config, roomId){
       const val = snap.val();
       if(val && typeof window.twrApplyRemote === 'function') window.twrApplyRemote(val);
     });
-    ['sarRcc','sarAcc','adjTable'].forEach(n=>{
+    ['sarRcc','sarAcc','adjTable','freqTable'].forEach(n=>{
       listen(_fbDb.ref('hsia_sync/' + roomId + '/' + n), snap=>{
         const v = snap.val();
         if(v && typeof v.html === 'string' && window.sarSyncApply && typeof window.sarSyncApply[n] === 'function') window.sarSyncApply[n](v.html);
@@ -19172,6 +19178,37 @@ initAdminNotepad();
         tr.innerHTML = '<td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td>';
         adjTable.querySelector('tbody').appendChild(tr);
         saveAdj();
+      });
+    }
+  }
+
+  // Frequency transfer table (Information > Frequency): editable like the Adjacent table
+  const freqTable = document.getElementById('freqTable');
+  if(freqTable){
+    const FREQ_KEY = 'hsia_freqTableHtml';
+    try{ const sv = localStorage.getItem(FREQ_KEY); if(sv) freqTable.querySelector('tbody').innerHTML = sv; }catch(e){}
+    const saveFreq = ()=>{
+      try{ localStorage.setItem(FREQ_KEY, freqTable.querySelector('tbody').innerHTML); }catch(e){}
+      flashChip('freqSavedChip');
+      if(typeof pushSarToFirebaseDebounced === 'function') pushSarToFirebaseDebounced('freqTable');
+    };
+    const freqCtl = wireAdminEdit({
+      editBtnId: 'freqEditBtn', saveBtnId: 'freqSaveBtn', addRowBtnId: 'freqAddRow',
+      getEditableEls: ()=> Array.from(freqTable.querySelectorAll('td')),
+      save: saveFreq
+    });
+    freqTable.addEventListener('blur', (e)=>{
+      if(freqCtl.isUnlocked() && e.target && e.target.matches('td')) saveFreq();
+    }, true);
+    sarHook('freqTable', freqTable, FREQ_KEY, ()=> freqCtl, ()=>{});
+    const freqAdd = document.getElementById('freqAddRow');
+    if(freqAdd){
+      freqAdd.addEventListener('click', ()=>{
+        if(!freqCtl.isUnlocked()) return;
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td>';
+        freqTable.querySelector('tbody').appendChild(tr);
+        saveFreq();
       });
     }
   }
