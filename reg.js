@@ -108,6 +108,13 @@ function bind(){var _bg=$('#bg'); if(_bg) _bg.onchange=function(e){ f.bg=e.targe
  $('#ds').onclick=()=>{const o=document.createElement('div');o.className='ov';o.innerHTML='<div><div class="ttl">Select designation</div>'+db.fold.map(g=>`<div class="fh">${esc(g.n)}</div>`+g.posts.map(d=>`<div class="row" data-i="${d.id}">${esc(d.n)}</div>`).join('')).join('')+'</div>';R.appendChild(o);
   o.onclick=e=>{const r=e.target.closest('[data-i]');if(r){f.des=r.dataset.i;$('#ds').textContent=dName(f.des);saveDraft()}if(r||e.target===o)o.remove()}};
  R.querySelectorAll('.pic button').forEach(b=>b.onclick=()=>pick(b.dataset.k,b.dataset.c));showPic('p');showPic('a')}
+/* Admin approval: never blocked by empty or wrong fields. Only tidies the values and sets the
+   'incomplete' (⚠) marker so the admin can still see what was left blank. */
+function markInc(){
+ var miss=!f.bn||!f.en||!f.des||!dn(f.ein||'').trim()||!String(f.mail||'').trim()||!dn(f.ph||'').trim()||!(np.p||(pics[f._u]||{}).p);
+ f.ein=dn(f.ein||'').trim(); f.mail=String(f.mail||'').trim(); f.ph=dn(f.ph||'').replace(/[\s-]/g,'');
+ f.inc=miss?1:0; return true;
+}
 function check(strict){const miss=[],bad=[];
  if(!f.bn)miss.push('Name (Bangla)');else if(!/[\u0980-\u09FF]/.test(f.bn))bad.push('Name (Bangla) must be written in Bangla');
  if(!f.en)miss.push('Name (English)');else if(!/[A-Za-z]{2}/.test(f.en))bad.push('Name (English)');
@@ -266,7 +273,7 @@ function review(u){f={...db.prof[u],_u:u};const om=(db.prof[u]||{}).mail;np={};c
  if($('#dl')) $('#dl').onclick=()=>{ const p0=db.prof[u]||{}; if(!confirm('Delete ID '+(p0.ein||'')+' ('+(p0.en||p0.bn||'')+') permanently?\n\nProfile, photos, phone, Gmail link and saved password will be removed.\nএই আইডি পুরোপুরি মুছে যাবে।')) return;
   const pm=p0.mail; delete db.prof[u]; delete pics[u]; if(db.pw) delete db.pw[u];
   W(()=>Promise.all([ref('hsia_people/profiles/'+u).remove(),ref('hsia_people/pics/'+u).remove(),ref('hsia_people/dir/'+u).remove(),ref('hsia_people/phones/'+u).remove(),ref('hsia_people/pw/'+u).remove(),ref('hsia_private/mods/'+u).remove(),ref('hsia_private/submods/'+u).remove(),pm?ref('hsia_people/mail/'+mk(pm)).remove():null])).then(()=>{ o.remove(); cur=''; render(); }); };
- $('#cl').onclick=()=>o.remove();$('#ap').onclick=()=>{if(check(1)&&commit('approved')){publish(f._u,f);if(om&&mk(om)!==mk(f.mail||''))W(()=>ref('hsia_people/mail/'+mk(om)).remove());const s=$('#rl'),nr=s&&!s.disabled?s.value:null;if(nr!==null&&nr!==r0){const id=f._u;W(()=>Promise.all([nr==='m'?ref('hsia_private/mods/'+id).set(true):ref('hsia_private/mods/'+id).remove(),nr==='s'?ref('hsia_private/submods/'+id).set(true):ref('hsia_private/submods/'+id).remove()]))}o.remove();render()}};
+ $('#cl').onclick=()=>o.remove();$('#ap').onclick=()=>{if(markInc()&&commit('approved')){publish(f._u,f);if(om&&mk(om)!==mk(f.mail||''))W(()=>ref('hsia_people/mail/'+mk(om)).remove());const s=$('#rl'),nr=s&&!s.disabled?s.value:null;if(nr!==null&&nr!==r0){const id=f._u;W(()=>Promise.all([nr==='m'?ref('hsia_private/mods/'+id).set(true):ref('hsia_private/mods/'+id).remove(),nr==='s'?ref('hsia_private/submods/'+id).set(true):ref('hsia_private/submods/'+id).remove()]))}o.remove();render()}};
  $('#rj').onclick=()=>{const n=$('#nt').value.trim();if(!n)return alert('\u0995\u09be\u09b0\u09a3 \u09b2\u09bf\u0996\u09c1\u09a8');if(commit('rejected',n)){unpublish(f._u);o.remove();render()}}}
 /* ---------- routing ---------- */
 function show(on){ R.style.display=on?'block':'none'; }
