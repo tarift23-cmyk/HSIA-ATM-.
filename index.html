@@ -2295,6 +2295,11 @@ table.roster-table td.roster-pos .roster-pos-input{
   font-family:'Space Grotesk',sans-serif; letter-spacing:.01em;
   text-align:left; padding:10px 10px;
 }
+table.roster-grouped tbody td.roster-pos .roster-pos-input{ padding-left:36px !important; }
+table.roster-grouped tbody td.roster-pos .roster-standby-label{ padding-left:36px !important; }
+table.roster-grouped thead th:first-child{ padding-left:36px !important; }
+.rr-grp{ position:absolute; left:0; top:0; width:26px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; z-index:2; pointer-events:none; overflow:hidden; background:rgba(255,255,255,0.05); border-right:1px solid var(--border); border-bottom:2px solid var(--border); }
+.rr-grp span{ writing-mode:vertical-rl; transform:rotate(180deg); font-family:'Space Grotesk',sans-serif; font-size:11px; font-weight:800; letter-spacing:.14em; color:var(--gold-soft); white-space:nowrap; }
 table.roster-table td.roster-pos .roster-pos-input:focus{
   background:rgba(214,216,220,0.12);
   box-shadow: inset 0 0 0 1px var(--gold);
@@ -3210,7 +3215,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
       <div class="roster-tablewrap">
         <table class="roster-table hl-A" id="rosterTableCtrl">
           <colgroup>
-            <col style="width:150px">
+            <col style="width:172px">
             <col style="width:122px"><col style="width:122px"><col style="width:122px"><col style="width:122px"><col style="width:122px">
           </colgroup>
           <thead>
@@ -3236,7 +3241,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
       <div class="roster-tablewrap">
         <table class="roster-table hl-A" id="rosterTable">
           <colgroup>
-            <col style="width:150px">
+            <col style="width:172px">
             <col style="width:122px"><col style="width:122px"><col style="width:122px"><col style="width:122px"><col style="width:122px">
           </colgroup>
           <thead>
@@ -11623,6 +11628,55 @@ function exForCell(list, pos, ci){
   if(!full || !marks.length) return mine[0];                        /* nothing to combine: same as before */
   return marks.length === 1 ? Object.assign({}, full, { nightHalf:marks[0].nightHalf }) : full;   /* both halves marked = the whole night */
 }
+/* ---------- Duty-place groups (Controllers + Aerodrome Assistant): a thin vertical label strip on the left, rows kept together ---------- */
+function hsiaRGroups(){
+  return {
+    roster:     [ { n:'TOWER', re:/^(twr|smc)/i }, { n:'AREA CONTROL', re:/^(eoc|acc|fdo|rcc|app)/i }, { n:'BILLING', re:/^(billing|fic)/i } ],
+    rosterCtrl: [ { n:'TOWER', re:/^tower/i }, { n:'AREA', re:/^acc/i }, { n:'APPROACH', re:/^app/i } ]
+  };
+}
+function rosterGroupCfg(k){ return (k && hsiaRGroups()[k]) || null; }
+/* rank per data row: group index, or cfg.length for "no group" (PFIU, Old FIC/CC, EOC In-charge, OJTI ... stay below, in their own order).
+   A row with a blank name (just added) joins the group of the row above it. Display only: the saved roster order never changes. */
+function rosterGroupPlan(data, tableKey, cfg){
+  const rank = []; let prev = cfg.length;
+  data.forEach((row, i)=>{
+    const nm = String((row && row.pos) || '').trim();
+    let g;
+    if(isPoolRow(row, tableKey)) g = cfg.length;
+    else if(nm){ g = cfg.length; for(let k = 0; k < cfg.length; k++){ if(cfg[k].re.test(nm)){ g = k; break; } } }
+    else g = prev;
+    rank[i] = g; prev = g;
+  });
+  const order = data.map((_, i)=> i).sort((a, b)=> (rank[a] - rank[b]) || (a - b));
+  return { rank:rank, order:order, cfg:cfg };
+}
+/* the strip is one tall box in the first row of a group: stretch it over the group's rows */
+function hsiaFitRails(tbl){
+  if(!tbl || !tbl.querySelectorAll) return;
+  Array.prototype.forEach.call(tbl.querySelectorAll('.rr-grp'), function(r){
+    const tr = r.closest('tr'); if(!tr) return;
+    const g = tr.getAttribute('data-grp'); let last = tr, n = tr.nextElementSibling;
+    while(n && n.getAttribute('data-grp') === g){ last = n; n = n.nextElementSibling; }
+    const h = last.getBoundingClientRect().bottom - tr.getBoundingClientRect().top;
+    if(h > 0) r.style.height = h + 'px';
+  });
+}
+function hsiaWatchRails(tbl){
+  if(!tbl || tbl._rrObs || !window.ResizeObserver) return;
+  tbl._rrObs = new ResizeObserver(function(){ hsiaFitRails(tbl); });
+  tbl._rrObs.observe(tbl);
+  try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ hsiaFitRails(tbl); }); }catch(e){}
+}
+window.hsiaFitRails = hsiaFitRails;
+/* row tools (up / down): move only among the rows of the same group; returns the data index to swap with, or -1 */
+window.hsiaGroupStep = function(tbodyId, d, si, dir){
+  const key = tbodyId === 'rosterBodyRows' ? 'roster' : tbodyId === 'rosterBodyRowsCtrl' ? 'rosterCtrl' : '';
+  const cfg = rosterGroupCfg(key); if(!cfg) return si + dir;
+  const pl = rosterGroupPlan(d, key, cfg);
+  for(let j = si + dir; j >= 0 && j < d.length; j += dir){ if(pl.rank[j] === pl.rank[si]) return j; }
+  return -1;
+};
 function renderRosterTable(tbodyId, data, onChange, onRemove, tableKey){
   const tbody = document.getElementById(tbodyId);
   if(!tbody) return;
@@ -11638,8 +11692,10 @@ function renderRosterTable(tbodyId, data, onChange, onRemove, tableKey){
   let adminPlaced = false;
   /* 1st / 2nd Night people are shown together: normal duties first, then every 1st Night row, then every 2nd Night row
      (whole rows move, so each person keeps his duty place). Display only - the roster data is never touched; edit / shuffle mode keep the normal order. */
+  const _grpCfg = rosterGroupCfg(tableKey), _grpInfo = _grpCfg ? rosterGroupPlan(data, tableKey, _grpCfg) : null;
   const _nightOrder = (function(){
     const base = data.map((r, i)=>({ ri:i }));
+    if(_grpInfo) return _grpInfo.order.map(ri=>({ ri:ri }));   /* grouped table: rows stay inside their group (1st / 2nd Night never moves a row) */
     if(!tableKey || window.HSIA_REARR_ENABLED || document.body.classList.contains('roster-editing') || document.body.classList.contains('roster-shuffle')) return base;
     const keyOf = {}, cnt = { 1:0, 2:0 };
     data.forEach((row, i)=>{
@@ -11662,7 +11718,7 @@ function renderRosterTable(tbodyId, data, onChange, onRemove, tableKey){
     });
     return out;
   })();
-  tbody.innerHTML = _nightOrder.map((_o)=>{
+  tbody.innerHTML = _nightOrder.map((_o, _j)=>{
     if(_o.hdr) return `<tr class="night-grp-row g${_o.hdr}"><td colspan="${TEAMS.length + 1}">🌙 ${_o.hdr === 1 ? '1st Night · 8:30 PM–3:00 AM' : '2nd Night · 3:00 AM–7:30 AM'} · ${_o.n}</td></tr>`;
     const ri = _o.ri, row = data[ri];
     if(isPoolRow(row, tableKey)){
@@ -11722,7 +11778,10 @@ function renderRosterTable(tbodyId, data, onChange, onRemove, tableKey){
       return `<td${cellClass}><input class="roster-name-input" type="text" value="${val}" data-ri="${_srcRi}" data-ci="${ci}" autocomplete="off" readonly>${tagHtml}${badge}${_rrFrom}</td>`;
     }).join('');
     const posSafe = (row.pos || '').replace(/"/g,'&quot;');
-    return `<tr><td class="roster-pos"><input class="roster-pos-input" type="text" value="${posSafe}" data-ri="${ri}" autocomplete="off" readonly></td>${cells}</tr>`;
+    const _gi = _grpInfo ? _grpInfo.rank[ri] : -1, _inG = _grpInfo && _gi < _grpCfg.length;
+    const _gFirst = _inG && (_j === 0 || _grpInfo.rank[_nightOrder[_j - 1].ri] !== _gi);
+    const _rail = _gFirst ? `<div class="rr-grp"><span>${_grpCfg[_gi].n}</span></div>` : '';
+    return `<tr${_inG ? ` data-grp="${_gi}"` : ''}><td class="roster-pos">${_rail}<input class="roster-pos-input" type="text" value="${posSafe}" data-ri="${ri}" autocomplete="off" readonly></td>${cells}</tr>`;
   }).join('');
   if(tableKey && standbyTableKeys().indexOf(tableKey) !== -1 && data.length){
     const sbTxt = standbyOf(data).join(', ').replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -11788,6 +11847,11 @@ function renderRosterTable(tbodyId, data, onChange, onRemove, tableKey){
       onChange(data);
     });
   });
+  const _tblEl = tbody.closest ? tbody.closest('table') : null;
+  if(_tblEl){
+    _tblEl.classList.toggle('roster-grouped', !!_grpCfg);
+    if(_grpCfg){ hsiaFitRails(_tblEl); hsiaWatchRails(_tblEl); requestAnimationFrame(function(){ hsiaFitRails(_tblEl); }); }
+  }
 }
 
 /* ---------- Long-press on a roster name → quick exchange popup ----------
@@ -20959,6 +21023,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     var holder = document.createElement('div');
     holder.className = 'roster-tablewrap'; holder.style.cssText = 'position:absolute;left:-10000px;top:0;width:' + (first + SW) + 'px;overflow:visible;';
     holder.appendChild(clone); document.body.appendChild(holder);
+    try{ hsiaFitRails(clone); }catch(e){}
     return { holder:holder, table:clone };
   }
   async function makeCanvas(tbl, sel){
@@ -21031,6 +21096,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     }
 
     /* ---- table ---- */
+    var late = [];   /* group strips: painted after the cells so the rows below do not cover them */
     var bq = [];   /* border queue: thin borders are drawn first, thick (2px gold) ones win on shared edges */
     function mapR(r, mp){
       if(mp && mp.w){
@@ -21138,6 +21204,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       var cs = getComputedStyle(el);
       if(cs.display === 'none' || cs.visibility === 'hidden') return;
       var op = parseFloat(cs.opacity); if(!PAPER) alpha *= isNaN(op) ? 1 : op;
+      if(el.classList && el.classList.contains('rr-grp')){ late.push([el, alpha]); return; }
       var r = el.getBoundingClientRect(), R;
       if(tag === 'TD' || tag === 'TH'){
         mp = null; R = mapR(r, mp);
@@ -21157,6 +21224,15 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
     ctx.translate(PAD, PAD + bannerH + GAP);
     rrPath(0, 0, total, T.height, wrapCS ? (parseFloat(wrapCS.borderTopLeftRadius) || 10) : 10); ctx.clip();
     walk(tbl, 1, null);
+    late.forEach(function(L){
+      var gel = L[0], ga = L[1], gcs = getComputedStyle(gel), GR = mapR(gel.getBoundingClientRect(), null);
+      paintBox(gcs, GR, ga);
+      var gtx = (gel.textContent || '').trim(), sp = gel.firstElementChild, scs = sp ? getComputedStyle(sp) : gcs;
+      if(!gtx) return;
+      var gtc = paperInk(col(scs.color) || { r:240, g:241, b:243, a:1 }, gel);
+      ctx.save(); setFont(scs); ctx.fillStyle = css(gtc, ga); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.translate(GR.x + GR.w / 2, GR.y + GR.h / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(gtx, 0, 0); ctx.restore();
+    });
     bq.sort(function(a, b){ return a.w - b.w; }).forEach(function(b){
       ctx.fillStyle = css(b.c, b.a); var R = b.R;
       if(b.sd === 'Top') ctx.fillRect(R.x, R.y, R.w, b.w);
@@ -21480,7 +21556,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
         clones.push(buildShiftClone(t, k, null));
       }
       var base = clones[0].table, firstW = base.querySelector('thead th').getBoundingClientRect().width;
-      var nightOne = isos.length === 1 && typeOf(isos[0], k) === 'night';
+      var nightOne = isos.length === 1 && typeOf(isos[0], k) === 'night' && !tbl0.classList.contains('roster-grouped');
       var colsHtml = '<col style="width:' + firstW + 'px">';
       isos.forEach(function(){ colsHtml += '<col style="width:' + SW + 'px">'; });
       var table = document.createElement('table');
@@ -21495,7 +21571,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       });
       thead.appendChild(htr); table.appendChild(thead);
       var tbody = document.createElement('tbody');
-      var addRow = function(cls, cells){ var tr = document.createElement('tr'); if(cls) tr.className = cls; cells.forEach(function(c){ tr.appendChild(c); }); tbody.appendChild(tr); };
+      var addRow = function(cls, cells, src){ var tr = document.createElement('tr'); if(cls) tr.className = cls; if(src && src.getAttribute && src.getAttribute('data-grp') != null) tr.setAttribute('data-grp', src.getAttribute('data-grp')); cells.forEach(function(c){ tr.appendChild(c); }); tbody.appendChild(tr); };
       if(nightOne){
         var g1 = [], g2 = [];
         Array.prototype.forEach.call(clones[0].table.tBodies[0].rows, function(tr){
@@ -21532,7 +21608,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
           if(!first) return;
           var cells = [first.cells[0].cloneNode(true)];
           maps.forEach(function(mp){ var tr = mp[L], cell = tr ? tr.cells[1] : null; cells.push(cell ? cell.cloneNode(true) : document.createElement('td')); });
-          addRow(first.className, cells);
+          addRow(first.className, cells, first);
         });
       }
       table.appendChild(tbody);
@@ -21541,6 +21617,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
       holder.appendChild(table); document.body.appendChild(holder);
       table.style.width = (firstW + SW * isos.length) + 'px';
       await frames();
+      try{ hsiaFitRails(table); }catch(e){}
       PAPER = paperMode();
       cv = paint(table, k, false, null, tbl0, { title: tabName + ' · Shift ' + LET[k], sub: isos.map(shortDay).join('  ·  ') });
       return cv;
@@ -23096,7 +23173,7 @@ window.hsiaFs = function(wrap, on, onExit){
       if(!confirm('Remove row "' + (d[si].pos || 'blank') + '"?')) return;
       withFirstRowProps(d, function(){ d.splice(si, 1); }); SEL[id] = Math.min(si, d.length - 1); msg = 'Row removed';
     } else {
-      var t = si + (act === 'up' ? -1 : 1); if(t < 0 || t >= d.length) return;
+      var t = window.hsiaGroupStep ? hsiaGroupStep(id, d, si, act === 'up' ? -1 : 1) : si + (act === 'up' ? -1 : 1); if(t < 0 || t >= d.length) return;
       withFirstRowProps(d, function(){ var x = d[si]; d[si] = d[t]; d[t] = x; }); SEL[id] = t; msg = 'Row moved';
     }
     c.save(d); c.render();
