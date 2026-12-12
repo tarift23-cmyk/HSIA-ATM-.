@@ -23809,95 +23809,173 @@ window.HSIA_SIM = {mount:mount};
 
 
 /* Maps window: Simulation (APP) tab - engine (map 1 tiles, map 1 coordinates, arrival/departure only) */
-/* Simulation (APP): arrival / departure approach simulator on map 1 coordinates. Operating area = 50 NM ring around Dhaka (DAC). */
+/* Simulation (APP): arrival / departure approach simulator on the map 1 tiles (pdfs/info.json). Operating area = 50 NM ring around Dhaka. */
 (function(){
 'use strict';
-var DAC = [4111, 5704], SC = 26.62, R25 = 25 * SC, R50 = 50 * SC;
+var DAC = [4111, 5704], SC = 26.62, MAP_W = 8277, MAP_H = 13778;
+var P = {AAT:[5326,5640],ABMJR:[2384,6914],ADMIL:[5023,6777],AGODA:[1507,4944],AGOKO:[4544,5919],AGOTI:[3710,6165],AGSIB:[4460,5633],AGUNO:[4212,6715],AKEVO:[3627,6107],APAGO:[7339,8344],ATEMI:[3295,5592],ATOGA:[3461,3412],AUVIT:[2783,1675],AVDAX:[6898,8306],AVKAS:[3768,5204],AVLED:[7020,9190],AVNAK:[1319,4879],AVNUL:[6363,8914],AVPOP:[2111,8187],BASEX:[2313,3410],BAVAN:[3526,6922],BELKU:[2991,4921],BEMAK:[1943,7185],BIKIK:[301,4200],BIPUL:[6222,3573],BL:[3944,7394],BOGEP:[4168,5350],BOGOP:[2931,1440],BONSI:[3825,5610],BUXIL:[4413,5840],CHILA:[7604,8051],CML:[5252,6368],CTG:[6192,8249],CXB:[6406,9514],DAKID:[5593,8173],DOXAG:[5459,5510],EKVIN:[3413,5232],ELBOM:[4506,6434],ENKUB:[4034,6206],ESDOT:[4379,9701],FIRSI:[3965,5497],FOMING:[4313,5630],GGT:[5849,1974],GIVOX:[3587,5830],GOLIX:[4722,6753],GURKI:[4419,5772],GURSO:[4104,6413],GUSBA:[5599,8425],HORIN:[3871,5347],HS009:[3425,6587],HS015:[3321,6400],HS025:[3444,5717],IBANU:[2980,6380],IBAPA:[5675,3548],IDALO:[3849,5782],IDLOX:[2895,5271],IDRUM:[3570,5567],IGLIP:[3888,6277],IGPEN:[3533,6033],IKIPI:[5520,4566],IKOGU:[3033,6464],IS:[2065,5216],ISGAL:[3963,5934],JSR:[2247,6743],KAKBO:[4036,7083],KANDI:[4584,6265],KAWLA:[4259,5577],KIMUX:[3872,6071],LAGEL:[3278,5240],LALMT:[2721,2399],LATIM:[4670,5316],LOTMI:[4324,6831],LUBNO:[4710,6285],MEGHA:[4239,5860],MEPAR:[6305,5460],MEXIV:[3611,5362],MIGOP:[1774,3507],MUNEM:[3877,5837],NAGAR:[6387,4820],NIKLI:[4845,5149],NIVEL:[4490,5224],NUPUR:[4846,6909],OBLUX:[3225,6240],OKVEN:[3317,5858],OLROK:[4319,6504],ONEKA:[5830,7744],ONIVU:[4811,6531],OPEXI:[4080,6092],OPLAS:[3531,5518],OPORA:[3573,6064],ORUMI:[4022,5232],PABNA:[6656,8872],PADMA:[4175,6034],PALKI:[4290,5939],PAPLI:[5785,4863],POLOT:[5770,2867],PORUN:[6052,4383],RAJ:[1456,4749],RAJEN:[4124,5388],REDAP:[885,4006],RIDMO:[3724,5456],SDP:[1945,2596],SEKVU:[3705,5939],SETAR:[4493,6327],SUMAG:[1872,7724],SYT:[6246,3904],TANAP:[6672,8758],TEBID:[653,4352],TEGAK:[3202,5149],THAKN:[1076,2185],TUMPA:[4395,6067],TUPLO:[5881,4258],TURAG:[4043,5574],UDIRO:[2600,4046],VANTU:[2447,2064],VINET:[5623,8014],VINAD:[1700,3242]};
 var PLANE = (typeof Path2D !== 'undefined') ? new Path2D('M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z') : null;
-var P = {AAT:[5326,5640],ABMJR:[2384,6914],ADMIL:[5023,6777],AGODA:[1507,4944],AGOKO:[4544,5919],AGOTI:[3710,6165],AGSIB:[4460,5633],AGUNO:[4212,6715],AKEVO:[3627,6107],APAGO:[7339,8344],ATEMI:[3295,5592],ATOGA:[3461,3412],AUVIT:[2783,1675],AVDAX:[6898,8306],AVKAS:[3768,5204],AVLED:[7020,9190],AVNAK:[1319,4879],AVNUL:[6363,8914],AVPOP:[2111,8187],BASEX:[2313,3410],BAVAN:[3526,6922],BELKU:[2991,4921],BEMAK:[1943,7185],BIKIK:[301,4200],BIPUL:[6222,3573],BL:[3944,7394],BOGEP:[4168,5350],BOGOP:[2931,1440],BONSI:[3825,5610],BUXIL:[4413,5840],CHILA:[7604,8051],CML:[5252,6368],CTG:[6192,8249],CXB:[6406,9514],DAKID:[5593,8173],DOXAG:[5459,5510],EKVIN:[3413,5232],ELBOM:[4506,6434],ENKUB:[4034,6206],ESDOT:[4379,9701],FIRSI:[3965,5497],FOMING:[4313,5630],GGT:[5849,1974],GIVOX:[3587,5830],GOLIX:[4722,6753],GURKI:[4419,5772],GURSO:[4104,6413],GUSBA:[5599,8425],HORIN:[3871,5347],HS009:[3425,6587],HS015:[3321,6400],HS025:[3444,5717],IBANU:[2980,6380],IBAPA:[5675,3548],IDALO:[3849,5782],IDLOX:[2895,5271],IDRUM:[3570,5567],IGLIP:[3888,6277],IGPEN:[3533,6033],IKIPI:[5520,4566],IKOGU:[3033,6464],IS:[2065,5216],ISGAL:[3963,5934],JSR:[2247,6743],KAKBO:[4036,7083],KANDI:[4584,6265],KAWLA:[4259,5577],KIMUX:[3872,6071],LAGEL:[3278,5240],LALMT:[2721,2399],LATIM:[4670,5316],LOTMI:[4324,6831],LUBNO:[4710,6285],MEGHA:[4239,5860],MEPAR:[6305,5460],MEXIV:[3611,5362],MIGOP:[1774,3507],MUNEM:[3877,5837],NAGAR:[6387,4820],NIKLI:[4845,5149],NIVEL:[4490,5224],NUPUR:[4846,6909],OBLUX:[3225,6240],OKVEN:[3317,5858],OLROK:[4319,6504],ONEKA:[5830,7744],ONIVU:[4811,6531],OPEXI:[4080,6092],OPLAS:[3531,5518],OPORA:[3573,6064],ORUMI:[4022,5232],PABNA:[6656,8872],PADMA:[4175,6034],PALKI:[4290,5939],PAPLI:[5785,4863],POLOT:[5770,2867],PORUN:[6052,4383],RAJ:[1456,4749],RAJEN:[4124,5388],REDAP:[885,4006],RIDMO:[3724,5456],SDP:[1945,2596],SEKVU:[3705,5939],SETAR:[4493,6327],SUMAG:[1872,7724],SYT:[6246,3904],TANAP:[6672,8758],TEBID:[653,4352],TEGAK:[3202,5149],THAKN:[1076,2185],TUMPA:[4395,6067],TUPLO:[5881,4258],TURAG:[4043,5574],UDIRO:[2600,4046],VANTU:[2447,2064],VINAD:[1700,3242],VINET:[5623,8014]};
-/* domestic = Lower 126.7 / Approach 121.3 / Tower 118.3 ; international = Upper 125.7 / Approach 121.3 / Tower 118.3 */
 var FREQ = {upper:'125.7', lower:'126.7', app:'121.3', twr:'118.3'};
-/* Operating routes (arrival / departure). path = origin ... handover point ... DAC. origin 'SYN' = synthetic entry point beyond the handover point. */
+/* domestic arrivals/departures: AT76/AT78 (ATR) and D8 (Dash 8); intl: A320. cr = cruise kt, ap = approach kt, ft = usual cruise levels */
+var TYPE_DOM = [{t:'AT76', cr:250, ap:175, fl:[150,170,190]}, {t:'AT78', cr:250, ap:175, fl:[150,170,190]}, {t:'D8', cr:265, ap:180, fl:[170,190,210]}];
+var TYPE_INTL = [{t:'A320', cr:440, ap:200, fl:[330,350,370]}];
+/* operating routes (arrival and departure). path = origin ... handover ... DAC. SYN = synthetic origin 60 NM beyond the handover point. */
 var ROUTES = [
- {id:'G463-RAJ',  unit:'RAJ',  intl:false, path:['RAJ','IDLOX'],          ho:'IDLOX'},
- {id:'G463-CTG',  unit:'CGP',  intl:false, path:['CTG','ONEKA','ADMIL'],  ho:'ADMIL'},
- {id:'G463-CXB',  unit:'CXB',  intl:false, path:['CXB','ONEKA','ADMIL'],  ho:'ADMIL'},
- {id:'W2-JSR',    unit:'JSR',  intl:false, path:['JSR','IBANU'],          ho:'IBANU'},
- {id:'W3-SDP',    unit:'SDP',  intl:false, path:['SDP','TEGAK'],          ho:'TEGAK'},
- {id:'W1-ZYL',    unit:'ZYL',  intl:false, path:['SYN','NIKLI'],          ho:'NIKLI'},
- {id:'W9-BZL',    unit:'BZL',  intl:false, path:['SYN','KAKBO'],          ho:'KAKBO'},
- {id:'A462-KOL',  unit:'Kolkata', intl:true, path:['BEMAK','ABMJR','IBANU','IKOGU'], ho:'IKOGU'}
+ {id:'G463-RAJ', unit:'RAJ',     intl:false, path:['RAJ','IDLOX'],                       ho:'IDLOX'},
+ {id:'G463-CTG', unit:'CGP',     intl:false, path:['CTG','ONEKA','ADMIL'],               ho:'ADMIL'},
+ {id:'G463-CXB', unit:'CXB',     intl:false, path:['CXB','ONEKA','ADMIL'],               ho:'ADMIL'},
+ {id:'W2-JSR',   unit:'JSR',     intl:false, path:['JSR','IBANU'],                       ho:'IBANU'},
+ {id:'W3-SDP',   unit:'SDP',     intl:false, path:['SDP','TEGAK'],                       ho:'TEGAK'},
+ {id:'W1-ZYL',   unit:'ZYL',     intl:false, path:['SYN','NIKLI'],                       ho:'NIKLI'},
+ {id:'W9-BZL',   unit:'BZL',     intl:false, path:['SYN','KAKBO'],                       ho:'KAKBO'},
+ {id:'A462-KOL', unit:'Kolkata', intl:true,  path:['BEMAK','ABMJR','IBANU','IKOGU'],     ho:'IKOGU'}
 ];
-/* origin for synthetic routes: 60 NM beyond the handover point, on the line from DAC */
-function pt(name){ return P[name]; }
+var DLG_KEY = 'hsiaAppDlg_v1';
+var DLG_DEF = {
+  toApp:  {c:'{CS}, contact Approach {FREQ}.',  p:'Contact Approach {FREQ}, {CS}.'},
+  toTwr:  {c:'{CS}, contact Tower {FREQ}.',     p:'Contact Tower {FREQ}, {CS}.'},
+  toNext: {c:'{CS}, contact {UNIT} {FREQ}.',    p:'Contact {UNIT} {FREQ}, {CS}.'}
+};
+var DLG_LABEL = {toApp:'Lower/Upper → Approach (অথবা ছাড়ার সময় Tower → Approach)', toTwr:'Approach → Tower (ল্যান্ডিং বা ছাড়ার শুরু)', toNext:'Approach → Lower / Upper (অথবা পরের এয়ারপোর্ট/ইউনিট)'};
+function loadDlg(){ try{ var o = JSON.parse(localStorage.getItem(DLG_KEY) || 'null'); if(o && o.toApp) return o; }catch(e){} return JSON.parse(JSON.stringify(DLG_DEF)); }
+function saveDlg(o){ try{ localStorage.setItem(DLG_KEY, JSON.stringify(o)); }catch(e){} }
+function fill(t, v){ return String(t).replace(/\{([A-Z]+)\}/g, function(m,k){ return v[k] != null ? v[k] : m; }); }
+function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+var TEL = {BG:'Biman', BS:'US-Bangla', VQ:'Vistara', IGO:'IndiGo', SVA:'Saudia', UBG:'Bengal', AXB:'Air India Express'};
+var CS_DOM = ['BG','BS','VQ'], CS_INTL = ['IGO','SVA','UBG','AXB'];
+var seq = 100;
+function newCS(intl){ seq += 3 + Math.floor(Math.random()*40); return rnd(intl ? CS_INTL : CS_DOM) + (100 + (seq % 900)); }
 function routePts(r){
   var out = [];
   r.path.forEach(function(n){
-    if(n === 'SYN'){
-      var h = P[r.ho], dx = h[0] - DAC[0], dy = h[1] - DAC[1], L = Math.hypot(dx, dy);
-      out.push([h[0] + dx / L * 60 * SC, h[1] + dy / L * 60 * SC]);
-    } else out.push(P[n]);
+    if(n === 'SYN'){ var h = P[r.ho], dx = h[0]-DAC[0], dy = h[1]-DAC[1], L = Math.hypot(dx,dy); out.push([h[0] + dx/L*60*SC, h[1] + dy/L*60*SC]); }
+    else out.push(P[n]);
   });
   out.push(DAC.slice());
   return out;
 }
-var T = { /* R/T lines. Placeholders: {CS} callsign, {FREQ} frequency, {UNIT} controller unit. Edit freely later. */
-  hoPilot:'Contact {UNIT} {FREQ}, {CS}.',
-  hoCtrl:'{CS}, contact {UNIT} {FREQ}.',
-  landPilot:'Contact Tower {FREQ}, {CS}.',
-  landCtrl:'{CS}, contact Tower {FREQ}.'
-};
-var SPEED = 38, SHOW_LOG = 60;   /* px per second on map 1 (demo speed), log lines kept */
-function fill(t, v){ return t.replace(/\{([A-Z]+)\}/g, function(m,k){ return v[k] != null ? v[k] : m; }); }
-var CALLS = ['BG','BS','IGO','SVA','UBG','VQ'];
-var cnt = 100;
-function newCall(intl){ cnt += 7 + Math.floor(Math.random()*30); return (intl ? rnd(['IGO','SVA','AXB','UBG']) : rnd(['BG','BS','VQ'])) + (100 + cnt % 900); }
-function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+function cumOf(pts){ var c = [0]; for(var i = 1; i < pts.length; i++) c.push(c[i-1] + Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1])); return c; }
+function posAt(pts, cum, d){
+  var n = pts.length; if(d <= 0) return {x:pts[0][0], y:pts[0][1], h:Math.atan2(pts[1][1]-pts[0][1], pts[1][0]-pts[0][0])};
+  if(d >= cum[n-1]) return {x:pts[n-1][0], y:pts[n-1][1], h:Math.atan2(pts[n-1][1]-pts[n-2][1], pts[n-1][0]-pts[n-2][0])};
+  var i = 1; while(cum[i] < d) i++;
+  var t = (d - cum[i-1]) / ((cum[i] - cum[i-1]) || 1);
+  return {x:pts[i-1][0] + (pts[i][0]-pts[i-1][0])*t, y:pts[i-1][1] + (pts[i][1]-pts[i-1][1])*t, h:Math.atan2(pts[i][1]-pts[i-1][1], pts[i][0]-pts[i-1][0])};
+}
+function nmFromDac(x, y){ return Math.hypot(x - DAC[0], y - DAC[1]) / SC; }
 
 function mount(pane){
   pane.innerHTML = '<div style="padding:8px;">' +
     '<div data-setup="1">' +
-    '<div style="display:flex;align-items:center;gap:8px;"><b>Simulation (APP)</b><span style="color:#8B909B;font-size:12px;">রুট ও ফ্লাইট সংখ্যা বেছে নাও</span></div>' +
-    '<div data-st="1" style="font-size:12px;color:#8B909B;margin-top:6px;"></div>' +
-    '<div data-sel="1" style="margin-top:8px;"></div>' +
-    '<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;"><button type="button" data-a="start" class="sm-go">▶ সিমুলেশন শুরু</button><span data-q="1" style="font-size:12px;color:#8B909B;"></span></div>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b>Simulation (APP)</b><span style="color:#8B909B;font-size:12px;">রুট ও ফ্লাইট সংখ্যা বেছে নাও</span><span style="flex:1;"></span><button type="button" data-a="dlg" class="sm-b2 sm-b">📚 ডায়লগ</button></div>' +
+      '<div data-sel="1" style="margin-top:8px;"></div>' +
+      '<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;"><button type="button" data-a="start" class="sm-go">▶ সিমুলেশন শুরু</button><span data-q="1" style="font-size:12px;color:#8B909B;"></span></div>' +
     '</div>' +
     '<div data-run="1" hidden>' +
-    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" data-a="back" class="sm-b2 sm-b">⬅ সেটআপ</button><button type="button" data-a="pause" class="sm-b2 sm-b">⏯</button><button type="button" data-a="stopq" class="sm-b2 sm-b">■ Stop</button>' +
-    '<button type="button" data-a="zin" class="sm-b2 sm-b">＋</button><button type="button" data-a="zout" class="sm-b2 sm-b">－</button><button type="button" data-a="area" class="sm-b2 sm-b">Area</button><button type="button" data-a="full" class="sm-b2 sm-b">Full FIR</button></div>' +
-    '<canvas data-c="1" style="width:100%;height:420px;background:#0b1220;border-radius:8px;margin-top:8px;touch-action:none;"></canvas>' +
-    '<div data-l="1" style="font-size:13px;margin-top:8px;max-height:160px;overflow:auto;"></div>' +
-    '</div></div>';
-  var stEl = pane.querySelector('[data-st]'), qEl = pane.querySelector('[data-q]'), setupEl = pane.querySelector('[data-setup]'), runEl = pane.querySelector('[data-run]');
-  function runView(on){ setupEl.hidden = on; runEl.hidden = !on; if(on){ cv.style.height = Math.max(320, window.innerHeight - 90) + 'px'; } }
-  var cv = pane.querySelector('canvas'), logEl = pane.querySelector('[data-l]'), ctx = cv.getContext('2d');
-  var flights = [], logLines = [], running = true, last = 0, dpr = window.devicePixelRatio || 1;
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" data-a="back" class="sm-b2 sm-b">⬅ সেটআপ</button><button type="button" data-a="pause" class="sm-b2 sm-b">⏯</button><button type="button" data-a="speed" class="sm-b2 sm-b" data-s="1">1×</button><button type="button" data-a="stop" class="sm-b2 sm-b">■ Stop</button><button type="button" data-a="dlg" class="sm-b2 sm-b">📚</button>' +
+      '<button type="button" data-a="zin" class="sm-b2 sm-b">＋</button><button type="button" data-a="zout" class="sm-b2 sm-b">－</button><button type="button" data-a="area" class="sm-b2 sm-b">Area</button><button type="button" data-a="full" class="sm-b2 sm-b">Full FIR</button></div>' +
+      '<div data-st="1" style="font-size:12px;color:#8B909B;margin-top:4px;"></div>' +
+      '<canvas data-c="1" style="width:100%;height:420px;background:#1b1b1d;border-radius:8px;margin-top:6px;touch-action:none;"></canvas>' +
+      '<div data-log="1" style="font-size:13px;margin-top:8px;max-height:150px;overflow:auto;"></div>' +
+    '</div>' +
+    '<div data-dlg="1" hidden></div>' +
+  '</div>';
+
+  var setupEl = pane.querySelector('[data-setup]'), runEl = pane.querySelector('[data-run]'), selEl = pane.querySelector('[data-sel]'),
+      qEl = pane.querySelector('[data-q]'), stEl = pane.querySelector('[data-st]'), logEl = pane.querySelector('[data-log]'),
+      dlgEl = pane.querySelector('[data-dlg]'), cv = pane.querySelector('canvas'), ctx = cv.getContext('2d');
+  var dpr = window.devicePixelRatio || 1;
   var view = {cx: DAC[0], cy: DAC[1], z: 1};
-  var MAP_W0 = 8277, MAP_H0 = 13778;
-  var MAP_W = 8277, MAP_H = 13778, bgInfo = null, bgTries = 0, bgCache = {};
-  function loadBgInfo(){
-    if(bgInfo || bgTries > 2) return; bgTries++;
-    fetch('pdfs/info.json?_probe=' + Date.now(), {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('missing'); return r.json(); })
-      .then(function(j){ if(j && j.levels && j.levels.length){ bgInfo = j; stEl.textContent = 'ম্যাপ১ লোড হয়েছে'; draw(); } else { stEl.textContent = 'info.json-এ levels নেই'; } })
-      .catch(function(err){ stEl.textContent = 'ম্যাপ লোড হয়নি: pdfs/info.json পাওয়া যায়নি (' + (err && err.message || 'error') + ')। GitHub-এ pdfs ফোল্ডার আছে কিনা দেখো।'; setTimeout(loadBgInfo, 3000); });
+  var cfg = {}; ROUTES.forEach(function(r){ cfg[r.id] = {on:false, arr:0, dep:0}; });
+  var flights = [], queue = [], queueT = 0, simT = 0, running = false, mult = 1, speeds = [1, 2, 5, 10], si = 0;
+  var lines = [], last = 0, raf = 0, dlg = loadDlg();
+
+  /* ---------- setup cards (same stepper layout as AREA) ---------- */
+  function renderSel(){
+    var h = '<div class="sm-routes">';
+    ROUTES.forEach(function(r){
+      var c = cfg[r.id], col = r.intl ? '#60a5fa' : '#facc15';
+      function dr(k, label, n){ return '<div class="sm-dr"><span>' + label + '</span><div class="sm-st"><button type="button" data-m="' + r.id + ':' + k + '">−</button><b>' + n + '</b><button type="button" data-p="' + r.id + ':' + k + '">+</button></div></div>'; }
+      h += '<div class="sm-rt' + (c.on ? ' on' : '') + '"><label class="sm-rl"><input type="checkbox" data-c="' + r.id + '"' + (c.on ? ' checked' : '') + '><i style="background:' + col + '"></i><span>' + r.id + '<small>' + (r.intl ? 'আন্তর্জাতিক' : 'ডমেস্টিক') + ' · ' + r.unit + '</small></span></label>' +
+        '<div class="sm-dirs">' + dr('arr', '→ DAC (ল্যান্ডিং)', c.arr) + dr('dep', 'DAC → (ছাড়বে)', c.dep) + '</div></div>';
+    });
+    selEl.innerHTML = h + '</div>';
   }
-  function drawBg(sx, sy, k, W, H){
-    if(!bgInfo) return;
-    var L = 0, lv;
-    /* levels[0] is the full-resolution level, the last one is the smallest: take the coarsest level that is still sharp on screen */
-    var n = bgInfo.levels.length, found = false;
-    for(L = n - 1; L >= 0; L--){ lv = bgInfo.levels[L]; if(lv.w / MAP_W * k >= 0.9){ found = true; break; } }
-    if(!found) L = n - 1;
-    lv = bgInfo.levels[L]; var f = lv.w / MAP_W, T = bgInfo.tile;
-    var x0 = (view.cx - (W / 2) / k) * f, x1 = (view.cx + (W / 2) / k) * f;
-    var y0 = (view.cy - (H / 2) / k) * f, y1 = (view.cy + (H / 2) / k) * f;
-    var tx0 = Math.max(0, Math.floor(x0 / T)), tx1 = Math.min(lv.cols - 1, Math.floor(x1 / T));
-    var ty0 = Math.max(0, Math.floor(y0 / T)), ty1 = Math.min(lv.rows - 1, Math.floor(y1 / T));
+  function runView(on){ setupEl.hidden = on; runEl.hidden = !on; if(on) cv.style.height = Math.max(320, window.innerHeight - 200) + 'px'; }
+
+  /* ---------- traffic ---------- */
+  function spawn(r, kind){
+    var intl = r.intl, t = intl ? rnd(TYPE_INTL) : rnd(TYPE_DOM), cs = newCS(intl), pts = routePts(r);
+    if(kind === 'dep') pts = pts.slice().reverse();
+    var cum = cumOf(pts), hoIdx = kind === 'arr' ? r.path.length - 1 : 1;
+    var f = {cs:cs, type:t.t, r:r, kind:kind, pts:pts, cum:cum, hoD:cum[hoIdx], total:cum[cum.length-1], d:0, t:t,
+      fl:rnd(t.fl), kt:t.cr, alt:0, stage:'', freq:'', unit:'', done:false, x:0, y:0, h:0, nm:99};
+    if(kind === 'arr'){ f.stage = intl ? 'upper' : 'lower'; f.freq = intl ? FREQ.upper : FREQ.lower; f.unit = intl ? 'Upper' : 'Lower'; }
+    else { f.stage = 'twr'; f.freq = FREQ.twr; f.unit = 'Tower'; }
+    var p = posAt(pts, cum, 0); f.x = p.x; f.y = p.y; f.h = p.h;
+    flights.push(f);
+    addLog('sys', '', (kind === 'arr' ? 'ARR' : 'DEP') + ' ' + cs + ' ' + t.t + ' · ' + r.id + ' · FL' + f.fl + ' · ' + f.freq);
+  }
+  function speedOf(f, nm){
+    var k = Math.max(0, Math.min(1, (nm - 10) / 25)), ap = f.t.ap, cr = f.t.cr;
+    return ap + (cr - ap) * k;   /* slows down inside 35 NM, cruise outside */
+  }
+  function say(f, key, role){
+    var tpl = dlg[key], v = {CS:f.cs, FREQ:f.freq, UNIT:f.unit};
+    return role === 'ATC' ? fill(tpl.c, v) : fill(tpl.p, v);
+  }
+  function handover(f, key, unit, freq){
+    f.unit = unit; f.freq = freq;
+    addLog('ATC', f.cs, say(f, key, 'ATC'));
+    addLog('PLT', f.cs, say(f, key, 'PLT'));
+  }
+  function step(dt){
+    var ms = dt * mult;
+    flights.forEach(function(f){
+      if(f.done) return;
+      var nm = nmFromDac(f.x, f.y);
+      var kt = speedOf(f, nm); f.kt = Math.round(kt);
+      f.d += kt / 3600 * SC * ms;
+      if(f.d >= f.total){ f.done = true; if(f.kind === 'arr' && f.stage === 'app'){ f.stage = 'twr'; handover(f, 'toTwr', 'Tower', FREQ.twr); } f.d = f.total; }
+      var p = posAt(f.pts, f.cum, f.d); f.x = p.x; f.y = p.y; f.h = p.h;
+      nm = nmFromDac(f.x, f.y); f.nm = nm;
+      /* altitude: climb after departure / descend before arrival */
+      var top = f.fl * 100, frac = Math.max(0, Math.min(1, (nm - 2) / 28));
+      f.alt = Math.round(top * frac);
+      if(f.kind === 'arr'){
+        if((f.stage === 'lower' || f.stage === 'upper') && f.d >= f.hoD){ f.stage = 'app'; handover(f, 'toApp', 'Approach', FREQ.app); }
+      } else {
+        if(f.stage === 'twr' && nm >= 5){ f.stage = 'app'; handover(f, 'toApp', 'Approach', FREQ.app); }
+        if(f.stage === 'app' && f.d >= f.hoD){ var up = f.r.intl; f.stage = up ? 'upper' : 'lower'; handover(f, 'toNext', up ? 'Upper' : 'Lower', up ? FREQ.upper : FREQ.lower); }
+      }
+    });
+    flights = flights.filter(function(f){ return !f.done; });
+  }
+
+  /* ---------- drawing: map 1 tiles ---------- */
+  var info = null, bgCache = {}, bgTries = 0, bgLoading = false, stEl2 = stEl;
+  function loadInfo(){
+    if(info || bgTries > 3) return; bgTries++;
+    fetch('pdfs/info.json?_probe=' + Date.now(), {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('missing'); return r.json(); })
+      .then(function(j){ if(j && j.levels && j.levels.length){ info = j; stEl2.textContent = 'ম্যাপ১ লোড হয়েছে'; draw(); } else stEl2.textContent = 'info.json-এ levels নেই'; })
+      .catch(function(e){ stEl2.textContent = 'ম্যাপ১ লোড হয়নি: pdfs/info.json পাওয়া যায়নি (' + e.message + ')'; setTimeout(loadInfo, 3000); });
+  }
+  /* levels[0] = full resolution, the last one = smallest. Pick the coarsest level that is still sharp (no upscaling). */
+  function pickLevel(k){
+    var n = info.levels.length;
+    for(var L = n - 1; L >= 0; L--){ var lv = info.levels[L], scr = k * MAP_W / lv.w; if(scr <= 1) return L; }
+    return 0;
+  }
+  function drawMap(sx, sy, k, W, H){
+    if(!info) return;
+    var L = pickLevel(k), lv = info.levels[L], f = lv.w / MAP_W, T = info.tile;
+    var x0 = (view.cx - (W/2)/k) * f, x1 = (view.cx + (W/2)/k) * f, y0 = (view.cy - (H/2)/k) * f, y1 = (view.cy + (H/2)/k) * f;
+    var tx0 = Math.max(0, Math.floor(x0/T)), tx1 = Math.min(lv.cols - 1, Math.floor(x1/T)), ty0 = Math.max(0, Math.floor(y0/T)), ty1 = Math.min(lv.rows - 1, Math.floor(y1/T));
     for(var ty = ty0; ty <= ty1; ty++) for(var tx = tx0; tx <= tx1; tx++){
       var key = L + '/' + tx + '_' + ty, bm = bgCache[key];
       if(bm === undefined){
         bgCache[key] = 'loading';
-        fetch('pdfs/' + L + '/' + tx + '_' + ty + '.' + bgInfo.ext + '?v=' + bgInfo.v)
+        fetch('pdfs/' + L + '/' + tx + '_' + ty + '.' + info.ext + '?v=' + info.v)
           .then(function(r){ if(!r.ok) throw new Error('http'); return r.blob(); })
           .then(function(b){ return createImageBitmap(b); })
           .then(function(im){ bgCache[key] = im; draw(); })
@@ -23905,192 +23983,168 @@ function mount(pane){
         continue;
       }
       if(!bm || bm === 'loading') continue;
-      var wM = Math.min(T, lv.w - tx * T) / f, hM = Math.min(T, lv.h - ty * T) / f;
-      ctx.drawImage(bm, sx(tx * T / f), sy(ty * T / f), wM * k, hM * k);
+      var wM = Math.min(T, lv.w - tx*T) / f, hM = Math.min(T, lv.h - ty*T) / f;
+      ctx.drawImage(bm, sx(tx*T/f), sy(ty*T/f), wM*k, hM*k);
     }
   }
-  function resize(){
-    var r = cv.getBoundingClientRect(); cv.width = Math.max(300, r.width * dpr); cv.height = Math.max(300, r.height * dpr);
-  }
-  function addLog(line){
-    logLines.push(line); if(logLines.length > SHOW_LOG) logLines.shift();
-    logEl.innerHTML = logLines.map(function(x){ return '<div>' + x + '</div>'; }).join('');
-    logEl.scrollTop = logEl.scrollHeight;
-  }
-  function spawn(kind){ spawnRoute(rnd(ROUTES), kind); }
-  function spawnRoute(r, kind){
-    var cs = newCall(r.intl), pts = routePts(r);
-    var hoRev = pts.length - 1 - (r.path.length - 1);        /* index of handover point in the reversed (departure) list */
-    var f = {cs:cs, r:r, kind:kind, pts:kind === 'arr' ? pts : pts.slice().reverse(), seg:0, t:0, hoIdx:kind === 'arr' ? r.path.length - 1 : hoRev, stage:'', freq:'', unit:''};
-    if(kind === 'arr'){
-      f.stage = r.intl ? 'upper' : 'lower'; f.freq = r.intl ? FREQ.upper : FREQ.lower; f.unit = r.intl ? 'Upper' : 'Lower';
-      addLog('<b>' + cs + '</b> ' + f.unit + ' ' + f.freq + ' — ' + r.id + ' arrival');
-    } else {
-      f.stage = 'twr'; f.freq = FREQ.twr; f.unit = 'Tower';
-      addLog('<b>' + cs + '</b> Tower ' + f.freq + ' — ' + r.id + ' departure');
-    }
-    flights.push(f);
-  }
-  var cfg = {}; ROUTES.forEach(function(r){ cfg[r.id] = {on: false, arr: 0, dep: 0}; });
-  var queue = [], queueT = 0;
-  function renderSel(){
-    var h = '<div class="sm-routes">';
-    ROUTES.forEach(function(r){
-      var c = cfg[r.id], col = r.intl ? '#60a5fa' : '#facc15';
-      function dr(k, label, n){
-        return '<div class="sm-dr"><span>' + label + '</span><div class="sm-st"><button type="button" data-m="' + r.id + ':' + k + '">−</button><b>' + n + '</b><button type="button" data-p="' + r.id + ':' + k + '">+</button></div></div>';
-      }
-      h += '<div class="sm-rt' + (c.on ? ' on' : '') + '"><label class="sm-rl"><input type="checkbox" data-c="' + r.id + '"' + (c.on ? ' checked' : '') + '><i style="background:' + col + '"></i><span>' + r.id + '<small>' + (r.intl ? 'আন্তর্জাতিক' : 'ডমেস্টিক') + ' · ' + r.unit + '</small></span></label>' +
-        '<div class="sm-dirs">' + dr('arr', '→ DAC (ল্যান্ডিং)', c.arr) + dr('dep', 'DAC → (ছাড়বে)', c.dep) + '</div></div>';
+
+  /* ---------- drawing: planes and labels (AREA-style) ---------- */
+  function draw(){
+    var W = cv.width, H = cv.height; if(!W) return;
+    var base = Math.min(W, H) / (2 * 70 * SC), k = base * view.z;
+    function sx(x){ return (x - view.cx) * k + W/2; }
+    function sy(y){ return (y - view.cy) * k + H/2; }
+    ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = '#1b1b1d'; ctx.fillRect(0,0,W,H);
+    drawMap(sx, sy, k, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0,0,W,H);
+    flights.forEach(function(f){
+      var x = sx(f.x), y = sy(f.y), ps = 18 * dpr / 24;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(f.h + Math.PI/2); ctx.scale(ps, ps); ctx.translate(-12, -12);
+      ctx.fillStyle = f.kind === 'arr' ? '#ffffff' : '#7dd3fc'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+      if(PLANE){ ctx.stroke(PLANE); ctx.fill(PLANE); } ctx.restore();
+      var l1 = f.cs + ' · ' + f.type, l2 = 'FL' + pad3(Math.round(f.alt/100)) + ' · ' + f.kt + ' kt · ' + f.freq;
+      var fs = 11 * dpr; ctx.font = '700 ' + fs + 'px sans-serif'; var w1 = ctx.measureText(l1).width; ctx.font = (fs - 1) + 'px sans-serif'; var w2 = ctx.measureText(l2).width;
+      var bw = Math.max(w1, w2) + 10 * dpr, bh = 2 * fs + 8 * dpr, bx = x + 12 * dpr, by = y - bh - 6 * dpr;
+      ctx.fillStyle = 'rgba(10,12,16,.85)'; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = f.kind === 'arr' ? '#facc15' : '#7dd3fc'; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 ' + fs + 'px sans-serif'; ctx.fillText(l1, bx + 5*dpr, by + fs + 2*dpr);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = (fs - 1) + 'px sans-serif'; ctx.fillText(l2, bx + 5*dpr, by + 2*fs + 5*dpr);
     });
-    pane.querySelector('[data-sel]').innerHTML = h + '</div>';
   }
-  pane.addEventListener('change', function(ev){
-    var t = ev.target, id = t.getAttribute('data-c');
-    if(id){ cfg[id].on = t.checked; renderSel(); }
+  function pad3(n){ n = Math.round(n); return (n < 100 ? '0' : '') + (n < 10 ? '0' : '') + n; }
+
+  /* ---------- log / R-T dialogue panel ---------- */
+  function addLog(role, cs, text){
+    lines.push({role:role, cs:cs, text:text, t:simT});
+    if(lines.length > 200) lines.shift();
+    var h = '';
+    lines.slice(-120).forEach(function(l){
+      var col = l.role === 'ATC' ? '#facc15' : (l.role === 'PLT' ? '#7dd3fc' : '#94a3b8');
+      var who = l.role === 'ATC' ? 'ATC' : (l.role === 'PLT' ? l.cs : '•');
+      h += '<div style="margin:3px 0;"><span style="color:#8B909B;font-size:11px;">' + fmtT(l.t) + '</span> <b style="color:' + col + '">' + esc(who) + '</b> ' + esc(l.text) + '</div>';
+    });
+    logEl.innerHTML = h; logEl.scrollTop = logEl.scrollHeight;
+  }
+  function fmtT(s){ var m = Math.floor(s/60), q = Math.floor(s%60); return (m < 10 ? '0' : '') + m + ':' + (q < 10 ? '0' : '') + q; }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  /* ---------- dialogue editor (like AREA library) ---------- */
+  function openDlg(){
+    dlg = loadDlg();
+    var h = '<div style="background:#111;border:1px solid #454444;border-radius:10px;padding:10px;"><div style="display:flex;align-items:center;justify-content:space-between;"><b>📚 ডায়লগ (R/T)</b><button type="button" data-d="close" class="sm-b2 sm-b">✕</button></div>' +
+      '<div style="font-size:12px;color:#8B909B;margin:6px 0;">{CS} = callsign, {FREQ} = ফ্রিকোয়েন্সি, {UNIT} = পরের ইউনিট। ATC লাইন (কন্ট্রোলার) আর PLT লাইন (পাইলট) আলাদা করে লেখো।</div>';
+    Object.keys(DLG_DEF).forEach(function(k){
+      h += '<div style="margin-top:8px;"><b style="font-size:13px;">' + esc(DLG_LABEL[k]) + '</b>' +
+        '<div style="font-size:12px;color:#facc15;margin-top:4px;">ATC</div><textarea data-k="' + k + '" data-r="c" rows="2" style="width:100%;">' + esc(dlg[k].c) + '</textarea>' +
+        '<div style="font-size:12px;color:#7dd3fc;margin-top:4px;">PLT</div><textarea data-k="' + k + '" data-r="p" rows="2" style="width:100%;">' + esc(dlg[k].p) + '</textarea></div>';
+    });
+    h += '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;"><button type="button" data-d="save" class="sm-go">💾 সেভ</button><button type="button" data-d="def" class="sm-b2 sm-b">ডিফল্টে ফেরত</button></div></div>';
+    dlgEl.innerHTML = h; dlgEl.hidden = false;
+  }
+  dlgEl.addEventListener('click', function(e){
+    var b = e.target.closest('[data-d]'); if(!b) return; var d = b.getAttribute('data-d');
+    if(d === 'close'){ dlgEl.hidden = true; }
+    else if(d === 'save'){
+      var o = JSON.parse(JSON.stringify(DLG_DEF));
+      dlgEl.querySelectorAll('textarea').forEach(function(t){ o[t.getAttribute('data-k')][t.getAttribute('data-r') === 'c' ? 'c' : 'p'] = t.value; });
+      dlg = o; saveDlg(o); dlgEl.hidden = true;
+    }
+    else if(d === 'def'){ dlg = JSON.parse(JSON.stringify(DLG_DEF)); saveDlg(dlg); openDlg(); }
   });
-  function startQueue(){
+
+  /* ---------- run control ---------- */
+  function buildQueue(){
     queue = [];
     ROUTES.forEach(function(r){
       var c = cfg[r.id]; if(!c.on) return;
-      for(var i = 0; i < c.arr; i++) queue.push({r: r, kind: 'arr'});
-      for(var j = 0; j < c.dep; j++) queue.push({r: r, kind: 'dep'});
+      for(var i = 0; i < c.arr; i++) queue.push({r:r, kind:'arr'});
+      for(var j = 0; j < c.dep; j++) queue.push({r:r, kind:'dep'});
     });
-    for(var k = queue.length - 1; k > 0; k--){ var m = Math.floor(Math.random() * (k + 1)), tmp = queue[k]; queue[k] = queue[m]; queue[m] = tmp; }
+    for(var k = queue.length - 1; k > 0; k--){ var m = Math.floor(Math.random()*(k+1)), tmp = queue[k]; queue[k] = queue[m]; queue[m] = tmp; }
     queueT = 0;
-    qEl.textContent = queue.length ? 'Queue: ' + queue.length + ' ফ্লাইট' : 'কোনো রুট/সংখ্যা সিলেক্ট করা হয়নি';
+    qEl.textContent = queue.length ? 'মোট ' + queue.length + ' ফ্লাইট' : 'কোনো রুট/সংখ্যা সিলেক্ট করা হয়নি';
   }
-  function hand(f, unitName, freq){
-    f.freq = freq; f.unit = unitName;
-    addLog('ATC: ' + fill(T.hoCtrl, {CS:f.cs, UNIT:unitName, FREQ:freq}));
-    addLog('PLT: ' + fill(T.hoPilot, {CS:f.cs, UNIT:unitName, FREQ:freq}));
+  function start(){
+    buildQueue(); if(!queue.length) return;
+    flights = []; lines = []; logEl.innerHTML = ''; simT = 0; running = true; mult = speeds[si];
+    runView(true); addLog('sys', '', 'সিমুলেশন শুরু');
+    pane.dispatchEvent(new Event('hsia-start'));
+    if(!raf) raf = requestAnimationFrame(loop);
   }
-  function step(f, dt){
-    var d = SPEED * dt, p = f.pts;
-    while(d > 0 && f.seg < p.length - 1){
-      var a = p[f.seg], b = p[f.seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      var rem = L - f.t;
-      if(d >= rem){ d -= rem; f.t = 0; f.seg++; } else { f.t += d; d = 0; }
-    }
-    var last = f.seg >= p.length - 1;
-    var a2 = p[Math.min(f.seg, p.length - 2)], b2 = p[Math.min(f.seg + 1, p.length - 1)];
-    var L2 = Math.max(1, Math.hypot(b2[0] - a2[0], b2[1] - a2[1])), u = last ? 1 : f.t / L2;
-    f.x = last ? p[p.length-1][0] : a2[0] + (b2[0] - a2[0]) * u;
-    f.y = last ? p[p.length-1][1] : a2[1] + (b2[1] - a2[1]) * u;
-    var nm = Math.hypot(f.x - DAC[0], f.y - DAC[1]) / SC;
-    if(f.kind === 'arr'){
-      if((f.stage === 'lower' || f.stage === 'upper') && (f.seg >= f.hoIdx || nm <= 50)){
-        f.stage = 'app'; hand(f, 'Approach', FREQ.app);
-      }
-      if(last && f.stage === 'app'){
-        f.stage = 'twr'; f.freq = FREQ.twr; f.unit = 'Tower';
-        addLog('ATC: ' + fill(T.landCtrl, {CS:f.cs, FREQ:FREQ.twr}));
-        addLog('PLT: ' + fill(T.landPilot, {CS:f.cs, FREQ:FREQ.twr}));
-        f.gone = true;
-      }
-    } else {
-      if(f.stage === 'twr' && nm > 10){ f.stage = 'app'; hand(f, 'Approach', FREQ.app); }
-      if(f.stage === 'app' && f.seg >= f.hoIdx){ f.stage = f.r.intl ? 'upper' : 'lower'; hand(f, f.r.intl ? 'Upper' : 'Lower', f.r.intl ? FREQ.upper : FREQ.lower); }
-      if(last) f.gone = true;
-    }
-  }
-  function draw(){
-    var W = cv.width, H = cv.height;
-    var base = Math.min(W, H) / (2 * 70 * SC), k = base * view.z;   /* canvas px per map-1 px */
-    function sx(x){ return (x - view.cx) * k + W / 2; }
-    function sy(y){ return (y - view.cy) * k + H / 2; }
-    ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0b1220'; ctx.fillRect(0,0,W,H);
-    drawBg(sx, sy, k, W, H); ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0,0,W,H);
-    ctx.lineWidth = 1 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.7)';
-    flights.forEach(function(f){
-      if(f.x == null) return;
-      var q0 = f.pts[Math.min(f.seg, f.pts.length - 2)], q1 = f.pts[Math.min(f.seg + 1, f.pts.length - 1)];
-      var ang = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]);
-      ctx.save(); ctx.translate(sx(f.x), sy(f.y)); ctx.rotate(ang + Math.PI / 2); var ps = 16 * dpr / 24; ctx.scale(ps, ps); ctx.translate(-12, -12);
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.5; ctx.stroke(PLANE); ctx.fill(PLANE); ctx.restore();
-      ctx.font = (10 * dpr) + 'px sans-serif'; ctx.fillStyle = '#7dd3fc';
-      ctx.fillText(f.cs + ' ' + f.unit + ' ' + f.freq, sx(f.x) + 10 * dpr, sy(f.y) + 4 * dpr);
-    });
-  }
-  function loop(now){
-    var dt = last ? Math.min(0.2, (now - last) / 1000) : 0; last = now;
+  function stopAll(){ running = false; queue = []; flights = []; qEl.textContent = 'বন্ধ'; draw(); }
+  function loop(ts){
+    raf = requestAnimationFrame(loop);
+    var dt = last ? Math.min(0.2, (ts - last)/1000) : 0; last = ts;
     if(running){
-      if(queue.length){ queueT -= dt; if(queueT <= 0){ var nx = queue.shift(); spawnRoute(nx.r, nx.kind); queueT = 12; qEl.textContent = queue.length ? 'বাকি: ' + queue.length : 'Queue শেষ'; } }
-      flights.forEach(function(f){ if(!f.gone) step(f, dt); });
-      flights = flights.filter(function(f){ return !f.gone; });
+      simT += dt * mult;
+      if(queue.length){ queueT -= dt * mult; if(queueT <= 0){ var nx = queue.shift(); spawn(nx.r, nx.kind); queueT = 45; qEl.textContent = queue.length ? 'বাকি ' + queue.length + ' ফ্লাইট' : 'সব ফ্লাইট শুরু হয়েছে'; } }
+      step(dt);
     }
-    draw(); requestAnimationFrame(loop);
+    draw();
   }
+
+  /* ---------- view: zoom + pan + pinch ---------- */
+  function resize(){ var r = cv.getBoundingClientRect(); cv.width = Math.max(300, Math.round(r.width * dpr)); cv.height = Math.max(300, Math.round(r.height * dpr)); draw(); }
   function zoomAt(mx, my, factor){
-    var W = cv.width, H = cv.height, base = Math.min(W, H) / (2 * 70 * SC);
-    var k = base * view.z, nz = Math.max(0.02, Math.min(40, view.z * factor)), nk = base * nz;
-    var mapX = (mx - W / 2) / k + view.cx, mapY = (my - H / 2) / k + view.cy;
-    view.z = nz; view.cx = mapX - (mx - W / 2) / nk; view.cy = mapY - (my - H / 2) / nk;
+    var W = cv.width, H = cv.height, base = Math.min(W,H)/(2*70*SC), k = base*view.z, nz = Math.max(0.02, Math.min(40, view.z*factor)), nk = base*nz;
+    var mapX = (mx - W/2)/k + view.cx, mapY = (my - H/2)/k + view.cy;
+    view.z = nz; view.cx = mapX - (mx - W/2)/nk; view.cy = mapY - (my - H/2)/nk; draw();
   }
-  function toCanvas(ev){ var r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height}; }
-  cv.addEventListener('wheel', function(ev){ ev.preventDefault(); var p = toCanvas(ev); zoomAt(p.x, p.y, ev.deltaY < 0 ? 1.15 : 1 / 1.15); }, {passive:false});
   var ptrs = {}, pinch = null, drag = null;
   cv.addEventListener('pointerdown', function(ev){
-    ptrs[ev.pointerId] = {x: ev.clientX, y: ev.clientY};
-    try{ cv.setPointerCapture(ev.pointerId); }catch(err){}
+    ptrs[ev.pointerId] = {x:ev.clientX, y:ev.clientY};
+    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
     var ids = Object.keys(ptrs);
-    if(ids.length === 1){ drag = {x: ev.clientX, y: ev.clientY, cx: view.cx, cy: view.cy}; pinch = null; }
-    else if(ids.length === 2){
-      var A = ptrs[ids[0]], B = ptrs[ids[1]];
-      pinch = {d: Math.hypot(A.x - B.x, A.y - B.y) || 1, z: view.z};
-      drag = null;
-    }
+    if(ids.length === 1){ drag = {x:ev.clientX, y:ev.clientY, cx:view.cx, cy:view.cy}; pinch = null; }
+    else if(ids.length === 2){ var A = ptrs[ids[0]], B = ptrs[ids[1]]; pinch = {d: Math.hypot(A.x-B.x, A.y-B.y) || 1, z: view.z}; drag = null; }
   });
   cv.addEventListener('pointermove', function(ev){
-    if(!ptrs[ev.pointerId]) return;
-    ptrs[ev.pointerId] = {x: ev.clientX, y: ev.clientY};
-    var r = cv.getBoundingClientRect(), sc = cv.width / r.width, W = cv.width, H = cv.height, base = Math.min(W, H) / (2 * 70 * SC);
+    if(!ptrs[ev.pointerId]) return; ptrs[ev.pointerId] = {x:ev.clientX, y:ev.clientY};
+    var r = cv.getBoundingClientRect(), sc = cv.width / r.width, W = cv.width, H = cv.height, base = Math.min(W,H)/(2*70*SC);
     var ids = Object.keys(ptrs);
     if(ids.length >= 2 && pinch){
-      var A = ptrs[ids[0]], B = ptrs[ids[1]], d = Math.hypot(A.x - B.x, A.y - B.y) || 1;
-      var mx = ((A.x + B.x) / 2 - r.left) * sc, my = ((A.y + B.y) / 2 - r.top) * sc;
-      var nz = Math.max(0.02, Math.min(40, pinch.z * d / pinch.d)), k = base * view.z, nk = base * nz;
-      var mapX = (mx - W / 2) / k + view.cx, mapY = (my - H / 2) / k + view.cy;
-      view.z = nz; view.cx = mapX - (mx - W / 2) / nk; view.cy = mapY - (my - H / 2) / nk;
+      var A = ptrs[ids[0]], B = ptrs[ids[1]], d = Math.hypot(A.x-B.x, A.y-B.y) || 1;
+      var mx = ((A.x+B.x)/2 - r.left)*sc, my = ((A.y+B.y)/2 - r.top)*sc;
+      var nz = Math.max(0.02, Math.min(40, pinch.z * d / pinch.d)), k = base*view.z, nk = base*nz;
+      var mapX = (mx - W/2)/k + view.cx, mapY = (my - H/2)/k + view.cy;
+      view.z = nz; view.cx = mapX - (mx - W/2)/nk; view.cy = mapY - (my - H/2)/nk; draw();
     } else if(drag){
-      var kk = base * view.z;
-      view.cx = drag.cx - (ev.clientX - drag.x) * sc / kk; view.cy = drag.cy - (ev.clientY - drag.y) * sc / kk;
+      var kk = base*view.z; view.cx = drag.cx - (ev.clientX - drag.x)*sc/kk; view.cy = drag.cy - (ev.clientY - drag.y)*sc/kk; draw();
     }
   });
   function endPtr(ev){
-    delete ptrs[ev.pointerId];
-    var ids = Object.keys(ptrs);
-    if(ids.length === 1){ var q = ptrs[ids[0]]; drag = {x: q.x, y: q.y, cx: view.cx, cy: view.cy}; pinch = null; }
+    delete ptrs[ev.pointerId]; var ids = Object.keys(ptrs);
+    if(ids.length === 1){ var q = ptrs[ids[0]]; drag = {x:q.x, y:q.y, cx:view.cx, cy:view.cy}; pinch = null; }
     else if(ids.length === 0){ drag = null; pinch = null; }
   }
-  cv.addEventListener('pointerup', endPtr);
-  cv.addEventListener('pointercancel', endPtr);
+  cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+  cv.addEventListener('wheel', function(ev){ ev.preventDefault(); var r = cv.getBoundingClientRect(); zoomAt((ev.clientX-r.left)*cv.width/r.width, (ev.clientY-r.top)*cv.height/r.height, ev.deltaY < 0 ? 1.15 : 1/1.15); }, {passive:false});
   if(window.ResizeObserver) new ResizeObserver(function(){ resize(); }).observe(cv);
+
+  /* ---------- buttons ---------- */
   pane.addEventListener('click', function(e){
     var st = e.target.closest('[data-m],[data-p]');
     if(st){
-      var up = st.hasAttribute('data-p'), v = (st.getAttribute(up ? 'data-p' : 'data-m')).split(':');
+      var up = st.hasAttribute('data-p'), v = st.getAttribute(up ? 'data-p' : 'data-m').split(':');
       var c = cfg[v[0]], n = Math.max(0, Math.min(20, c[v[1]] + (up ? 1 : -1)));
-      c[v[1]] = n; if(n > 0) c.on = true;
-      renderSel(); return;
+      c[v[1]] = n; if(n > 0) c.on = true; renderSel(); return;
     }
-    var b = e.target.closest('[data-a]'); if(!b) return;
-    var a = b.getAttribute('data-a');
-    if(a === 'arr') spawn('arr');
-    else if(a === 'dep') spawn('dep');
-    else if(a === 'zin') zoomAt(cv.width / 2, cv.height / 2, 1.25);
-    else if(a === 'zout') zoomAt(cv.width / 2, cv.height / 2, 1 / 1.25);
-    else if(a === 'area'){ view.cx = DAC[0]; view.cy = DAC[1]; view.z = 1; }
-    else if(a === 'full'){ var W = cv.width, H = cv.height; view.cx = MAP_W0 / 2; view.cy = MAP_H0 / 2; view.z = Math.min(W / MAP_W0, H / MAP_H0) / (Math.min(W, H) / (2 * 70 * SC)); }
-    else if(a === 'start'){ startQueue(); runView(true); running = true; pane.dispatchEvent(new Event('hsia-start')); }
-    else if(a === 'back'){ runView(false); running = false; }
-    else if(a === 'stopq'){ queue = []; qEl.textContent = 'Queue বন্ধ'; }
-    else running = !running;
+    var b = e.target.closest('[data-a]'); if(!b) return; var a = b.getAttribute('data-a');
+    if(a === 'start') start();
+    else if(a === 'back'){ running = false; runView(false); }
+    else if(a === 'pause') running = !running;
+    else if(a === 'speed'){ si = (si + 1) % speeds.length; mult = speeds[si]; b.textContent = mult + '×'; }
+    else if(a === 'stop') stopAll();
+    else if(a === 'dlg') openDlg();
+    else if(a === 'zin') zoomAt(cv.width/2, cv.height/2, 1.25);
+    else if(a === 'zout') zoomAt(cv.width/2, cv.height/2, 1/1.25);
+    else if(a === 'area'){ view.cx = DAC[0]; view.cy = DAC[1]; view.z = 1; draw(); }
+    else if(a === 'full'){ var base = Math.min(cv.width, cv.height)/(2*70*SC); view.cx = MAP_W/2; view.cy = MAP_H/2; view.z = Math.min(cv.width/MAP_W, cv.height/MAP_H)/base; draw(); }
   });
-  resize(); window.addEventListener('resize', resize);
-  loadBgInfo(); renderSel();
-  requestAnimationFrame(loop);
-  return {spawn: spawn};
+  pane.addEventListener('change', function(e){
+    var id = e.target.getAttribute('data-c'); if(id){ cfg[id].on = e.target.checked; renderSel(); }
+  });
+  renderSel(); loadInfo(); resize();
+  if(!raf) raf = requestAnimationFrame(loop);
 }
 window.HSIA_APP_SIM = { mount: mount };
 })();
