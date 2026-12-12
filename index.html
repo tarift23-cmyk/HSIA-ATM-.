@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261212-230000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261212-233000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -23595,7 +23595,19 @@ function mount(root){
     if(!e.target.closest('[data-e]') || !curTalk || teaching) return;
     var c = curTalk; openTeach(c.fo, c.st, varsOf(c.fo), {lines:c.lines, idx:c.idx});
   });
+  /* last check before anything is shown or spoken: an exit / handover instruction ALWAYS carries the unit and frequency of this flight's exit point,
+     whatever a saved or typed sample says ("contact Kolkata Control on 125.7", "... 133 decimal 75" and so on) */
+  function exitFix(fo, st, l){
+    var unit = fo.outU.u, freq = String(fo.outU.f).split('/')[0].trim(), t = String(l.t);
+    var handover = st.k === 's3' || /\bcontact\s+(?!Dhaka\b)[A-Z]/i.test(t);
+    if(!handover) return l;
+    t = t.replace(/\b(contact)\b(?:[^,;!?.]|\.(?=\d))*/i, function(m, c){ return c + ' ' + unit + ' ' + freq; });
+    t = t.replace(/\b1[1-3]\d(?:\s*(?:\.|decimal|point)\s*|\s+)\d{1,3}(?:\s*\/\s*1[1-3]\d\.\d{1,3})?\b/gi, freq);
+    t = t.split(freq + ', ' + freq).join(freq);
+    return {r:l.r, t:t};
+  }
   function speakLines(fo, st, lines, idx){
+    lines = lines.map(function(l){ return exitFix(fo, st, l); });
     showTalk(fo, st, lines, idx == null ? null : idx);
     var shown = -1, finished = false;
     function show(i){ if(i > shown){ shown = i; showLine(fo, st, lines, i); } }
