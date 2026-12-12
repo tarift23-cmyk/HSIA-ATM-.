@@ -23752,7 +23752,7 @@ function mount(root){
       ctx.save(); ctx.translate(x, y); ctx.rotate(p.h + Math.PI / 2); ctx.scale(PLANE_SZ / 24, PLANE_SZ / 24); ctx.translate(-12, -12);
       ctx.fillStyle = alert ? '#ff6b6b' : (talking ? '#fde047' : '#fff'); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke(PLANE_PATH); ctx.fill(PLANE_PATH); ctx.restore();
       var inside = fo.d >= fo.dE && fo.d <= fo.dX, cur = Math.round(fo.alt / 100), chg = fo.tgt !== cur;
-      var l1 = fo.cs, l2 = 'FL' + pad3(cur) + (chg ? (fo.tgt > cur ? ' ↑' : ' ↓') + pad3(fo.tgt) : '') + ' · ' + Math.round(fo.gs) + 'kt', l3 = fo.pending ? 'REQ FL' + fo.pending.nfl : null;
+      var l1 = fo.cs + ' ' + fo.type, l2 = 'FL' + pad3(cur) + (chg ? (fo.tgt > cur ? ' ↑' : ' ↓') + pad3(fo.tgt) : '') + ' · ' + fo.spdTxt, l3 = fo.pending ? 'REQ FL' + fo.pending.nfl : null;
       ctx.font = '700 11px system-ui,sans-serif'; var w1 = ctx.measureText(l1).width; ctx.font = '600 10px system-ui,sans-serif'; var w2 = ctx.measureText(l2).width, w3 = l3 ? ctx.measureText(l3).width : 0;
       var bw = Math.max(w1, w2, w3) + 10, bh = l3 ? 37 : 25;
       if(fo.lx == null){ fo.lx = 12; fo.ly = -32; }
@@ -23833,7 +23833,7 @@ var ROUTES = [
 var DLG_KEY = 'hsiaAppDlg_v1';
 var DLG_DEF = {
   toApp:  {c:'{CS}, contact Approach {FREQ}.',  p:'Contact Approach {FREQ}, {CS}.'},
-  toTwr:  {c:'{CS}, contact Tower {FREQ}.',     p:'Contact Tower {FREQ}, {CS}.'},
+  toTwr:  {c:'{CS}, contact Tower {FREQ}, runway {RWY}.',     p:'Contact Tower {FREQ}, runway {RWY}, {CS}.'},
   toNext: {c:'{CS}, contact {UNIT} {FREQ}.',    p:'Contact {UNIT} {FREQ}, {CS}.'}
 };
 var DLG_LABEL = {toApp:'Lower/Upper → Approach (অথবা ছাড়ার সময় Tower → Approach)', toTwr:'Approach → Tower (ল্যান্ডিং বা ছাড়ার শুরু)', toNext:'Approach → Lower / Upper (অথবা পরের এয়ারপোর্ট/ইউনিট)'};
@@ -23867,27 +23867,39 @@ function nmFromDac(x, y){ return Math.hypot(x - DAC[0], y - DAC[1]) / SC; }
 function mount(pane){
   pane.innerHTML = '<div style="padding:8px;">' +
     '<div data-setup="1">' +
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b>Simulation (APP)</b><span style="color:#8B909B;font-size:12px;">রুট ও ফ্লাইট সংখ্যা বেছে নাও</span><span style="flex:1;"></span><button type="button" data-a="dlg" class="sm-b2 sm-b">📚 ডায়লগ</button></div>' +
-      '<div data-sel="1" style="margin-top:8px;"></div>' +
-      '<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;"><button type="button" data-a="start" class="sm-go">▶ সিমুলেশন শুরু</button><span data-q="1" style="font-size:12px;color:#8B909B;"></span></div>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b>Simulation (APP)</b><span style="flex:1;"></span><button type="button" data-a="dlg" class="sm-b2 sm-b">📚 ডায়লগ</button></div>' +
+      '<div class="sm-s" style="margin-top:6px;">রুট ও ফ্লাইট সংখ্যা বেছে নাও। ঢাকায় রানওয়ে একটাই (14 / 32), কোন দিক থেকে নামছে তার ওপর নির্ভর করে ব্যবহার হয়।</div>' +
+      '<div class="sm-row" style="margin-top:8px;"><label>সময় (মিনিট)</label><input type="number" data-set="dur" class="sm-num" min="1" max="120" value="10">' +
+      '<label class="sm-chk"><input type="checkbox" data-set="voice"> 🔊 ভয়েস</label>' +
+      '<label>কন্ট্রোলারের ভয়েস</label><select data-set="cgen" class="sm-sel"><option value="m">👨 পুরুষ</option><option value="f">👩 মহিলা</option></select>' +
+      '<label>ভয়েসের গতি</label><select data-set="rate" class="sm-sel">' + [.8,.9,1,1.1,1.25,1.5].map(function(r){ return '<option value="' + r + '">' + r + '×</option>'; }).join('') + '</select></div>' +
+      '<div data-sel="1" class="sm-routes" style="margin-top:8px;"></div>' +
+      '<div class="sm-act" style="margin-top:8px;"><button type="button" class="sm-go" data-a="start">▶ সিমুলেশন শুরু</button><span data-q="1" class="sm-s"></span></div>' +
     '</div>' +
     '<div data-run="1" hidden>' +
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" data-a="back" class="sm-b2 sm-b">⬅ সেটআপ</button><button type="button" data-a="pause" class="sm-b2 sm-b">⏯</button><button type="button" data-a="speed" class="sm-b2 sm-b" data-s="1">1×</button><button type="button" data-a="stop" class="sm-b2 sm-b">■ Stop</button><button type="button" data-a="dlg" class="sm-b2 sm-b">📚</button>' +
-      '<button type="button" data-a="zin" class="sm-b2 sm-b">＋</button><button type="button" data-a="zout" class="sm-b2 sm-b">－</button><button type="button" data-a="area" class="sm-b2 sm-b">Area</button><button type="button" data-a="full" class="sm-b2 sm-b">Full FIR</button></div>' +
-      '<div data-st="1" style="font-size:12px;color:#8B909B;margin-top:4px;"></div>' +
+      '<div class="sm-bar"><button type="button" class="sm-b" data-a="back" title="সেটআপ">⬅ সেটআপ</button><button type="button" class="sm-b" data-a="pp" title="Pause / Play">⏸</button><button type="button" class="sm-b" data-a="stop" title="Stop">⏹</button>' +
+        '<button type="button" class="sm-b" data-a="dlg" title="ডায়লগ">📚</button>' +
+        '<span class="sm-clock" data-clock="1">00:00 / 10:00</span><span class="sm-sp"></span>' +
+        '<input type="range" data-a="spd" class="sm-rng" min="1" max="10" step="1" value="1" title="Playback speed"><b data-spdl class="sm-spl">1×</b>' +
+        '<button type="button" class="sm-b" data-a="zo" title="Zoom out">−</button><button type="button" class="sm-b" data-a="zi" title="Zoom in">+</button><button type="button" class="sm-b" data-a="area">Area</button><button type="button" class="sm-b" data-a="full">Full FIR</button></div>' +
+      '<div class="sm-prog"><i data-prog="1"></i></div>' +
+      '<div data-st="1" class="sm-s" style="margin-top:4px;"></div>' +
       '<canvas data-c="1" style="width:100%;height:420px;background:#1b1b1d;border-radius:8px;margin-top:6px;touch-action:none;"></canvas>' +
-      '<div data-log="1" style="font-size:13px;margin-top:8px;max-height:150px;overflow:auto;"></div>' +
+      '<div data-talk="1" class="sm-tk" style="margin-top:6px;min-height:40px;"></div>' +
+      '<div class="sm-log-h"><button type="button" class="sm-b sm-b2" data-a="hist" data-hb="1">📜 History (0)</button><span class="sm-sp"></span><label class="sm-chk"><input type="checkbox" data-v="1"> 🔊 voice</label><button type="button" class="sm-b sm-b2" data-a="copy">কপি</button></div>' +
+      '<div data-log="1" class="sm-log" hidden></div>' +
     '</div>' +
     '<div data-dlg="1" hidden></div>' +
   '</div>';
-
   var setupEl = pane.querySelector('[data-setup]'), runEl = pane.querySelector('[data-run]'), selEl = pane.querySelector('[data-sel]'),
       qEl = pane.querySelector('[data-q]'), stEl = pane.querySelector('[data-st]'), logEl = pane.querySelector('[data-log]'),
-      dlgEl = pane.querySelector('[data-dlg]'), cv = pane.querySelector('canvas'), ctx = cv.getContext('2d');
+      talkEl = pane.querySelector('[data-talk]'), dlgEl = pane.querySelector('[data-dlg]'), cv = pane.querySelector('canvas'), ctx = cv.getContext('2d');
   var dpr = window.devicePixelRatio || 1;
+  var S = {dur:10, voice:false, cgen:'m', rate:1, speed:1};
   var view = {cx: DAC[0], cy: DAC[1], z: 1};
+  function runView(on){ setupEl.hidden = on; runEl.hidden = !on; if(on) cv.style.height = Math.max(320, window.innerHeight - 220) + 'px'; }
   var cfg = {}; ROUTES.forEach(function(r){ cfg[r.id] = {on:false, arr:0, dep:0}; });
-  var flights = [], queue = [], queueT = 0, simT = 0, running = false, mult = 1, speeds = [1, 2, 5, 10], si = 0;
+  var flights = [], queue = [], queueT = 0, simT = 0, running = false, mult = 1;
   var lines = [], last = 0, raf = 0, dlg = loadDlg();
 
   /* ---------- setup cards (same stepper layout as AREA) ---------- */
@@ -23901,27 +23913,27 @@ function mount(pane){
     });
     selEl.innerHTML = h + '</div>';
   }
-  function runView(on){ setupEl.hidden = on; runEl.hidden = !on; if(on) cv.style.height = Math.max(320, window.innerHeight - 200) + 'px'; }
 
   /* ---------- traffic ---------- */
   function spawn(r, kind){
     var intl = r.intl, t = intl ? rnd(TYPE_INTL) : rnd(TYPE_DOM), cs = newCS(intl), pts = routePts(r);
     if(kind === 'dep') pts = pts.slice().reverse();
     var cum = cumOf(pts), hoIdx = kind === 'arr' ? r.path.length - 1 : 1;
-    var f = {cs:cs, type:t.t, r:r, kind:kind, pts:pts, cum:cum, hoD:cum[hoIdx], total:cum[cum.length-1], d:0, t:t,
+    var north = P[r.ho][1] < DAC[1], rwy = kind === 'arr' ? (north ? '14' : '32') : (north ? '32' : '14');
+    var f = {cs:cs, type:t.t, r:r, kind:kind, pts:pts, cum:cum, hoD:cum[hoIdx], total:cum[cum.length-1], d:0, t:t, rwy:rwy,
       fl:rnd(t.fl), kt:t.cr, alt:0, stage:'', freq:'', unit:'', done:false, x:0, y:0, h:0, nm:99};
     if(kind === 'arr'){ f.stage = intl ? 'upper' : 'lower'; f.freq = intl ? FREQ.upper : FREQ.lower; f.unit = intl ? 'Upper' : 'Lower'; }
     else { f.stage = 'twr'; f.freq = FREQ.twr; f.unit = 'Tower'; }
     var p = posAt(pts, cum, 0); f.x = p.x; f.y = p.y; f.h = p.h;
     flights.push(f);
-    addLog('sys', '', (kind === 'arr' ? 'ARR' : 'DEP') + ' ' + cs + ' ' + t.t + ' · ' + r.id + ' · FL' + f.fl + ' · ' + f.freq);
+    addLog('sys', '', (kind === 'arr' ? 'ARR' : 'DEP') + ' ' + cs + ' ' + t.t + ' · ' + r.id + ' · RWY ' + rwy + ' · FL' + f.fl + ' · ' + f.freq);
   }
   function speedOf(f, nm){
     var k = Math.max(0, Math.min(1, (nm - 10) / 25)), ap = f.t.ap, cr = f.t.cr;
     return ap + (cr - ap) * k;   /* slows down inside 35 NM, cruise outside */
   }
   function say(f, key, role){
-    var tpl = dlg[key], v = {CS:f.cs, FREQ:f.freq, UNIT:f.unit};
+    var tpl = dlg[key], v = {CS:f.cs, FREQ:f.freq, UNIT:f.unit, RWY:f.rwy};
     return role === 'ATC' ? fill(tpl.c, v) : fill(tpl.p, v);
   }
   function handover(f, key, unit, freq){
@@ -23966,26 +23978,39 @@ function mount(pane){
     for(var L = n - 1; L >= 0; L--){ var lv = info.levels[L], scr = k * MAP_W / lv.w; if(scr <= 1) return L; }
     return 0;
   }
-  function drawMap(sx, sy, k, W, H){
-    if(!info) return;
-    var L = pickLevel(k), lv = info.levels[L], f = lv.w / MAP_W, T = info.tile;
+  var tq = [], tActive = 0, MAXPAR = 4;
+  function queueTile(L, tx, ty, key){
+    bgCache[key] = 'loading';
+    tq.push({L:L, tx:tx, ty:ty, key:key}); pumpTiles();
+  }
+  function pumpTiles(){
+    while(tActive < MAXPAR && tq.length){
+      var j = tq.shift(); tActive++;
+      fetch('pdfs/' + j.L + '/' + j.tx + '_' + j.ty + '.' + info.ext + '?v=' + info.v)
+        .then(function(r){ if(!r.ok) throw new Error('http'); return r.blob(); })
+        .then(function(bl){ return createImageBitmap(bl); })
+        .then(function(im){ bgCache[j.key] = im; })
+        .catch(function(){ bgCache[j.key] = false; })
+        .then(function(){ tActive--; pumpTiles(); draw(); });
+    }
+  }
+  function drawLevel(L, sx, sy, k, W, H){
+    var lv = info.levels[L], f = lv.w / MAP_W, T = info.tile;
     var x0 = (view.cx - (W/2)/k) * f, x1 = (view.cx + (W/2)/k) * f, y0 = (view.cy - (H/2)/k) * f, y1 = (view.cy + (H/2)/k) * f;
     var tx0 = Math.max(0, Math.floor(x0/T)), tx1 = Math.min(lv.cols - 1, Math.floor(x1/T)), ty0 = Math.max(0, Math.floor(y0/T)), ty1 = Math.min(lv.rows - 1, Math.floor(y1/T));
     for(var ty = ty0; ty <= ty1; ty++) for(var tx = tx0; tx <= tx1; tx++){
       var key = L + '/' + tx + '_' + ty, bm = bgCache[key];
-      if(bm === undefined){
-        bgCache[key] = 'loading';
-        fetch('pdfs/' + L + '/' + tx + '_' + ty + '.' + info.ext + '?v=' + info.v)
-          .then(function(r){ if(!r.ok) throw new Error('http'); return r.blob(); })
-          .then(function(b){ return createImageBitmap(b); })
-          .then(function(im){ bgCache[key] = im; draw(); })
-          .catch(function(){ bgCache[key] = false; });
-        continue;
-      }
+      if(bm === undefined){ queueTile(L, tx, ty, key); continue; }
       if(!bm || bm === 'loading') continue;
       var wM = Math.min(T, lv.w - tx*T) / f, hM = Math.min(T, lv.h - ty*T) / f;
       ctx.drawImage(bm, sx(tx*T/f), sy(ty*T/f), wM*k, hM*k);
     }
+  }
+  function drawMap(sx, sy, k, W, H){
+    if(!info) return;
+    var L = pickLevel(k), n = info.levels.length;
+    /* coarser levels first as a backdrop, so no blank patches while the sharper tiles load */
+    for(var l = n - 1; l >= L; l--) drawLevel(l, sx, sy, k, W, H);
   }
 
   /* ---------- drawing: planes and labels (AREA-style) ---------- */
@@ -24012,9 +24037,58 @@ function mount(pane){
   }
   function pad3(n){ n = Math.round(n); return (n < 100 ? '0' : '') + (n < 10 ? '0' : '') + n; }
 
+  /* ---------- voice (same voice engine as Simulation AREA) ---------- */
+  var SS = window.speechSynthesis || null, vList = [], pilotV = {};
+  function loadVoices(){ try{ vList = SS.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); }catch(e){} }
+  if(SS){ loadVoices(); try{ SS.onvoiceschanged = loadVoices; }catch(e){} }
+  var MALE_RX = /ravi|prabhat|hemant|rishi|kumar|\bmale\b|david|mark|george|james|daniel|\balex\b|fred|ryan|\bguy\b|liam|oliver|thomas|arthur|rocko|eddy|aaron|gordon|brian|christopher|eric|andrew|jason|tony|roger|william|matthew|rishabh|sagar|ajit|madhur(?!i)/i;
+  var FEMALE_RX = /heera|neerja|kalpana|veena|\bfemale\b|zira|hazel|susan|samantha|karen|moira|tessa|fiona|victoria|allison|\bava\b|kathy|libby|sonia|maisie|aria|jenny|emma|\bamy\b|joanna|salli|kendra|kimberly|nicole|serena|shelley|sandy|\bflo\b|ellen|natasha|clara|michelle|sara|swara|aditi|raveena|lekha|priya|google us english|google uk english female/i;
+  function vRank(v){ return (/en[-_]IN/i.test(v.lang) ? 0 : (/en[-_](GB|AU|ZA|SG|PH|HK|NZ)/i.test(v.lang) ? 1 : 2)) - (/natural|neural|online|premium|enhanced/i.test(v.name) ? 1.6 : (/google/i.test(v.name) ? .4 : 0)); }
+  function vPools(){
+    var all = vList.slice().sort(function(a,b){ return vRank(a) - vRank(b); }), P2 = {m:[], f:[], all:all};
+    all.forEach(function(v){ var f = FEMALE_RX.test(v.name), m = !f && MALE_RX.test(v.name); if(f) P2.f.push(v); else if(m) P2.m.push(v); });
+    return P2;
+  }
+  function hashOf(t){ var h = 7; for(var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
+  function pickVoice(P2, g, n){
+    var list = P2[g].length ? P2[g] : P2.all, v = list.length ? list[n % list.length] : null;
+    var base = P2[g].length ? (g === 'm' ? .8 : 1.05) : (g === 'm' ? .68 : 1.22);
+    return {v:v, pitch:Math.max(.5, Math.min(1.6, base + ((n * 7) % 5 - 2) * .04)), rate:.94 + ((n * 13) % 9) * .03};
+  }
+  function voiceFor(role, cs){
+    var P2 = vPools(), cg = S.cgen === 'f' ? 'f' : 'm';
+    if(role === 'PLT'){ var k = cs || 'x'; if(!pilotV[k] || (!pilotV[k].v && vList.length)){ var h = hashOf(k); pilotV[k] = pickVoice(P2, (h & 1) ? 'f' : 'm', h >> 1); } return pilotV[k]; }
+    var dv = pickVoice(P2, cg, 0); dv.rate = 1.02; return dv;
+  }
+  var DIGW = ['zero','one','two','tree','four','fife','six','seven','eight','niner'];
+  function spk(t){
+    return String(t)
+      .replace(/\b(\d+)\.(\d+)\b/g, function(m,a,b){ return a.split('').map(function(d){ return DIGW[+d]; }).join(' ') + ' decimal ' + b.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
+      .replace(/\bRWY\s?(\d+)\b/gi, function(m,a){ return 'runway ' + a.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
+      .replace(/\bFL\s?(\d+)/gi, function(m,a){ return 'flight level ' + a.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
+      .replace(/\b([A-Z]{2,3})(\d+)\b/g, function(m,a,b){ return a + ' ' + b.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
+      .replace(/\b\d+\b/g, function(m){ return m.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
+      .replace(/\bkt\b/g, 'knots');
+  }
+  function speakLine(role, text, cs){
+    if(!S.voice || !SS) return;
+    try{
+      var vp = voiceFor(role, cs), parts = spk(text).split(/(?<=[,.;])\s+/).filter(function(x){ return x.trim(); });
+      if(!parts.length) return;
+      parts.forEach(function(ph, k){
+        var u = new SpeechSynthesisUtterance(ph), last = k === parts.length - 1;
+        u.lang = 'en-IN'; if(vp.v){ u.voice = vp.v; u.lang = vp.v.lang; }
+        var jr = (Math.random() - .5) * .12, jp = (Math.random() - .5) * .10;
+        u.rate = Math.max(.6, Math.min(1.8, S.rate * vp.rate * (1 + jr) * (last ? .94 : 1.03)));
+        u.pitch = Math.max(.4, Math.min(1.8, vp.pitch + jp + (k === 0 ? .05 : 0) - (last ? .09 : 0)));
+        SS.speak(u);
+      });
+    }catch(e){}
+  }
   /* ---------- log / R-T dialogue panel ---------- */
   function addLog(role, cs, text){
     lines.push({role:role, cs:cs, text:text, t:simT});
+    if(role === 'ATC' || role === 'PLT') speakLine(role, text, cs);
     if(lines.length > 200) lines.shift();
     var h = '';
     lines.slice(-120).forEach(function(l){
@@ -24023,6 +24097,9 @@ function mount(pane){
       h += '<div style="margin:3px 0;"><span style="color:#8B909B;font-size:11px;">' + fmtT(l.t) + '</span> <b style="color:' + col + '">' + esc(who) + '</b> ' + esc(l.text) + '</div>';
     });
     logEl.innerHTML = h; logEl.scrollTop = logEl.scrollHeight;
+    var hb = pane.querySelector('[data-hb]'); if(hb) hb.textContent = '📜 History (' + lines.filter(function(x){ return x.role === 'ATC' || x.role === 'PLT'; }).length + ')' + (logEl.hidden ? '' : ' ▲');
+    var lastRT = null; for(var q = lines.length - 1; q >= 0; q--){ if(lines[q].role === 'ATC' || lines[q].role === 'PLT'){ lastRT = lines[q]; break; } }
+    talkEl.innerHTML = lastRT ? '<div class="sm-chip" style="border-color:' + (lastRT.role === 'ATC' ? '#fde047' : '#7dd3fc') + '"><b>' + esc(lastRT.role === 'ATC' ? 'ATC' : lastRT.cs) + '</b> · ' + fmtT(lastRT.t) + '</div><div class="sm-tl sm-one">' + esc(lastRT.text) + '</div>' : '';
   }
   function fmtT(s){ var m = Math.floor(s/60), q = Math.floor(s%60); return (m < 10 ? '0' : '') + m + ':' + (q < 10 ? '0' : '') + q; }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -24031,7 +24108,7 @@ function mount(pane){
   function openDlg(){
     dlg = loadDlg();
     var h = '<div style="background:#111;border:1px solid #454444;border-radius:10px;padding:10px;"><div style="display:flex;align-items:center;justify-content:space-between;"><b>📚 ডায়লগ (R/T)</b><button type="button" data-d="close" class="sm-b2 sm-b">✕</button></div>' +
-      '<div style="font-size:12px;color:#8B909B;margin:6px 0;">{CS} = callsign, {FREQ} = ফ্রিকোয়েন্সি, {UNIT} = পরের ইউনিট। ATC লাইন (কন্ট্রোলার) আর PLT লাইন (পাইলট) আলাদা করে লেখো।</div>';
+      '<div style="font-size:12px;color:#8B909B;margin:6px 0;">{CS} = callsign, {FREQ} = ফ্রিকোয়েন্সি, {UNIT} = পরের ইউনিট, {RWY} = রানওয়ে (14 বা 32)। ATC লাইন (কন্ট্রোলার) আর PLT লাইন (পাইলট) আলাদা করে লেখো।</div>';
     Object.keys(DLG_DEF).forEach(function(k){
       h += '<div style="margin-top:8px;"><b style="font-size:13px;">' + esc(DLG_LABEL[k]) + '</b>' +
         '<div style="font-size:12px;color:#facc15;margin-top:4px;">ATC</div><textarea data-k="' + k + '" data-r="c" rows="2" style="width:100%;">' + esc(dlg[k].c) + '</textarea>' +
@@ -24065,7 +24142,7 @@ function mount(pane){
   }
   function start(){
     buildQueue(); if(!queue.length) return;
-    flights = []; lines = []; logEl.innerHTML = ''; simT = 0; running = true; mult = speeds[si];
+    flights = []; lines = []; logEl.innerHTML = ''; simT = 0; running = true; mult = S.speed; talkEl.innerHTML = '';
     runView(true); addLog('sys', '', 'সিমুলেশন শুরু');
     pane.dispatchEvent(new Event('hsia-start'));
     if(!raf) raf = requestAnimationFrame(loop);
@@ -24079,6 +24156,10 @@ function mount(pane){
       if(queue.length){ queueT -= dt * mult; if(queueT <= 0){ var nx = queue.shift(); spawn(nx.r, nx.kind); queueT = 45; qEl.textContent = queue.length ? 'বাকি ' + queue.length + ' ফ্লাইট' : 'সব ফ্লাইট শুরু হয়েছে'; } }
       step(dt);
     }
+    var durS = S.dur * 60, clk = pane.querySelector('[data-clock]'), pg = pane.querySelector('[data-prog]');
+    if(clk) clk.textContent = fmtT(Math.min(simT, durS)) + ' / ' + fmtT(durS);
+    if(pg) pg.style.width = (Math.min(1, simT / durS) * 100) + '%';
+    if(running && simT >= durS && !queue.length && !flights.length){ running = false; addLog('sys', '', '— সিমুলেশন শেষ —'); var pp = pane.querySelector('[data-a=pp]'); if(pp) pp.textContent = '▶'; }
     draw();
   }
 
@@ -24131,17 +24212,29 @@ function mount(pane){
     var b = e.target.closest('[data-a]'); if(!b) return; var a = b.getAttribute('data-a');
     if(a === 'start') start();
     else if(a === 'back'){ running = false; runView(false); }
-    else if(a === 'pause') running = !running;
-    else if(a === 'speed'){ si = (si + 1) % speeds.length; mult = speeds[si]; b.textContent = mult + '×'; }
-    else if(a === 'stop') stopAll();
+    else if(a === 'pp'){ running = !running; b.textContent = running ? '⏸' : '▶'; }
+    else if(a === 'stop'){ stopAll(); b.blur(); }
     else if(a === 'dlg') openDlg();
-    else if(a === 'zin') zoomAt(cv.width/2, cv.height/2, 1.25);
-    else if(a === 'zout') zoomAt(cv.width/2, cv.height/2, 1/1.25);
+    else if(a === 'zi') zoomAt(cv.width/2, cv.height/2, 1.25);
+    else if(a === 'zo') zoomAt(cv.width/2, cv.height/2, 1/1.25);
     else if(a === 'area'){ view.cx = DAC[0]; view.cy = DAC[1]; view.z = 1; draw(); }
     else if(a === 'full'){ var base = Math.min(cv.width, cv.height)/(2*70*SC); view.cx = MAP_W/2; view.cy = MAP_H/2; view.z = Math.min(cv.width/MAP_W, cv.height/MAP_H)/base; draw(); }
+    else if(a === 'hist'){ logEl.hidden = !logEl.hidden; logEl.scrollTop = logEl.scrollHeight; }
+    else if(a === 'copy'){ var txt = lines.filter(function(x){ return x.role === 'ATC' || x.role === 'PLT'; }).map(function(x){ return fmtT(x.t) + ' ' + (x.role === 'ATC' ? 'ATC' : x.cs) + ': ' + x.text; }).join('\n'); try{ navigator.clipboard.writeText(txt); b.textContent = '✓'; setTimeout(function(){ b.textContent = 'কপি'; }, 1200); }catch(er){} }
   });
   pane.addEventListener('change', function(e){
-    var id = e.target.getAttribute('data-c'); if(id){ cfg[id].on = e.target.checked; renderSel(); }
+    var t = e.target, id = t.getAttribute('data-c');
+    if(id){ cfg[id].on = t.checked; renderSel(); return; }
+    var sk = t.getAttribute('data-set');
+    if(sk === 'dur') S.dur = Math.max(1, Math.min(120, +t.value || 10));
+    else if(sk === 'voice'){ S.voice = t.checked; pane.querySelectorAll('[data-v]').forEach(function(x){ x.checked = S.voice; }); if(!S.voice && SS) SS.cancel(); }
+    else if(sk === 'cgen') S.cgen = t.value;
+    else if(sk === 'rate') S.rate = +t.value || 1;
+    if(t.getAttribute('data-v') !== null){ S.voice = t.checked; pane.querySelectorAll('[data-set=voice]').forEach(function(x){ x.checked = S.voice; }); if(!S.voice && SS) SS.cancel(); }
+  });
+  pane.addEventListener('input', function(e){
+    var t = e.target;
+    if(t.getAttribute('data-a') === 'spd'){ S.speed = +t.value || 1; mult = S.speed; var l = pane.querySelector('[data-spdl]'); if(l) l.textContent = S.speed + '×'; }
   });
   renderSel(); loadInfo(); resize();
   if(!raf) raf = requestAnimationFrame(loop);
