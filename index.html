@@ -22987,20 +22987,17 @@ Object.keys(ROUTES).forEach(function(k){ var r = ROUTES[k]; r.key = k; r.id = r.
 var STAGES = [
  {k:'s1', n:'১. ঢোকার আগে', en:'Pre-entry (adjacent unit)'},
  {k:'s2', n:'২. FIR-এ প্রবেশ', en:'Entry / first contact'},
- {k:'s3', n:'৩. বের হওয়ার নির্দেশ', en:'Exit instruction'},
- {k:'s4', n:'৪. পরবর্তী FIR-এ কোঅর্ডিনেশন', en:'Coordination to next FIR'},
- {k:'s5', n:'৫. ট্রান্সফার সম্পন্ন', en:'Handover complete'},
- {k:'s6', n:'৬. লেভেল ক্লিয়ারেন্স (climb / descend)', en:'Level change clearance'},
- {k:'s7', n:'৭. পাইলটের লেভেল রিকোয়েস্ট', en:'Pilot requests a level'},
- {k:'s8', n:'৮. রিকোয়েস্ট Unable (ট্রাফিকের কারণে)', en:'Request refused'}
+ {k:'s3', n:'৩. বের হওয়ার নির্দেশ (পাইলটকে ফ্রিকোয়েন্সি দেওয়া)', en:'Exit instruction'},
+ {k:'s6', n:'৪. লেভেল ক্লিয়ারেন্স (climb / descend)', en:'Level change clearance'},
+ {k:'s7', n:'৫. পাইলটের লেভেল রিকোয়েস্ট', en:'Pilot requests a level'},
+ {k:'s8', n:'৬. রিকোয়েস্ট Unable (ট্রাফিকের কারণে)', en:'Request refused'}
 ];
-var FLOW = STAGES.slice(0, 5);
+var FLOW = STAGES.slice(0, 3);   /* controllers do not talk to the next FIR: only the pilot is told to contact them */
+function ST(k){ return STAGES.filter(function(x){ return x.k === k; })[0]; }
 var DEF = {
  s1:[['U','{CS}, contact Dhaka Control on {DACF} at {FIX}.'],['P','Contact Dhaka {DACF} at {FIX}, {CS}.']],
  s2:[['P','Dhaka Control, {CS}, good day, {FIX} at {ETA}, flight level {FL}, {ROUTE}, estimating {EXIT} at {ETX}.'],['D','{CS}, Dhaka Control, good day, radar contact, squawk {SQ}, maintain flight level {FL}, report {EXIT}.'],['P','Squawk {SQ}, maintain flight level {FL}, will report {EXIT}, {CS}.']],
- s3:[['D','{CS}, approaching {EXIT}, contact {NEXT} on {NEXTF}.'],['P','Contact {NEXT} on {NEXTF}, {CS}.']],
- s4:[['D','{NEXT}, Dhaka. Estimate {CSR} at {EXIT} {ETX}, flight level {FL}, squawk {SQ}, {DEP} to {ARR}, request transfer of control at {EXIT}.'],['U','Dhaka, {NEXT}. {CSR} noted, I will take control at {EXIT}, flight level {FL}.']],
- s5:[['P','{NEXT}, {CS}, passing {EXIT}, flight level {FL}.'],['U','{CS}, {NEXT}, radar contact, good day.']],
+ s3:[['D','{CS}, contact {NEXT} {NEXTF}.'],['P','Contact {NEXT} {NEXTF}, {CS}.']],
  s6:[['D','{CS}, {CLIMB} flight level {NFL}.'],['P','{CLIMB} flight level {NFL}, {CS}.']],
  s7:[['P','Dhaka Control, {CS}, request flight level {NFL}.'],['D','{CS}, Dhaka Control, roger, stand by.']],
  s8:[['D','{CS}, unable flight level {NFL} due traffic, maintain flight level {FL}.'],['P','Maintain flight level {FL}, {CS}.']]
@@ -23045,7 +23042,7 @@ var PXNM = 5.8;          /* map scale: ~5.8 px per NM on map2 */
 var GSREF = 480, DEFPXMIN = 48;     /* real time: 480 kt = 8 NM/min = ~46 px/min on this map; legs without a chart time use 48 px/min */
 
 /* ---- helpers ---- */
-var TEL = {QTR:'Qatari',UAE:'Emirates',ETD:'Etihad',THY:'Turkish',IGO:'IndiGo',AIC:'Air India',BBC:'Bangladesh',CPA:'Cathay',CSN:'China Southern',CES:'China Eastern',CCA:'Air China',CHH:'Hainan',SIA:'Singapore',THA:'Thai',VJC:'Vietjet',HVN:'Vietnam',AXM:'Asia Wide',MAS:'Malaysian',GIA:'Indonesia',ETH:'Ethiopian',FDX:'Fedex',UPS:'UPS',GTI:'Giant',KAL:'Korean Air',EVA:'Eva',CAL:'Dynasty',JAL:'Japan Air',ANA:'All Nippon',BOX:'Aerologic',ABY:'Arabia',FDB:'Fly Dubai',SVA:'Saudia',SEJ:'Spicejet',AIX:'Express India',RBA:'Brunei',BTN:'Bhutan',RNA:'Nepal',HRH:'Himalaya',BS:'US-Bangla',LNI:'Lion Inter',AFL:'Aeroflot',BAW:'Speedbird',DLH:'Lufthansa',KLM:'KLM',AFR:'Air France',SQC:'Singapore Cargo',CKK:'Air China Cargo',CSS:'Shun Feng',CHH2:'Hainan',NCR:'National Cargo',GAL:'Gulf Air',OMA:'Oman',KAC:'Kuwaiti',MSR:'Egyptair',SAS:'Scandinavian',AMX:'Aeromexico',PIA:'Pakistan',SLK:'Silk Lane',HIM:'Himalaya',HYT:'Hyper'};
+var TEL = {AXB:'Express India',DRK:'Royal Bhutan',DHK:'World Express',DHX:'Dilmun',AKJ:'Akasa Air',ADZ:'Migrator',CBJ:'Capital Jet',CLX:'Cargolux',LLR:'Allied',ATG:'Moldcargo',ABD:'Atlanta',AAE:'Euroviking',BCS:'Postman',BRU:'Belarus Avia',KZR:'Astanaline',KHV:'Cambodia Air',ACI:'Aircalin',CAO:'Air China Freight',CMA:'French Cargo',HLF:'Homeland',RWZ:'Air Red',TAY:'Quality',BSF:'Blue Light',CKK:'Cargo King',MFX:'Whitebird',AZG:'Silk West',AZQ:'Silk Line',CSC:'Sichuan',MMD:'Mermaid',CQN:'Chong Qing',BDA:'Blue Dart',CMS:'Camex',CFG:'Condor',ACP:'Astral Cargo',ATC:'Tanzania',JAG:'Tulpar',CEB:'Cebu Air',AJD:'Catch Me',VAJ:'Trubadix',MLM:'Luxmalta',BSC:'Big Shot',DAL:'Delta',AAL:'American',UBG:'Bengal',SWR:'Swiss',GFA:'Gulf Air',IRM:'Mahan Air',UZB:'Uzbek',VJT:'Vista',TUA:'Turkmenistan',CKS:'Connie',KMI:'K-Mile',ICE:'Iceair',ALK:'Srilankan',GEC:'Lufthansa Cargo',BTN:'Bhutan',AIQ:'Thai Asia',QTR:'Qatari',UAE:'Emirates',ETD:'Etihad',THY:'Turkish',IGO:'IndiGo',AIC:'Air India',BBC:'Bangladesh',CPA:'Cathay',CSN:'China Southern',CES:'China Eastern',CCA:'Air China',CHH:'Hainan',SIA:'Singapore',THA:'Thai',VJC:'Vietjet',HVN:'Vietnam',AXM:'Asia Wide',MAS:'Malaysian',GIA:'Indonesia',ETH:'Ethiopian',FDX:'Fedex',UPS:'UPS',GTI:'Giant',KAL:'Korean Air',EVA:'Eva',CAL:'Dynasty',JAL:'Japan Air',ANA:'All Nippon',BOX:'Aerologic',ABY:'Arabia',FDB:'Fly Dubai',SVA:'Saudia',SEJ:'Spicejet',AIX:'Express India',RBA:'Brunei',BTN:'Bhutan',RNA:'Nepal',HRH:'Himalaya',BS:'US-Bangla',LNI:'Lion Inter',AFL:'Aeroflot',BAW:'Speedbird',DLH:'Lufthansa',KLM:'KLM',AFR:'Air France',SQC:'Singapore Cargo',CKK:'Air China Cargo',CSS:'Shun Feng',CHH2:'Hainan',NCR:'National Cargo',GAL:'Gulf Air',OMA:'Oman',KAC:'Kuwaiti',MSR:'Egyptair',SAS:'Scandinavian',AMX:'Aeromexico',PIA:'Pakistan',SLK:'Silk Lane',HIM:'Himalaya',HYT:'Hyper'};
 var EASTRX = /^(VH|ZG|ZS|ZH|ZU|ZB|ZP|ZY|ZJ|ZL|ZW|ZM|RC|RJ|RK|RP|VV|VT|WS|WM|WI|WA|WB|VD|VL|VM|VY|Y[A-Z]|UH|UE)/;
 var EASTIATA = {HAN:1,TPE:1,MNL:1,KMG:1,TFU:1,CTU:1,HGH:1,CKG:1,BJS:1,HND:1,IXA:0};
 function isEast(c){ if(!c) return null; if(c.length === 3) return EASTIATA[c] ? true : (c in EASTIATA ? null : false); return EASTRX.test(c); }
@@ -23053,7 +23050,20 @@ function rnd(a){ return a[Math.floor(Math.random() * a.length)]; }
 function pad(n){ return (n < 10 ? '0' : '') + n; }
 function hhmm(sec){ var d = new Date(clock0 + sec * 1000); return pad(d.getUTCHours()) + pad(d.getUTCMinutes()); }
 function hms(sec){ var d = new Date(clock0 + sec * 1000); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()); }
-function spoken(cs){ var m = /^([A-Z]{2,3})(\d.*)$/.exec(cs); if(!m) return cs; var t = TEL[m[1]]; return (t ? t : m[1]) + ' ' + m[2]; }
+var NATO = {A:'Alpha',B:'Bravo',C:'Charlie',D:'Delta',E:'Echo',F:'Foxtrot',G:'Golf',H:'Hotel',I:'India',J:'Juliet',K:'Kilo',L:'Lima',M:'Mike',N:'November',O:'Oscar',P:'Papa',Q:'Quebec',R:'Romeo',S:'Sierra',T:'Tango',U:'Uniform',V:'Victor',W:'Whiskey',X:'Xray',Y:'Yankee',Z:'Zulu'};
+function natoOf(str){ return String(str).split('').map(function(c){ return NATO[c.toUpperCase()] || c; }).join(' '); }
+function spoken(cs){
+  var m = /^([A-Z]{2,3})(\d[A-Z0-9]*)$/.exec(cs);
+  if(!m) return /^[A-Z0-9]{3,7}$/.test(cs) ? natoOf(cs) : cs;                 /* registration style (N779AB, T7AL ...) -> NATO letters */
+  var t = TEL[m[1]];
+  var tail = m[2].replace(/[A-Z]+/g, function(x){ return ' ' + natoOf(x) + ' '; }).replace(/\s+/g, ' ').trim();   /* 123A -> 123 Alpha */
+  return (t ? t : natoOf(m[1])) + ' ' + tail;                                 /* unknown airline -> DELTA ROMEO KILO style */
+}
+/* how reporting points are SAID (screen text stays SUMAG, voice says "Soomag"). 3-letter points are spelled with NATO words. Edit freely. */
+var FIXSAY = {SUMAG:'Soomag',CHILA:'Chilla',APAGO:'Apahgo',AVLED:'Avled',DAKID:'Dakid',AVDAX:'Avdax',NOKAT:'Nokat',BAVAN:'Bavan',AGUNO:'Aguno',AVPOP:'Avpop',ESDOT:'Esdot',
+  BIKIK:'Bikik',TEBID:'Tebid',TEGAK:'Tegak',HORIN:'Horin',IDLOX:'Idlox',IDRUM:'Idrum',KANDI:'Kandi',ADMIL:'Admil',ONEKA:'Oneka',PABNA:'Pabna',AGODA:'Agoda',UDIRO:'Udiro',ATOGA:'Atoga',BIPUL:'Bipul',PAPLI:'Papli',DOXAG:'Doxag',
+  AUVIT:'Auvit',VANTU:'Vantu',VINAD:'Vinad',MIGOP:'Migop',BEMAK:'Bemak',IBANU:'Ibanu',OBLUX:'Oblux',IGPEN:'Igpen',AVNAK:'Avnak',REDAP:'Redap',
+  CML:natoOf('CML'),AAT:natoOf('AAT'),RAJ:natoOf('RAJ'),DAC:natoOf('DAC'),CTG:natoOf('CTG'),SDP:natoOf('SDP'),ABMJR:natoOf('ABMJR')};
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function rx(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 var clock0 = Date.now();
@@ -23092,7 +23102,7 @@ function dirFor(rk, f){
 /* ---- saved dialogue library ---- */
 function getLib(){ try{ var o = JSON.parse(localStorage.getItem(LS_LIB) || '{}'); return o && typeof o === 'object' ? o : {}; }catch(e){ return {}; } }
 function putLib(o){ try{ localStorage.setItem(LS_LIB, JSON.stringify(o)); }catch(e){} }
-function getSet(){ var d = {mode:'learn', need:3, sep:10, dur:10, spd:1, voice:true, freeze:false, diff:'med', ver:3, rate:1, req:true, cnt:{B465:{f:2,r:2},G463:{f:1,r:1},A201:{f:1,r:1}}, on:{B465:true,G463:true,A201:true}}; try{ var o = JSON.parse(localStorage.getItem(LS_SET) || '{}'); for(var k in o) d[k] = o[k]; if(!(o && o.ver >= 3)){ d.freeze = false; } d.ver = 3; if(!d.diff) d.diff = 'med'; }catch(e){} return d; }
+function getSet(){ var d = {mode:'learn', need:3, sep:10, dur:10, spd:1, voice:true, cgen:'m', freeze:false, diff:'med', ver:3, rate:1, req:true, cnt:{B465:{f:2,r:2},G463:{f:1,r:1},A201:{f:1,r:1}}, on:{B465:true,G463:true,A201:true}}; try{ var o = JSON.parse(localStorage.getItem(LS_SET) || '{}'); for(var k in o) d[k] = o[k]; if(!(o && o.ver >= 3)){ d.freeze = false; } d.ver = 3; if(!d.diff) d.diff = 'med'; }catch(e){} return d; }
 function putSet(o){ try{ localStorage.setItem(LS_SET, JSON.stringify(o)); }catch(e){} }
 
 /* ---- turn a typed line into a template (flight specific words -> {PLACEHOLDERS}) and back ---- */
@@ -23167,7 +23177,7 @@ function mount(root){
          '<label>ডায়লগ</label><select id="smMode" class="sm-sel"><option value="learn"' + (S.mode === 'learn' ? ' selected' : '') + '>শেখাও (প্রতি ধাপে কয়েকবার থামবে)</option><option value="ask"' + (S.mode === 'ask' ? ' selected' : '') + '>সবসময় থামো</option><option value="auto"' + (S.mode === 'auto' ? ' selected' : '') + '>অটো (থামবে না)</option></select></div>';
     h += '<div class="sm-row"><label>কঠিনতা</label><select id="smDiff" class="sm-sel"><option value="easy"' + (S.diff === 'easy' ? ' selected' : '') + '>🟢 সহজ (Easy)</option><option value="med"' + (S.diff === 'med' ? ' selected' : '') + '>🟡 মাঝারি (Medium)</option><option value="hard"' + (S.diff === 'hard' ? ' selected' : '') + '>🔴 চ্যালেঞ্জিং (Hard)</option></select></div><div class="sm-s" id="smDiffD">' + diffDesc(S.diff) + '</div>';
     h += '<div class="sm-row"><label>একই লেভেল, একই দিকে সেপারেশন (মিনিট)</label><input type="number" id="smSep" class="sm-num" min="1" max="60" step="1" value="' + S.sep + '"></div>';
-    h += '<div class="sm-row"><label class="sm-chk"><input type="checkbox" id="smVoiceS"' + (S.voice ? ' checked' : '') + '> 🔊 ভয়েস</label><label>ভয়েসের গতি</label><select id="smRate" class="sm-sel">' + [.8,.9,1,1.1,1.25,1.5].map(function(r){ return '<option value="' + r + '"' + (+S.rate === r ? ' selected' : '') + '>' + r + '×</option>'; }).join('') + '</select><label class="sm-chk"><input type="checkbox" id="smFreeze"' + (S.freeze ? ' checked' : '') + '> কথা চলাকালীন সিমুলেশন থামাও</label>' + (SS ? '' : '<small style="color:#f87171">এই ব্রাউজারে ভয়েস নেই</small>') + '</div>';
+    h += '<div class="sm-row"><label class="sm-chk"><input type="checkbox" id="smVoiceS"' + (S.voice ? ' checked' : '') + '> 🔊 ভয়েস</label><label>ভয়েসের গতি</label><select id="smRate" class="sm-sel">' + [.8,.9,1,1.1,1.25,1.5].map(function(r){ return '<option value="' + r + '"' + (+S.rate === r ? ' selected' : '') + '>' + r + '×</option>'; }).join('') + '</select><label>কন্ট্রোলারের ভয়েস</label><select id="smCgen" class="sm-sel"><option value="m"' + (S.cgen !== 'f' ? ' selected' : '') + '>👨 পুরুষ</option><option value="f"' + (S.cgen === 'f' ? ' selected' : '') + '>👩 মহিলা</option></select><small id="smCvName" style="opacity:.75">' + esc(ctlVoiceName()) + '</small><label class="sm-chk"><input type="checkbox" id="smFreeze"' + (S.freeze ? ' checked' : '') + '> কথা চলাকালীন সিমুলেশন থামাও</label>' + (SS ? '' : '<small style="color:#f87171">এই ব্রাউজারে ভয়েস নেই</small>') + '</div>';
     h += '<div class="sm-row"><label class="sm-chk"><input type="checkbox" id="smReq"' + (S.req ? ' checked' : '') + '> ✋ পাইলট নিজে থেকে উঁচু লেভেল রিকোয়েস্ট করবে</label></div>';
     h += '<div class="sm-row" id="smNeedRow"><label>প্রতি ধাপে কয়টা ডায়লগ শেখাবেন</label><input type="number" id="smNeed" class="sm-num" min="1" max="30" step="1" value="' + S.need + '"></div>';
     h += '<div class="sm-routes">';
@@ -23197,7 +23207,7 @@ function mount(root){
     else if(t.id === 'smMode'){ S.mode = t.value; $('smNeedRow').style.display = S.mode === 'learn' ? '' : 'none'; }
     else if(t.id === 'smVoiceS'){ S.voice = t.checked; $('smVoice').checked = S.voice; if(!S.voice) cancelSpeech(); }
     else if(t.id === 'smDiff'){ S.diff = t.value; var dd = $('smDiffD'); if(dd) dd.textContent = diffDesc(S.diff); }
-    else if(t.id === 'smReq') S.req = t.checked; else if(t.id === 'smRate') S.rate = +t.value; else if(t.id === 'smFreeze') S.freeze = t.checked;
+    else if(t.id === 'smReq') S.req = t.checked; else if(t.id === 'smRate') S.rate = +t.value; else if(t.id === 'smCgen'){ S.cgen = t.value; var cn = $('smCvName'); if(cn) cn.textContent = ctlVoiceName(); } else if(t.id === 'smFreeze') S.freeze = t.checked;
     else if(t.getAttribute('data-c')){ S.on[t.getAttribute('data-c')] = t.checked; t.closest('.sm-rt').classList.toggle('on', t.checked); }
     putSet(S);
   });
@@ -23393,7 +23403,7 @@ function mount(root){
         var nf = fo.tgt + rnd(S.diff === 'hard' ? [20, 40, -20] : [20]);
         if(nf > fo.perf.hi || nf < fo.perf.lo || (S.diff === 'easy' && probe(fo, nf).length)) continue;
         fo.reqDone = 1; fo.nfl = nf; fo.pending = {nfl:nf, t:simT}; pend.push(fo); stats.req++;
-        fire(fo, STAGES[6]); if(teaching) return false;
+        fire(fo, ST('s7')); if(teaching) return false;
       }
     }
     pend = pend.filter(function(fo){ if(fo.pending && !fo.done && simT - fo.pending.t > 90){ addLog('', '', '— ' + fo.cs + ' এর রিকোয়েস্ট (FL' + fo.pending.nfl + ') উত্তর না পেয়ে বাতিল —', true); fo.pending = null; return false; } return !!fo.pending && !fo.done; });
@@ -23428,11 +23438,11 @@ function mount(root){
   function clearLevel(fo, nfl){
     var cur = Math.round(fo.alt / 100); if(nfl === fo.tgt && nfl === cur) return;
     fo.ofl = cur; fo.nfl = nfl; fo.climb = nfl > cur ? 'climb' : 'descend';
-    if(nfl > fo.perf.hi){ speakLines(fo, STAGES[5], [{r:'D', t:fo.cs + ', ' + fo.climb + ' flight level ' + nfl + '.'}, {r:'P', t:'Unable flight level ' + nfl + ', maximum flight level ' + fo.perf.hi + ', ' + spoken(fo.cs) + '.'}]); return; }
+    if(nfl > fo.perf.hi){ speakLines(fo, ST('s6'), [{r:'D', t:spoken(fo.cs) + ', ' + fo.climb + ' flight level ' + nfl + '.'}, {r:'P', t:'Unable flight level ' + nfl + ', maximum flight level ' + fo.perf.hi + ', ' + spoken(fo.cs) + '.'}]); return; }
     fo.tgt = nfl; stats.clr++; if(fo.pending && fo.pending.nfl === nfl) fo.pending = null;
-    fire(fo, STAGES[5]);
+    fire(fo, ST('s6'));
   }
-  function refuse(fo){ fo.nfl = fo.pending ? fo.pending.nfl : fo.nfl; fo.pending = null; fire(fo, STAGES[7]); }
+  function refuse(fo){ fo.nfl = fo.pending ? fo.pending.nfl : fo.nfl; fo.pending = null; fire(fo, ST('s8')); }
   function probe(fo, nfl){
     var out = [], rate = rateOf;
     flights.forEach(function(o){
@@ -23509,7 +23519,7 @@ function mount(root){
     var shown = -1, finished = false;
     function show(i){ if(i > shown){ shown = i; showLine(fo, st, lines, i); } }
     function end(){ if(finished) return; finished = true; for(var i = shown + 1; i < lines.length; i++) show(i); fo.talkUntil = simT + 1.2; if(talkFo === fo) talkEnd = fo.talkUntil; }
-    if(voiceOn()) sayLines(lines, end, show);
+    if(voiceOn()) sayLines(lines, end, show, fo);
     else {
       (function nxt(i){
         if(!running || i >= lines.length){ end(); return; }
@@ -23521,19 +23531,44 @@ function mount(root){
   var voiceList = [];
   function loadVoices(){ try{ voiceList = SS.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); }catch(e){} }
   if(SS){ loadVoices(); try{ SS.onvoiceschanged = loadVoices; }catch(e){} }
-  function voiceFor(r){ if(!voiceList.length) return null; return voiceList[({P:0, D:1, U:2}[r] || 0) % voiceList.length]; }
+  /* controller: chosen male / female, Indian-English voice preferred (closest to a Bangladeshi accent a browser has). every pilot gets his / her own voice + pitch. */
+  var MALE_RX = /ravi|prabhat|hemant|rishi|kumar|\bmale\b|david|mark|george|james|daniel|\balex\b|fred|ryan|\bguy\b|liam|oliver|thomas|arthur|rocko|eddy|aaron|gordon|brian|christopher|eric|andrew|jason|tony|roger|william|matthew|rishabh|sagar|ajit|madhur(?!i)/i;
+  var FEMALE_RX = /heera|neerja|kalpana|veena|\bfemale\b|zira|hazel|susan|samantha|karen|moira|tessa|fiona|victoria|allison|\bava\b|kathy|libby|sonia|maisie|aria|jenny|emma|\bamy\b|joanna|salli|kendra|kimberly|nicole|serena|shelley|sandy|\bflo\b|ellen|natasha|clara|michelle|sara|swara|aditi|raveena|lekha|priya|google us english|google uk english female/i;
+  function vRank(v){ return /en[-_]IN/i.test(v.lang) ? 0 : (/en[-_](GB|AU|ZA|SG|PH|HK|NZ)/i.test(v.lang) ? 1 : 2); }
+  function vPools(){
+    var all = voiceList.slice().sort(function(a, b){ return vRank(a) - vRank(b); }), P = {m:[], f:[], all:all};
+    all.forEach(function(v){ var f = FEMALE_RX.test(v.name), m = !f && MALE_RX.test(v.name); if(f) P.f.push(v); else if(m) P.m.push(v); });
+    return P;
+  }
+  function hashOf(t){ var h = 7; for(var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
+  function pickVoice(P, g, n){
+    var list = P[g].length ? P[g] : P.all, v = list.length ? list[n % list.length] : null;
+    var base = P[g].length ? (g === 'm' ? .8 : 1.05) : (g === 'm' ? .68 : 1.22);      /* no voice of that gender installed: shift the pitch instead */
+    return {v:v, pitch:Math.max(.5, Math.min(1.6, base + ((n * 7) % 5 - 2) * .04)), rate:1};
+  }
+  var pilotV = {};
+  function voiceFor(r, fo){
+    var P = vPools(), cg = S.cgen === 'f' ? 'f' : 'm';
+    if(r === 'P'){ var k = fo ? fo.cs : 'x'; if(!pilotV[k] || !pilotV[k].v && voiceList.length){ var h = hashOf(k); pilotV[k] = pickVoice(P, (h & 1) ? 'f' : 'm', h >> 1); } return pilotV[k]; }
+    if(r === 'D') return pickVoice(P, cg, 0);
+    return pickVoice(P, cg === 'f' ? 'm' : 'f', 1);                                   /* neighbouring unit speaks with the other gender */
+  }
+  function ctlVoiceName(){ try{ var x = voiceFor('D'); return x.v ? ('ব্যবহৃত ভয়েস: ' + x.v.name + ' (' + x.v.lang + ')') : 'কোনো ইংরেজি ভয়েস পাওয়া যায়নি'; }catch(e){ return ''; } }
+  var FIXRX = new RegExp('\\b(' + Object.keys(FIXSAY).join('|') + ')\\b', 'g'), RTRX = new RegExp('\\b([ABGLRW])(\\d{1,3})\\b', 'g');
   function spk(t){
+    t = t.replace(/\b([A-Z]{3})(\d{1,4}[A-Z]?)\b/g, function(m, a, b){ return (TEL[a] || natoOf(a)) + ' ' + b; })   /* a raw callsign such as DRK123 is never spelled letter by letter */
+      .replace(FIXRX, function(m){ return FIXSAY[m]; }).replace(RTRX, function(m, a, b){ return (NATO[a] || a) + ' ' + b; });   /* points + route ids (B465 -> Bravo 4 6 5) */
     return t.replace(/\bFL ?(\d{2,3})\b/gi, 'flight level $1').replace(/Mach \.(\d+)/gi, 'Mach decimal $1')
       .replace(/(\d+)\.(\d+)/g, function(m, a, b){ return a + ' decimal ' + b; }).replace(/\d+/g, function(m){ return m.split('').join(' '); }).replace(/\bkt\b/g, 'knots');
   }
-  function sayLines(lines, done, onLine){
+  function sayLines(lines, done, onLine, fo){
     var fin = false, started = false, chars = lines.reduce(function(n, l){ return n + l.t.length; }, 0), rate = +S.rate || 1;
     function end(){ if(fin) return; fin = true; speaking = Math.max(0, speaking - 1); done(); }
     speaking++;
     try{
       lines.forEach(function(l, i){
-        var u = new SpeechSynthesisUtterance(spk(l.t)), v = voiceFor(l.r); u.lang = 'en-US'; if(v){ u.voice = v; u.lang = v.lang; }
-        u.rate = rate; u.pitch = l.r === 'D' ? .85 : (l.r === 'P' ? 1.1 : .95);
+        var u = new SpeechSynthesisUtterance(spk(l.t)), vp = voiceFor(l.r, fo); u.lang = 'en-IN'; if(vp.v){ u.voice = vp.v; u.lang = vp.v.lang; }
+        u.rate = rate * vp.rate; u.pitch = vp.pitch;
         (function(ix){ u.onstart = function(){ started = true; if(onLine) onLine(ix); }; })(i);
         if(i === lines.length - 1){ u.onend = end; u.onerror = end; }
         SS.speak(u);
