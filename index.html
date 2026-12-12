@@ -22969,18 +22969,12 @@ var ROUTES = {
        ea:{u:'Guwahati',f:'120.5'}, eb:{u:'Kolkata',f:'125.775'}},
  R598:{col:'#e0e0ff', pts:[[649,117,'AUVIT'],[578,199,'VANTU'],[473,311,'SDP'],[421,447,'VINAD'],[437,503,'MIGOP'],[380,805,'AGODA'],[380,870]], a:1, b:5,
        ea:{u:'Kolkata',f:'125.775'}, eb:{u:'Kolkata',f:'133.75'}},
- A599:{col:'#f4f4f4', pts:[[1300,1512],[1367,1501,'CTG'],[1664,1459,'CHILA'],[1779,1443]], a:1, b:2,
-       ea:{u:'Dhaka',f:'125.7'}, eb:{u:'Yangon',f:'126.75'}},
  A462:{col:'#c77dff', pts:[[379,1334],[472,1277,'BEMAK'],[565,1220,'ABMJR'],[691,1107,'IBANU'],[742,1078,'OBLUX'],[807,1034,'IGPEN'],[923,961,'DAC']], a:1, b:6,
-       ea:{u:'Kolkata',f:'127.9'}, eb:{u:'Dhaka',f:'121.3'}},
- B209:{col:'#7ddf9f', pts:[[255,873],[341,791,'AVNAK'],[370,764,'RAJ']], a:1, b:2,
-       ea:{u:'Kolkata',f:'133.75'}, eb:{u:'Dhaka',f:'125.7'}},
- R344:{col:'#b8f2a1', pts:[[183,521],[249,608,'REDAP'],[370,764,'RAJ']], a:1, b:2,
-       ea:{u:'Kolkata',f:'133.75'}, eb:{u:'Dhaka',f:'125.7'}}
+       ea:{u:'Kolkata',f:'127.9'}, eb:{u:'Dhaka',f:'121.3'}}
 };
 /* usual flying time (minutes) between two points, read from the hand-drawn chart: [from index, to index, minutes] in route point order */
-var LEGS = {A201:[[2,3,4]], G463:[[2,3,4],[3,6,10],[6,10,10],[10,12,6]], B465:[[1,3,20],[3,5,6]], B593:[[1,2,10]], L507:[[1,2,12]], R472a:[[1,2,1]], A599:[[1,2,6]], B209:[[1,2,1]], R344:[[1,2,4]]};
-var ORDER = ['B465','G463','A201','B593','L507','R472a','R472b','R598','A599','A462','B209','R344'];
+var LEGS = {A201:[[2,3,4]], G463:[[2,3,4],[3,6,10],[6,10,10],[10,12,6]], B465:[[1,3,20],[3,5,6]], B593:[[1,2,10]], L507:[[1,2,12]], R472a:[[1,2,1]]};
+var ORDER = ['B465','G463','A201','B593','L507','R472a','R472b','R598','A462'];
 Object.keys(ROUTES).forEach(function(k){ var r = ROUTES[k]; r.key = k; r.id = r.id || k; r.lbl = r.lbl || (k + ' ' + r.pts[r.a][2] + '–' + r.pts[r.b][2]); });
 
 /* ---- stages (what is said, in order) ---- */
@@ -23092,7 +23086,7 @@ function dirFor(rk, f){
   if(rk === 'R472a'){ return f.dep === 'VECC' ? 1 : (f.arr === 'VECC' ? -1 : (Math.random() < .5 ? 1 : -1)); }
   if(rk === 'R472b'){ return f.dep === 'VEGT' ? 1 : (f.arr === 'VEGT' ? -1 : (Math.random() < .5 ? 1 : -1)); }
   if(rk === 'R598'){ return /^(VN|VQ|ZU|ZL)/.test(f.dep) ? 1 : (/^(VN|VQ|ZU|ZL)/.test(f.arr) ? -1 : (Math.random() < .5 ? 1 : -1)); }
-  if(rk === 'A462' || rk === 'B209' || rk === 'R344') return 1;       /* arrivals into Dhaka / Rajshahi */
+  if(rk === 'A462') return 1;       /* arrivals into Dhaka / Rajshahi */
   if(de !== null && ae !== null && de !== ae) return de ? -1 : 1;     /* east -> west = reverse */
   if(de !== null && ae === null) return de ? -1 : 1;
   if(ae !== null && de === null) return ae ? 1 : -1;
@@ -23102,7 +23096,7 @@ function dirFor(rk, f){
 /* ---- saved dialogue library ---- */
 function getLib(){ try{ var o = JSON.parse(localStorage.getItem(LS_LIB) || '{}'); return o && typeof o === 'object' ? o : {}; }catch(e){ return {}; } }
 function putLib(o){ try{ localStorage.setItem(LS_LIB, JSON.stringify(o)); }catch(e){} }
-function getSet(){ var d = {mode:'learn', need:3, sep:10, dur:10, spd:1, voice:true, cgen:'m', freeze:false, diff:'med', ver:3, rate:1, req:true, cnt:{B465:{f:2,r:2},G463:{f:1,r:1},A201:{f:1,r:1}}, on:{B465:true,G463:true,A201:true}}; try{ var o = JSON.parse(localStorage.getItem(LS_SET) || '{}'); for(var k in o) d[k] = o[k]; if(!(o && o.ver >= 3)){ d.freeze = false; } d.ver = 3; if(!d.diff) d.diff = 'med'; }catch(e){} return d; }
+function getSet(){ var d = {mode:'auto', need:3, sep:10, dur:10, spd:1, voice:true, cgen:'m', freeze:false, diff:'med', ver:3, rate:1, req:true, cnt:{B465:{f:2,r:2},G463:{f:1,r:1},A201:{f:1,r:1}}, on:{B465:true,G463:true,A201:true}}; try{ var o = JSON.parse(localStorage.getItem(LS_SET) || '{}'); for(var k in o) d[k] = o[k]; if(!(o && o.ver >= 3)){ d.freeze = false; } d.ver = 3; if(!d.diff) d.diff = 'med'; if(!o.modeUser) d.mode = 'auto'; }catch(e){} return d; }
 function putSet(o){ try{ localStorage.setItem(LS_SET, JSON.stringify(o)); }catch(e){} }
 
 /* ---- turn a typed line into a template (flight specific words -> {PLACEHOLDERS}) and back ---- */
@@ -23204,7 +23198,7 @@ function mount(root){
   setup.addEventListener('change', function(e){
     var t = e.target;
     if(t.id === 'smDur' || t.id === 'smSep' || t.id === 'smNeed') readSetup();
-    else if(t.id === 'smMode'){ S.mode = t.value; $('smNeedRow').style.display = S.mode === 'learn' ? '' : 'none'; }
+    else if(t.id === 'smMode'){ S.mode = t.value; S.modeUser = true; putSet(S); $('smNeedRow').style.display = S.mode === 'learn' ? '' : 'none'; }
     else if(t.id === 'smVoiceS'){ S.voice = t.checked; $('smVoice').checked = S.voice; if(!S.voice) cancelSpeech(); }
     else if(t.id === 'smDiff'){ S.diff = t.value; var dd = $('smDiffD'); if(dd) dd.textContent = diffDesc(S.diff); }
     else if(t.id === 'smReq') S.req = t.checked; else if(t.id === 'smRate') S.rate = +t.value; else if(t.id === 'smCgen'){ S.cgen = t.value; var cn = $('smCvName'); if(cn) cn.textContent = ctlVoiceName(); } else if(t.id === 'smFreeze') S.freeze = t.checked;
@@ -23255,7 +23249,7 @@ function mount(root){
   function build(){
     var out = [], all = [], used = {};
     Object.keys(loadDb()).forEach(function(k){ all = all.concat(loadDb()[k]); });
-    var FIXED = {A462:1, B209:1, R344:1};
+    var FIXED = {A462:1};
     ORDER.forEach(function(k){
       if(!S.on[k]) return; var cc = cntOf(k); if(!cc.f && !cc.r) return;
       var r = ROUTES[k], base = poolFor(k).slice(), sample = false;
@@ -23534,7 +23528,7 @@ function mount(root){
   /* controller: chosen male / female, Indian-English voice preferred (closest to a Bangladeshi accent a browser has). every pilot gets his / her own voice + pitch. */
   var MALE_RX = /ravi|prabhat|hemant|rishi|kumar|\bmale\b|david|mark|george|james|daniel|\balex\b|fred|ryan|\bguy\b|liam|oliver|thomas|arthur|rocko|eddy|aaron|gordon|brian|christopher|eric|andrew|jason|tony|roger|william|matthew|rishabh|sagar|ajit|madhur(?!i)/i;
   var FEMALE_RX = /heera|neerja|kalpana|veena|\bfemale\b|zira|hazel|susan|samantha|karen|moira|tessa|fiona|victoria|allison|\bava\b|kathy|libby|sonia|maisie|aria|jenny|emma|\bamy\b|joanna|salli|kendra|kimberly|nicole|serena|shelley|sandy|\bflo\b|ellen|natasha|clara|michelle|sara|swara|aditi|raveena|lekha|priya|google us english|google uk english female/i;
-  function vRank(v){ return /en[-_]IN/i.test(v.lang) ? 0 : (/en[-_](GB|AU|ZA|SG|PH|HK|NZ)/i.test(v.lang) ? 1 : 2); }
+  function vRank(v){ return (/en[-_]IN/i.test(v.lang) ? 0 : (/en[-_](GB|AU|ZA|SG|PH|HK|NZ)/i.test(v.lang) ? 1 : 2)) - (/natural|neural|online|premium|enhanced/i.test(v.name) ? 1.6 : (/google/i.test(v.name) ? .4 : 0)); }   /* Indian accent first, but a 'Natural / Neural' voice beats a plain one */
   function vPools(){
     var all = voiceList.slice().sort(function(a, b){ return vRank(a) - vRank(b); }), P = {m:[], f:[], all:all};
     all.forEach(function(v){ var f = FEMALE_RX.test(v.name), m = !f && MALE_RX.test(v.name); if(f) P.f.push(v); else if(m) P.m.push(v); });
@@ -23544,22 +23538,23 @@ function mount(root){
   function pickVoice(P, g, n){
     var list = P[g].length ? P[g] : P.all, v = list.length ? list[n % list.length] : null;
     var base = P[g].length ? (g === 'm' ? .8 : 1.05) : (g === 'm' ? .68 : 1.22);      /* no voice of that gender installed: shift the pitch instead */
-    return {v:v, pitch:Math.max(.5, Math.min(1.6, base + ((n * 7) % 5 - 2) * .04)), rate:1};
+    return {v:v, pitch:Math.max(.5, Math.min(1.6, base + ((n * 7) % 5 - 2) * .04)), rate:.94 + ((n * 13) % 9) * .03};   /* every speaker has his own pace (.94 - 1.18) */
   }
   var pilotV = {};
   function voiceFor(r, fo){
     var P = vPools(), cg = S.cgen === 'f' ? 'f' : 'm';
     if(r === 'P'){ var k = fo ? fo.cs : 'x'; if(!pilotV[k] || !pilotV[k].v && voiceList.length){ var h = hashOf(k); pilotV[k] = pickVoice(P, (h & 1) ? 'f' : 'm', h >> 1); } return pilotV[k]; }
-    if(r === 'D') return pickVoice(P, cg, 0);
+    if(r === 'D'){ var dv = pickVoice(P, cg, 0); dv.rate = 1.02; return dv; }
     return pickVoice(P, cg === 'f' ? 'm' : 'f', 1);                                   /* neighbouring unit speaks with the other gender */
   }
   function ctlVoiceName(){ try{ var x = voiceFor('D'); return x.v ? ('ব্যবহৃত ভয়েস: ' + x.v.name + ' (' + x.v.lang + ')') : 'কোনো ইংরেজি ভয়েস পাওয়া যায়নি'; }catch(e){ return ''; } }
   var FIXRX = new RegExp('\\b(' + Object.keys(FIXSAY).join('|') + ')\\b', 'g'), RTRX = new RegExp('\\b([ABGLRW])(\\d{1,3})\\b', 'g');
+  var DIGW = ['zero','one','two','tree','four','fife','six','seven','eight','niner'];   /* ICAO digit words: more natural than reading 8 1 7 one by one */
   function spk(t){
     t = t.replace(/\b([A-Z]{3})(\d{1,4}[A-Z]?)\b/g, function(m, a, b){ return (TEL[a] || natoOf(a)) + ' ' + b; })   /* a raw callsign such as DRK123 is never spelled letter by letter */
       .replace(FIXRX, function(m){ return FIXSAY[m]; }).replace(RTRX, function(m, a, b){ return (NATO[a] || a) + ' ' + b; });   /* points + route ids (B465 -> Bravo 4 6 5) */
     return t.replace(/\bFL ?(\d{2,3})\b/gi, 'flight level $1').replace(/Mach \.(\d+)/gi, 'Mach decimal $1')
-      .replace(/(\d+)\.(\d+)/g, function(m, a, b){ return a + ' decimal ' + b; }).replace(/\d+/g, function(m){ return m.split('').join(' '); }).replace(/\bkt\b/g, 'knots');
+      .replace(/(\d+)\.(\d+)/g, function(m, a, b){ return a + ' decimal ' + b; }).replace(/\d+/g, function(m){ return m.split('').map(function(d){ return DIGW[+d]; }).join(' '); }).replace(/\bkt\b/g, 'knots');
   }
   function sayLines(lines, done, onLine, fo){
     var fin = false, started = false, chars = lines.reduce(function(n, l){ return n + l.t.length; }, 0), rate = +S.rate || 1;
@@ -23567,11 +23562,17 @@ function mount(root){
     speaking++;
     try{
       lines.forEach(function(l, i){
-        var u = new SpeechSynthesisUtterance(spk(l.t)), vp = voiceFor(l.r, fo); u.lang = 'en-IN'; if(vp.v){ u.voice = vp.v; u.lang = vp.v.lang; }
-        u.rate = rate * vp.rate; u.pitch = vp.pitch;
-        (function(ix){ u.onstart = function(){ started = true; if(onLine) onLine(ix); }; })(i);
-        if(i === lines.length - 1){ u.onend = end; u.onerror = end; }
-        SS.speak(u);
+        var vp = voiceFor(l.r, fo), parts = spk(l.t).split(/(?<=[,.;])\s+/).filter(function(x){ return x.trim(); });
+        if(!parts.length) parts = [' '];
+        parts.forEach(function(ph, k){
+          var u = new SpeechSynthesisUtterance(ph), last = k === parts.length - 1, first = k === 0; u.lang = 'en-IN'; if(vp.v){ u.voice = vp.v; u.lang = vp.v.lang; }
+          var jr = (Math.random() - .5) * .12, jp = (Math.random() - .5) * .10;                       /* never the same twice */
+          u.rate = Math.max(.6, Math.min(1.8, rate * vp.rate * (1 + jr) * (last ? .94 : 1.03)));           /* phrase ends slow down a little, middle bits are quicker */
+          u.pitch = Math.max(.4, Math.min(1.8, vp.pitch + jp + (first ? .05 : 0) - (last ? .09 : 0)));      /* starts a bit higher, ends falling */
+          if(first) (function(ix){ u.onstart = function(){ started = true; if(onLine) onLine(ix); }; })(i);
+          if(i === lines.length - 1 && last){ u.onend = end; u.onerror = end; }
+          SS.speak(u);
+        });
       });
     }catch(e){ end(); return; }
     setTimeout(function(){ if(!started && !(SS && SS.speaking)) end(); }, 3000);      /* nothing is playing (blocked / no voice) */
