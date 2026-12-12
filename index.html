@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261120-170000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261212-120000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -23036,7 +23036,7 @@ var PXNM = 5.8;          /* map scale: ~5.8 px per NM on map2 */
 var GSREF = 480, DEFPXMIN = 48;     /* real time: 480 kt = 8 NM/min = ~46 px/min on this map; legs without a chart time use 48 px/min */
 
 /* ---- helpers ---- */
-var TEL = {AXB:'Express India',DRK:'Royal Bhutan',DHK:'World Express',DHX:'Dilmun',AKJ:'Akasa Air',ADZ:'Migrator',CBJ:'Capital Jet',CLX:'Cargolux',LLR:'Allied',ATG:'Moldcargo',ABD:'Atlanta',AAE:'Euroviking',BCS:'Postman',BRU:'Belarus Avia',KZR:'Astanaline',KHV:'Cambodia Air',ACI:'Aircalin',CAO:'Air China Freight',CMA:'French Cargo',HLF:'Homeland',RWZ:'Air Red',TAY:'Quality',BSF:'Blue Light',CKK:'Cargo King',MFX:'Whitebird',AZG:'Silk West',AZQ:'Silk Line',CSC:'Sichuan',MMD:'Mermaid',CQN:'Chong Qing',BDA:'Blue Dart',CMS:'Camex',CFG:'Condor',ACP:'Astral Cargo',ATC:'Tanzania',JAG:'Tulpar',CEB:'Cebu Air',AJD:'Catch Me',VAJ:'Trubadix',MLM:'Luxmalta',BSC:'Big Shot',DAL:'Delta',AAL:'American',UBG:'Bengal',SWR:'Swiss',GFA:'Gulf Air',IRM:'Mahan Air',UZB:'Uzbek',VJT:'Vista',TUA:'Turkmenistan',CKS:'Connie',KMI:'K-Mile',ICE:'Iceair',ALK:'Srilankan',GEC:'Lufthansa Cargo',BTN:'Bhutan',AIQ:'Thai Asia',QTR:'Qatari',UAE:'Emirates',ETD:'Etihad',THY:'Turkish',IGO:'IndiGo',AIC:'Air India',BBC:'Bangladesh',CPA:'Cathay',CSN:'China Southern',CES:'China Eastern',CCA:'Air China',CHH:'Hainan',SIA:'Singapore',THA:'Thai',VJC:'Vietjet',HVN:'Vietnam',AXM:'Asia Wide',MAS:'Malaysian',GIA:'Indonesia',ETH:'Ethiopian',FDX:'Fedex',UPS:'UPS',GTI:'Giant',KAL:'Korean Air',EVA:'Eva',CAL:'Dynasty',JAL:'Japan Air',ANA:'All Nippon',BOX:'Aerologic',ABY:'Arabia',FDB:'Fly Dubai',SVA:'Saudia',SEJ:'Spicejet',AIX:'Express India',RBA:'Brunei',BTN:'Bhutan',RNA:'Nepal',HRH:'Himalaya',BS:'US-Bangla',LNI:'Lion Inter',AFL:'Aeroflot',BAW:'Speedbird',DLH:'Lufthansa',KLM:'KLM',AFR:'Air France',SQC:'Singapore Cargo',CKK:'Air China Cargo',CSS:'Shun Feng',CHH2:'Hainan',NCR:'National Cargo',GAL:'Gulf Air',OMA:'Oman',KAC:'Kuwaiti',MSR:'Egyptair',SAS:'Scandinavian',AMX:'Aeromexico',PIA:'Pakistan',SLK:'Silk Lane',HIM:'Himalaya',HYT:'Hyper'};
+var TEL = {AXB:'Express India',DRK:'Royal Bhutan',DHK:'World Express',DHX:'Dilmun',AKJ:'Akasa Air',ADZ:'Migrator',CBJ:'Capital Jet',CLX:'Cargolux',LLR:'Allied',ATG:'Moldcargo',ABD:'Atlanta',AAE:'Euroviking',BCS:'Postman',BRU:'Belarus Avia',KZR:'Astanaline',KHV:'Cambodia Air',ACI:'Aircalin',CAO:'Air China Freight',CMA:'French Cargo',HLF:'Homeland',RWZ:'Air Red',TAY:'Quality',BSF:'Blue Light',CKK:'Cargo King',MFX:'Whitebird',AZG:'Silk West',AZQ:'Silk Line',CSC:'Sichuan',MMD:'Mermaid',CQN:'Chong Qing',BDA:'Blue Dart',CMS:'Camex',CFG:'Condor',ACP:'Astral Cargo',ATC:'Tanzania',JAG:'Tulpar',CEB:'Cebu Air',AJD:'Catch Me',VAJ:'Trubadix',MLM:'Luxmalta',BSC:'Big Shot',DAL:'Delta',AAL:'American',UBG:'Bangla Star',SWR:'Swiss',GFA:'Gulf Air',IRM:'Mahan Air',UZB:'Uzbek',VJT:'Vista',TUA:'Turkmenistan',CKS:'Connie',KMI:'K-Mile',ICE:'Iceair',ALK:'Srilankan',GEC:'Lufthansa Cargo',BTN:'Bhutan',AIQ:'Thai Asia',QTR:'Qatari',UAE:'Emirates',ETD:'Etihad',THY:'Turkish',IGO:'IFly',AIC:'Air India',BBC:'Bangladesh',CPA:'Cathay',CSN:'China Southern',CES:'China Eastern',CCA:'Air China',CHH:'Hainan',SIA:'Singapore',THA:'Thai',VJC:'Vietjet',HVN:'Vietnam',AXM:'Asia Wide',MAS:'Malaysian',GIA:'Indonesia',ETH:'Ethiopian',FDX:'Fedex',UPS:'UPS',GTI:'Giant',KAL:'Korean Air',EVA:'Eva',CAL:'Dynasty',JAL:'Japan Air',ANA:'All Nippon',BOX:'Aerologic',ABY:'Arabia',FDB:'Fly Dubai',SVA:'Saudia',SEJ:'Spicejet',AIX:'Express India',RBA:'Brunei',BTN:'Bhutan',RNA:'Nepal',HRH:'Himalaya',BS:'US-Bangla',LNI:'Lion Inter',AFL:'Aeroflot',BAW:'Speedbird',DLH:'Lufthansa',KLM:'KLM',AFR:'Air France',SQC:'Singapore Cargo',CKK:'Air China Cargo',CSS:'Shun Feng',CHH2:'Hainan',NCR:'National Cargo',GAL:'Gulf Air',OMA:'Oman',KAC:'Kuwaiti',MSR:'Egyptair',SAS:'Scandinavian',AMX:'Aeromexico',PIA:'Pakistan',SLK:'Silk Lane',HIM:'Himalaya',HYT:'Hyper'};
 var EASTRX = /^(VH|ZG|ZS|ZH|ZU|ZB|ZP|ZY|ZJ|ZL|ZW|ZM|RC|RJ|RK|RP|VV|VT|WS|WM|WI|WA|WB|VD|VL|VM|VY|Y[A-Z]|UH|UE)/;
 var EASTIATA = {HAN:1,TPE:1,MNL:1,KMG:1,TFU:1,CTU:1,HGH:1,CKG:1,BJS:1,HND:1,IXA:0};
 function isEast(c){ if(!c) return null; if(c.length === 3) return EASTIATA[c] ? true : (c in EASTIATA ? null : false); return EASTRX.test(c); }
@@ -23070,6 +23070,7 @@ function loadDb(){
   var seen = {};
   el.textContent.split('\n').forEach(function(l){
     var f = l.trim().split('|'); if(f.length < 6 || !f[5]) return;
+    f[0] = f[0].replace(/^BG(?=\d)/, 'UBG');   /* 3-letter ICAO call sign: BG 234 is UBG234 (spoken Bangla Star) */
     var key = f[0] + f[3] + f[4]; if(seen[key]) return; seen[key] = 1;
     (DB[f[5]] = DB[f[5]] || []).push({cs:f[0], type:f[1], reg:f[2], dep:f[3], arr:f[4]});
   });
@@ -23830,23 +23831,57 @@ var ROUTES = [
  {id:'W9-BZL',   unit:'BZL',     intl:false, path:['SYN','KAKBO'],                       ho:'KAKBO'},
  {id:'A462-KOL', unit:'Kolkata', intl:true,  path:['BEMAK','ABMJR','IBANU','IKOGU'],     ho:'IKOGU'}
 ];
-var DLG_KEY = 'hsiaAppDlg_v1';
+var DLG_KEY = 'hsiaAppDlg_v2';
+/* Each box = one phase of the R/T. One line = one variant; the ATC line and the PLT line with the SAME number go together (one pair is picked at random each time).
+   Phraseology follows ICAO Doc 4444 (PANS-ATM) ch.12, Doc 9432 (Manual of Radiotelephony) and Annex 10 Vol II ch.5. */
 var DLG_DEF = {
-  toApp:  {c:'{CS}, contact Approach {FREQ}.',  p:'Contact Approach {FREQ}, {CS}.'},
-  toTwr:  {c:'{CS}, contact Tower {FREQ}, runway {RWY}.',     p:'Contact Tower {FREQ}, runway {RWY}, {CS}.'},
-  toNext: {c:'{CS}, contact {UNIT} {FREQ}.',    p:'Contact {UNIT} {FREQ}, {CS}.'},
-  radar:  {c:'{CS}, Dhaka Approach, radar contact, maintain flight level {FL}, expect runway {RWY}.', p:'Maintain flight level {FL}, expect runway {RWY}, {CS}.'},
-  clr:    {c:'{CS}, {CLIMB} flight level {NFL}.',  p:'{CLIMB} flight level {NFL}, {CS}.'},
-  req:    {c:'',                                    p:'Approach, {CS}, request flight level {NFL}.'},
-  unable: {c:'{CS}, unable flight level {NFL} due traffic, maintain flight level {FL}.', p:'Maintain flight level {FL}, {CS}.'}
+  toApp:  {c:'{CS}, contact Dhaka Approach {FREQ}.\n{CS}, contact Dhaka Approach {FREQ}, good day.\n{CS}, contact Approach {FREQ}.',
+           p:'Contact Dhaka Approach {FREQ}, {CS}.\nDhaka Approach {FREQ}, good day, {CS}.\nApproach {FREQ}, {CS}.'},
+  init:   {c:'',
+           p:'Dhaka Approach, {CS}, flight level {FL}, information {INFO}.\nDhaka Approach, {CS}, good day, flight level {FL}, with information {INFO}.\nDhaka Approach, {CS}, maintaining flight level {FL}, information {INFO}.'},
+  radar:  {c:'{CS}, Dhaka Approach, radar contact, maintain flight level {FL}, expect ILS approach runway {RWY}.\n{CS}, Dhaka Approach, roger information {INFO}, radar contact, maintain flight level {FL}, expect ILS runway {RWY}.\n{CS}, Dhaka Approach, identified, maintain flight level {FL}, expect ILS approach runway {RWY}.',
+           p:'Maintain flight level {FL}, expect ILS approach runway {RWY}, {CS}.\nMaintain flight level {FL}, expect ILS runway {RWY}, {CS}.\nMaintain flight level {FL}, expect ILS approach runway {RWY}, {CS}.'},
+  toAppD: {c:'{CS}, contact Dhaka Approach {FREQ}.\n{CS}, contact Dhaka Approach {FREQ}, good day.\n{CS}, contact Approach {FREQ}.',
+           p:'Contact Dhaka Approach {FREQ}, {CS}.\nDhaka Approach {FREQ}, good day, {CS}.\nApproach {FREQ}, {CS}.'},
+  initD:  {c:'',
+           p:'Dhaka Approach, {CS}, passing {ALT} feet, climbing altitude {IFT} feet.\nDhaka Approach, {CS}, airborne, passing {ALT} feet, climbing {IFT} feet.\nDhaka Approach, {CS}, good day, passing {ALT} feet, climbing {IFT} feet.'},
+  radarD: {c:'{CS}, Dhaka Approach, radar contact, climb flight level {CFL}.\n{CS}, Dhaka Approach, radar contact, climb to flight level {CFL}, proceed on course.\n{CS}, radar contact, climb flight level {CFL}.',
+           p:'Climb flight level {CFL}, {CS}.\nClimb to flight level {CFL}, proceed on course, {CS}.\nClimb flight level {CFL}, {CS}.'},
+  toff:   {c:'{CS}, Dhaka Tower, wind {WIND}, runway {RWY}, cleared for take-off.\n{CS}, runway {RWY}, wind {WIND}, cleared for take-off.\n{CS}, wind {WIND}, runway {RWY}, cleared for take-off.',
+           p:'Cleared for take-off runway {RWY}, {CS}.\nCleared for take-off, runway {RWY}, {CS}.\nRunway {RWY}, cleared for take-off, {CS}.'},
+  appr:   {c:'{CS}, descend altitude 3000 feet, QNH {QNH}, cleared ILS approach runway {RWY}.\n{CS}, cleared ILS approach runway {RWY}, descend to altitude 3000 feet, QNH {QNH}.\n{CS}, descend altitude 3000 feet, QNH {QNH}, cleared for ILS approach runway {RWY}.',
+           p:'Descend altitude 3000 feet, QNH {QNH}, cleared ILS approach runway {RWY}, {CS}.\nCleared ILS approach runway {RWY}, descend to altitude 3000 feet, QNH {QNH}, {CS}.\nDescend altitude 3000 feet, QNH {QNH}, cleared for ILS approach runway {RWY}, {CS}.'},
+  clr:    {c:'{CS}, {CLIMB} flight level {NFL}.\n{CS}, {CLIMB} to flight level {NFL}.\n{CS}, when ready {CLIMB} flight level {NFL}.',
+           p:'{CLIMB} flight level {NFL}, {CS}.\n{CLIMB} to flight level {NFL}, {CS}.\nWhen ready {CLIMB} flight level {NFL}, {CS}.'},
+  req:    {c:'{CS}, standby.\n{CS}, roger, standby.\n{CS}, standby.',
+           p:'Dhaka Approach, {CS}, request {REQ} flight level {NFL}.\nDhaka Approach, {CS}, request flight level {NFL}.\nDhaka Approach, {CS}, request {REQ} to flight level {NFL}.'},
+  unable: {c:'{CS}, unable flight level {NFL} due traffic, maintain flight level {FL}.\n{CS}, unable flight level {NFL}, traffic, maintain flight level {FL}.\n{CS}, maintain flight level {FL}, unable flight level {NFL} due traffic.',
+           p:'Maintain flight level {FL}, {CS}.\nRoger, maintain flight level {FL}, {CS}.\nMaintain flight level {FL}, {CS}.'},
+  initT:  {c:'',
+           p:'Dhaka Tower, {CS}, established ILS runway {RWY}.\nDhaka Tower, {CS}, ILS runway {RWY}, 10 miles.\nTower, {CS}, established ILS runway {RWY}.'},
+  land:   {c:'{CS}, Dhaka Tower, wind {WIND}, runway {RWY}, cleared to land.\n{CS}, runway {RWY}, wind {WIND}, cleared to land.\n{CS}, Dhaka Tower, runway {RWY}, wind {WIND}, cleared to land.',
+           p:'Cleared to land runway {RWY}, {CS}.\nCleared to land, runway {RWY}, {CS}.\nCleared to land runway {RWY}, {CS}.'},
+  toTwr:  {c:'{CS}, contact Dhaka Tower {FREQ}.\n{CS}, continue approach, contact Dhaka Tower {FREQ}.\n{CS}, contact Tower {FREQ}, good day.',
+           p:'Contact Dhaka Tower {FREQ}, {CS}.\nContinue approach, contact Dhaka Tower {FREQ}, {CS}.\nTower {FREQ}, good day, {CS}.'},
+  toNext: {c:'{CS}, contact Dhaka Control {FREQ}.\n{CS}, contact Dhaka Control {FREQ}, good day.\n{CS}, contact Control {FREQ}.',
+           p:'Contact Dhaka Control {FREQ}, {CS}.\nDhaka Control {FREQ}, good day, {CS}.\nControl {FREQ}, {CS}.'}
 };
-var DLG_LABEL = {radar:'Approach-এ প্রথম যোগাযোগ (radar contact)', clr:'লেভেল ক্লিয়ারেন্স (climb / descend)', req:'পাইলটের লেভেল রিকোয়েস্ট', unable:'রিকোয়েস্ট Unable (ট্রাফিক)', toApp:'Lower/Upper → Approach (অথবা ছাড়ার সময় Tower → Approach)', toTwr:'Approach → Tower (ল্যান্ডিং বা ছাড়ার শুরু)', toNext:'Approach → Lower / Upper (অথবা পরের এয়ারপোর্ট/ইউনিট)'};
+var DLG_LABEL = {toApp:'আসা ফ্লাইট: Lower/Upper → Approach (হ্যান্ডওভার)', init:'আসা ফ্লাইট: Approach-এ পাইলটের প্রথম কল (শুধু PLT)', radar:'আসা ফ্লাইট: Approach-এর radar contact', toAppD:'ছাড়া ফ্লাইট: Tower → Approach (হ্যান্ডওভার)', initD:'ছাড়া ফ্লাইট: Approach-এ পাইলটের প্রথম কল (শুধু PLT)', radarD:'ছাড়া ফ্লাইট: Approach-এর radar contact', clr:'লেভেল ক্লিয়ারেন্স (climb / descend)', req:'পাইলটের লেভেল রিকোয়েস্ট (PLT) + ATC standby', unable:'রিকোয়েস্ট Unable (ট্রাফিক)', toTwr:'Approach → Tower (ল্যান্ডিং)', toNext:'Approach → Dhaka Control (ছাড়া ফ্লাইট, Lower/Upper)', toff:'ছাড়া ফ্লাইট: Tower-এর take-off clearance', appr:'আসা ফ্লাইট: ৩৫ NM-এ ডিসেন্ড + ILS approach clearance (অটো)', initT:'আসা ফ্লাইট: Tower-এ পাইলটের প্রথম কল (শুধু PLT)', land:'আসা ফ্লাইট: Tower-এর landing clearance'};
 function loadDlg(){ var base = JSON.parse(JSON.stringify(DLG_DEF)); try{ var o = JSON.parse(localStorage.getItem(DLG_KEY) || 'null'); if(o && typeof o === 'object') Object.keys(base).forEach(function(k){ if(o[k]) base[k] = o[k]; }); }catch(e){} return base; }
 function saveDlg(o){ try{ localStorage.setItem(DLG_KEY, JSON.stringify(o)); }catch(e){} }
 function fill(t, v){ return String(t).replace(/\{([A-Z]+)\}/g, function(m,k){ return v[k] != null ? v[k] : m; }); }
+function dlines(t){ return String(t || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean); }
+/* one random variant number is used for BOTH the ATC and the PLT line, so the read-back always matches the instruction */
+function pick(d, v){
+  var cs = dlines(d && d.c), ps = dlines(d && d.p), n = Math.max(cs.length, ps.length, 1), i = Math.floor(Math.random() * n);
+  function cap(x){ return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
+  return {c: cs.length ? cap(fill(cs[i % cs.length], v)) : '', p: ps.length ? cap(fill(ps[i % ps.length], v)) : ''};
+}
+var ICAO_ALPHA = ['Alfa','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November','Oscar','Papa','Quebec','Romeo','Sierra','Tango','Uniform','Victor','Whiskey','X-ray','Yankee','Zulu'];
+var atis = 'Alfa', qnh = 1013;   /* ATIS information letter, new one every run */
 function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
-var TEL = {BG:'Biman', BS:'US-Bangla', VQ:'Vistara', IGO:'IndiGo', SVA:'Saudia', UBG:'Bengal', AXB:'Air India Express'};
-var CS_DOM = ['BG','BS','VQ'], CS_INTL = ['IGO','SVA','UBG','AXB'];
+var TEL = {UBG:'Bangla Star', IGO:'IFly', SVA:'Saudia'};
+var CS_DOM = ['UBG'], CS_INTL = ['IGO','SVA'];
 var seq = 100;
 function newCS(intl){ seq += 3 + Math.floor(Math.random()*40); return rnd(intl ? CS_INTL : CS_DOM) + (100 + (seq % 900)); }
 function routePts(r){
@@ -23929,21 +23964,30 @@ function mount(pane){
     if(kind === 'arr'){ f.stage = intl ? 'upper' : 'lower'; f.freq = intl ? FREQ.upper : FREQ.lower; f.unit = intl ? 'Upper' : 'Lower'; }
     else { f.stage = 'twr'; f.freq = FREQ.twr; f.unit = 'Tower'; }
     var p = posAt(pts, cum, 0); f.x = p.x; f.y = p.y; f.h = p.h;
+    if(kind === 'dep'){ f.alt = 30; f.tgt = 40; }   /* departure starts on the runway and climbs to 4000 ft; Approach then clears the climb to the cruise level */
     flights.push(f);
     addLog('sys', '', (kind === 'arr' ? 'ARR' : 'DEP') + ' ' + cs + ' ' + t.t + ' · ' + r.id + ' · RWY ' + rwy + ' · FL' + f.fl + ' · ' + f.freq);
+    if(kind === 'dep') talk(f, 'toff');
   }
   function speedOf(f, nm){
     var k = Math.max(0, Math.min(1, (nm - 10) / 25)), ap = f.t.ap, cr = f.t.cr;
     return ap + (cr - ap) * k;   /* slows down inside 35 NM, cruise outside */
   }
-  function say(f, key, role){
-    var tpl = dlg[key], v = {CS:f.cs, FREQ:f.freq, UNIT:f.unit, RWY:f.rwy};
-    return role === 'ATC' ? fill(tpl.c, v) : fill(tpl.p, v);
+  function vars(f, extra){
+    var wd = Math.round((((f.rwy === '14' ? 140 : 320) + Math.floor(Math.random() * 61) - 30) + 360) % 360 / 10) * 10 || 360;
+    var v = {CS:f.cs, FREQ:f.freq, UNIT:f.unit, RWY:f.rwy, INFO:atis, FL:pad3(f.alt/100), CFL:pad3(f.fl), ALT:String(Math.round(f.alt/100) * 100), IFT:'4000', QNH:String(qnh), WIND:pad3(wd) + ' degrees ' + (4 + Math.floor(Math.random() * 11)) + ' knots'};
+    if(extra) Object.keys(extra).forEach(function(k){ v[k] = extra[k]; });
+    return v;
+  }
+  /* log one R/T exchange: ATC then PLT (pilotFirst = the pilot speaks first, e.g. a level request). Empty lines are skipped. */
+  function talk(f, key, extra, pilotFirst){
+    var o = pick(dlg[key] || DLG_DEF[key], vars(f, extra));
+    if(pilotFirst){ if(o.p) addLog('PLT', f.cs, o.p); if(o.c) addLog('ATC', f.cs, o.c); }
+    else { if(o.c) addLog('ATC', f.cs, o.c); if(o.p) addLog('PLT', f.cs, o.p); }
   }
   function handover(f, key, unit, freq){
     f.unit = unit; f.freq = freq;
-    addLog('ATC', f.cs, say(f, key, 'ATC'));
-    addLog('PLT', f.cs, say(f, key, 'PLT'));
+    talk(f, key);
   }
   function step(dt){
     var ms = dt * mult;
@@ -23956,23 +24000,32 @@ function mount(pane){
       var p = posAt(f.pts, f.cum, f.d); f.x = p.x; f.y = p.y; f.h = p.h;
       nm = nmFromDac(f.x, f.y); f.nm = nm;
       /* altitude moves toward the cleared level (30 ft / s) */
-      var dz = f.tgt * 100 - f.alt, rt = 30 * ms;
-      if(Math.abs(dz) > 0.5){ f.alt += Math.abs(dz) <= rt ? dz : (dz > 0 ? rt : -rt); f.climbing = dz > 0 ? 'climb' : 'descend'; if(Math.abs(f.tgt*100 - f.alt) <= 0.5){ f.alt = f.tgt*100; f.climbing = null; addLog('sys', '', '— ' + f.cs + ' level FL' + pad3(f.tgt) + ' —'); } }
+      var dz = f.tgt * 100 - f.alt, rt = (f.rate || 30) * ms;
+      if(Math.abs(dz) > 0.5){ f.alt += Math.abs(dz) <= rt ? dz : (dz > 0 ? rt : -rt); f.climbing = dz > 0 ? 'climb' : 'descend'; if(Math.abs(f.tgt*100 - f.alt) <= 0.5){ f.alt = f.tgt*100; f.climbing = null; f.rate = null; if(f.tgt > 0) addLog('sys', '', '— ' + f.cs + ' level FL' + pad3(f.tgt) + ' —'); } }
       /* pilot level request during approach (once per flight) */
-      if(f.kind === 'arr' && f.stage === 'app' && !f.reqDone && !f.pending && !f.climbing && Math.random() < 0.004 * ms){
-        f.reqDone = true; f.pending = Math.round(f.tgt) + 20; if(f.pending <= f.t.fl[2] + 40){ addLog('PLT', f.cs, fill(dlg.req.p, {CS:f.cs, NFL:f.pending})); } else f.pending = null;
+      if(f.kind === 'arr' && f.stage === 'app' && !f.appr && !f.reqDone && !f.pending && !f.climbing && Math.random() < 0.004 * ms){
+        f.reqDone = true; f.pending = Math.round(f.tgt) + 20; if(f.pending <= f.t.fl[2] + 40){ talk(f, 'req', {NFL:pad3(f.pending), REQ:(f.pending > f.tgt ? 'climb' : 'descent')}, true); } else f.pending = null;
       }
       if(f.kind === 'arr'){
-        if((f.stage === 'lower' || f.stage === 'upper') && f.d >= f.hoD){ f.stage = 'app'; handover(f, 'toApp', 'Approach', FREQ.app); }
+        if((f.stage === 'lower' || f.stage === 'upper') && f.d >= f.hoD){ f.stage = 'app'; handover(f, 'toApp', 'Approach', FREQ.app); talk(f, 'init'); talk(f, 'radar'); }
+        if(f.stage === 'app' && !f.appr && nm <= 35){
+          f.appr = true; f.pending = null; f.tgt = f.alt > 3000 ? 30 : Math.round(f.alt / 100);
+          var dh = f.alt - 3000; f.rate = dh > 0 ? Math.min(60, Math.max(30, dh / Math.max(60, (nm - 10) * 3600 / ((kt + f.t.ap) / 2)))) : null;
+          talk(f, 'appr');
+        }
+        if(f.stage === 'app' && nm <= 10){
+          f.stage = 'twr'; handover(f, 'toTwr', 'Tower', FREQ.twr); talk(f, 'initT'); talk(f, 'land');
+          f.tgt = 0; f.rate = Math.max(5, f.alt / Math.max(30, nm * 3600 / Math.max(120, kt)));
+        }
       } else {
-        if(f.stage === 'twr' && nm >= 5){ f.stage = 'app'; handover(f, 'toApp', 'Approach', FREQ.app); }
+        if(f.stage === 'twr' && nm >= 5){ f.stage = 'app'; handover(f, 'toAppD', 'Approach', FREQ.app); talk(f, 'initD'); talk(f, 'radarD'); f.tgt = f.fl; f.rate = null; }
         if(f.stage === 'app' && f.d >= f.hoD){ var up = f.r.intl; f.stage = up ? 'upper' : 'lower'; handover(f, 'toNext', up ? 'Upper' : 'Lower', up ? FREQ.upper : FREQ.lower); }
       }
     });
     /* separation: loss of separation warning and collision */
     for(var a = 0; a < flights.length; a++) for(var b = a + 1; b < flights.length; b++){
       var A = flights[a], B = flights[b], dz = Math.abs(A.alt - B.alt);
-      if(A.done || B.done || dz >= 1000) continue;
+      if(A.done || B.done || dz >= 1000 || (A.stage === 'twr' && B.stage === 'twr')) continue;
       var nmAB = Math.hypot(A.x - B.x, A.y - B.y) / SC;
       if(nmAB < 1.5 && dz < 300){ collide(A, B); return; }
       if(nmAB < 5){ var key = A.cs + '|' + B.cs; if(!losSet[key]){ losSet[key] = 1; addLog('sys', '', '⚠ LOSS OF SEPARATION: ' + A.cs + ' / ' + B.cs + ' — ' + nmAB.toFixed(1) + ' NM, ' + Math.round(dz) + ' ft'); } }
@@ -24091,9 +24144,10 @@ function mount(pane){
   function spk(t){
     return String(t)
       .replace(/\b(\d+)\.(\d+)\b/g, function(m,a,b){ return a.split('').map(function(d){ return DIGW[+d]; }).join(' ') + ' decimal ' + b.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
+      .replace(/\bILS\b/g, 'I L S')
       .replace(/\bRWY\s?(\d+)\b/gi, function(m,a){ return 'runway ' + a.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
       .replace(/\bFL\s?(\d+)/gi, function(m,a){ return 'flight level ' + a.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
-      .replace(/\b([A-Z]{2,3})(\d+)\b/g, function(m,a,b){ return a + ' ' + b.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
+      .replace(/\b([A-Z]{2,3})(\d+)\b/g, function(m,a,b){ return (TEL[a] || a.split('').join(' ')) + ' ' + b.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
       .replace(/\b\d+\b/g, function(m){ return m.split('').map(function(d){ return DIGW[+d]; }).join(' '); })
       .replace(/\bkt\b/g, 'knots');
   }
@@ -24135,11 +24189,11 @@ function mount(pane){
   function openDlg(){
     dlg = loadDlg();
     var h = '<div style="background:#111;border:1px solid #454444;border-radius:10px;padding:10px;"><div style="display:flex;align-items:center;justify-content:space-between;"><b>📚 ডায়লগ (R/T)</b><button type="button" data-d="close" class="sm-b2 sm-b">✕</button></div>' +
-      '<div style="font-size:12px;color:#8B909B;margin:6px 0;">{CS} = callsign, {FREQ} = ফ্রিকোয়েন্সি, {UNIT} = পরের ইউনিট, {RWY} = রানওয়ে (14 বা 32)। ATC লাইন (কন্ট্রোলার) আর PLT লাইন (পাইলট) আলাদা করে লেখো।</div>';
+      '<div style="font-size:12px;color:#8B909B;margin:6px 0;">{CS} = callsign, {FREQ} = ফ্রিকোয়েন্সি, {RWY} = রানওয়ে (14/32), {FL} = বর্তমান লেভেল, {NFL} = নতুন লেভেল, {CLIMB} = climb/descend, {REQ} = climb/descent, {INFO} = ATIS অক্ষর। প্রতি লাইন = একটি ভ্যারিয়েন্ট; ATC আর PLT-এর একই নম্বরের লাইন জোড়া বেঁধে ব্যবহার হয়, প্রতিবার র‍্যান্ডম একটা জোড়া বাছা হয়।</div>';
     Object.keys(DLG_DEF).forEach(function(k){
       h += '<div style="margin-top:8px;"><b style="font-size:13px;">' + esc(DLG_LABEL[k] || k) + '</b>' +
-        '<div style="font-size:12px;color:#facc15;margin-top:4px;">ATC</div><textarea data-k="' + k + '" data-r="c" rows="2" style="width:100%;">' + esc(dlg[k].c) + '</textarea>' +
-        '<div style="font-size:12px;color:#7dd3fc;margin-top:4px;">PLT</div><textarea data-k="' + k + '" data-r="p" rows="2" style="width:100%;">' + esc(dlg[k].p) + '</textarea></div>';
+        '<div style="font-size:12px;color:#facc15;margin-top:4px;">ATC</div><textarea data-k="' + k + '" data-r="c" rows="4" style="width:100%;">' + esc(dlg[k].c) + '</textarea>' +
+        '<div style="font-size:12px;color:#7dd3fc;margin-top:4px;">PLT</div><textarea data-k="' + k + '" data-r="p" rows="4" style="width:100%;">' + esc(dlg[k].p) + '</textarea></div>';
     });
     h += '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;"><button type="button" data-d="save" class="sm-go">💾 সেভ</button><button type="button" data-d="def" class="sm-b2 sm-b">ডিফল্টে ফেরত</button></div></div>';
     dlgEl.innerHTML = h; dlgEl.hidden = false;
@@ -24172,13 +24226,13 @@ function mount(pane){
     if(k === 'clr'){
       var n = +dlgEl.querySelector('[data-k=fl]').value; dlgEl.hidden = true;
       if(n === f.tgt) return;
-      var up = n > f.tgt, v = {CS:f.cs, NFL:n, CLIMB: up ? 'climb' : 'descend', FL:Math.round(f.alt/100)};
-      f.tgt = n; if(f.pending && f.pending === n) f.pending = null;
-      addLog('ATC', f.cs, fill(dlg.clr.c, v)); addLog('PLT', f.cs, fill(dlg.clr.p, v));
+      var up = n > f.tgt;
+      f.tgt = n; f.rate = null; if(f.pending && f.pending === n) f.pending = null;
+      talk(f, 'clr', {NFL:pad3(n), CLIMB: up ? 'climb' : 'descend'});
     }
     if(k === 'unable' && f.pending){
-      var nf = f.pending, v2 = {CS:f.cs, NFL:nf, FL:Math.round(f.alt/100)}; f.pending = null; dlgEl.hidden = true;
-      addLog('ATC', f.cs, fill(dlg.unable.c, v2)); addLog('PLT', f.cs, fill(dlg.unable.p, v2));
+      var nf = f.pending, rq = nf > f.tgt ? 'climb' : 'descent'; f.pending = null; dlgEl.hidden = true;
+      talk(f, 'unable', {NFL:pad3(nf), REQ:rq});
     }
   });
   /* ---------- run control ---------- */
@@ -24195,7 +24249,7 @@ function mount(pane){
   }
   function start(){
     buildQueue(); if(!queue.length) return;
-    flights = []; lines = []; logEl.innerHTML = ''; simT = 0; running = true; mult = S.speed; talkEl.innerHTML = '';
+    flights = []; lines = []; logEl.innerHTML = ''; simT = 0; running = true; mult = S.speed; talkEl.innerHTML = ''; atis = rnd(ICAO_ALPHA); qnh = 1008 + Math.floor(Math.random() * 11);
     runView(true); addLog('sys', '', 'সিমুলেশন শুরু');
     pane.dispatchEvent(new Event('hsia-start'));
     if(!raf) raf = requestAnimationFrame(loop);
