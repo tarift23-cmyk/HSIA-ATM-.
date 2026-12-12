@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261212-233000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261212-235000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -23580,8 +23580,11 @@ function mount(root){
   var talkFo = null, talkEnd = 0, curTalk = null, speaking = 0;
   function voiceOn(){ return !!(S.voice && SS); }
   function showTalk(fo, st, lines, idx){
-    fo.talkUntil = Infinity; talkFo = fo; talkEnd = Infinity; curTalk = {fo:fo, st:st, lines:lines, idx:idx, n:0};
+    curTalk = {fo:fo, st:st, lines:lines, idx:idx, n:0};
   }
+  /* the highlight follows the voice: only the flight whose line is being spoken (or shown) right now is lit */
+  function focusFlight(fo){ if(talkFo && talkFo !== fo) talkFo.talkUntil = 0; talkFo = fo; fo.talkUntil = Infinity; talkEnd = Infinity; }
+  function releaseFlight(fo){ fo.talkUntil = simT + Math.max(1.2, 1.2 * speed); if(talkFo === fo) talkEnd = fo.talkUntil; }
   function showLine(fo, st, lines, i){
     var d = $('smTalk'); if(!d || teaching) return; var l = lines[i]; curTalk = curTalk && curTalk.fo === fo ? curTalk : {fo:fo, st:st, lines:lines, idx:null};
     d.hidden = false;
@@ -23610,8 +23613,8 @@ function mount(root){
     lines = lines.map(function(l){ return exitFix(fo, st, l); });
     showTalk(fo, st, lines, idx == null ? null : idx);
     var shown = -1, finished = false;
-    function show(i){ if(i > shown){ shown = i; showLine(fo, st, lines, i); } }
-    function end(){ if(finished) return; finished = true; for(var i = shown + 1; i < lines.length; i++) show(i); fo.talkUntil = simT + 1.2; if(talkFo === fo) talkEnd = fo.talkUntil; }
+    function show(i){ focusFlight(fo); if(i > shown){ shown = i; showLine(fo, st, lines, i); } }
+    function end(){ if(!finished){ finished = true; for(var i = shown + 1; i < lines.length; i++) show(i); } releaseFlight(fo); }
     if(voiceOn()) sayLines(lines, end, show, fo);
     else {
       (function nxt(i){
@@ -23668,14 +23671,21 @@ function mount(root){
           var jr = (Math.random() - .5) * .12, jp = (Math.random() - .5) * .10;                       /* never the same twice */
           u.rate = Math.max(.6, Math.min(1.8, rate * vp.rate * (1 + jr) * (last ? .94 : 1.03)));           /* phrase ends slow down a little, middle bits are quicker */
           u.pitch = Math.max(.4, Math.min(1.8, vp.pitch + jp + (first ? .05 : 0) - (last ? .09 : 0)));      /* starts a bit higher, ends falling */
-          if(first) (function(ix){ u.onstart = function(){ started = true; if(onLine) onLine(ix); }; })(i);
-          if(i === lines.length - 1 && last){ u.onend = end; u.onerror = end; }
+          (function(ix){ u.onstart = function(){ started = true; if(onLine) onLine(ix); }; })(i);
+          (window.__smUtter = window.__smUtter || []).push(u); if(window.__smUtter.length > 80) window.__smUtter.shift();   /* Chrome drops the events of an utterance nobody holds on to */
+          if(i === lines.length - 1 && last){ u.onend = u.onerror = function(){ if(fin) done(); else end(); }; }
           SS.speak(u);
         });
       });
     }catch(e){ end(); return; }
-    setTimeout(function(){ if(!started && !(SS && SS.speaking)) end(); }, 3000);      /* nothing is playing (blocked / no voice) */
-    setTimeout(end, (chars * 130 + 8000) / rate + (speaking - 1) * 8000);             /* safety */
+    /* safety, only for a browser that never reports the end: never give up while the voice is still busy (an earlier dialogue may be ahead in the queue) */
+    var t0 = Date.now(), cap = (chars * 130 + 8000) / rate + 60000, idle = 0;
+    (function watch(){
+      if(fin) return;
+      idle = (SS && (SS.speaking || SS.pending)) ? 0 : idle + 1;
+      if(idle >= 3 || Date.now() - t0 > cap){ end(); return; }
+      setTimeout(watch, 1000);
+    })();
   }
   function cancelSpeech(){ try{ if(SS) SS.cancel(); }catch(e){} speaking = 0; }
   function addLog(r, name, text, plain){
