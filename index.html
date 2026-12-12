@@ -23808,7 +23808,7 @@ window.HSIA_SIM = {mount:mount};
 })();
 
 
-/* Maps window: Simulation (APP) tab - engine (map 1 coordinates, arrival/departure only) */
+/* Maps window: Simulation (APP) tab - engine (map 1 tiles, map 1 coordinates, arrival/departure only) */
 /* Simulation (APP): arrival / departure approach simulator on map 1 coordinates. Operating area = 50 NM ring around Dhaka (DAC). */
 (function(){
 'use strict';
@@ -23860,11 +23860,53 @@ function mount(pane){
     '<button type="button" data-a="arr" class="sm-b2 sm-b">＋ Arrival</button>' +
     '<button type="button" data-a="dep" class="sm-b2 sm-b">＋ Departure</button>' +
     '<button type="button" data-a="pause" class="sm-b2 sm-b">⏯</button>' +
-    '<span style="color:#8B909B;font-size:12px;">অপারেটিং এরিয়া: 50 NM ring (25 NM ভেতরের রিং)</span></div>' +
+    '<button type="button" data-a="zin" class="sm-b2 sm-b">＋</button><button type="button" data-a="zout" class="sm-b2 sm-b">－</button><button type="button" data-a="area" class="sm-b2 sm-b">Area</button><button type="button" data-a="full" class="sm-b2 sm-b">Full FIR</button>' +
+    '<span style="color:#8B909B;font-size:12px;">50 NM ring</span></div>' +
+    '<div data-st="1" style="font-size:12px;color:#8B909B;margin-top:6px;"></div>' +
+    '<div data-sel="1" style="margin-top:8px;overflow-x:auto;"></div>' +
+    '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><button type="button" data-a="start" class="sm-b2 sm-b">▶ Start selected</button><button type="button" data-a="stopq" class="sm-b2 sm-b">■ Stop queue</button><span data-q="1" style="font-size:12px;color:#8B909B;"></span></div>' +
     '<canvas data-c="1" style="width:100%;height:420px;background:#0b1220;border-radius:8px;margin-top:8px;touch-action:none;"></canvas>' +
     '<div data-l="1" style="font-size:13px;margin-top:8px;max-height:200px;overflow:auto;"></div></div>';
+  var stEl = pane.querySelector('[data-st]'), qEl = pane.querySelector('[data-q]');
   var cv = pane.querySelector('canvas'), logEl = pane.querySelector('[data-l]'), ctx = cv.getContext('2d');
   var flights = [], logLines = [], running = true, last = 0, dpr = window.devicePixelRatio || 1;
+  var view = {cx: DAC[0], cy: DAC[1], z: 1};
+  var MAP_W0 = 8277, MAP_H0 = 13778;
+  var MAP_W = 8277, MAP_H = 13778, bgInfo = null, bgTries = 0, bgCache = {};
+  function loadBgInfo(){
+    if(bgInfo || bgTries > 2) return; bgTries++;
+    fetch('pdfs/info.json?_probe=' + Date.now(), {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('missing'); return r.json(); })
+      .then(function(j){ if(j && j.levels && j.levels.length){ bgInfo = j; stEl.textContent = 'ম্যাপ১ লোড হয়েছে'; draw(); } else { stEl.textContent = 'info.json-এ levels নেই'; } })
+      .catch(function(err){ stEl.textContent = 'ম্যাপ লোড হয়নি: pdfs/info.json পাওয়া যায়নি (' + (err && err.message || 'error') + ')। GitHub-এ pdfs ফোল্ডার আছে কিনা দেখো।'; setTimeout(loadBgInfo, 3000); });
+  }
+  function drawBg(sx, sy, k, W, H){
+    if(!bgInfo) return;
+    var L = 0, lv;
+    /* levels[0] is the full-resolution level, the last one is the smallest: take the coarsest level that is still sharp on screen */
+    var n = bgInfo.levels.length, found = false;
+    for(L = n - 1; L >= 0; L--){ lv = bgInfo.levels[L]; if(lv.w / MAP_W * k >= 0.9){ found = true; break; } }
+    if(!found) L = n - 1;
+    lv = bgInfo.levels[L]; var f = lv.w / MAP_W, T = bgInfo.tile;
+    var x0 = (view.cx - (W / 2) / k) * f, x1 = (view.cx + (W / 2) / k) * f;
+    var y0 = (view.cy - (H / 2) / k) * f, y1 = (view.cy + (H / 2) / k) * f;
+    var tx0 = Math.max(0, Math.floor(x0 / T)), tx1 = Math.min(lv.cols - 1, Math.floor(x1 / T));
+    var ty0 = Math.max(0, Math.floor(y0 / T)), ty1 = Math.min(lv.rows - 1, Math.floor(y1 / T));
+    for(var ty = ty0; ty <= ty1; ty++) for(var tx = tx0; tx <= tx1; tx++){
+      var key = L + '/' + tx + '_' + ty, bm = bgCache[key];
+      if(bm === undefined){
+        bgCache[key] = 'loading';
+        fetch('pdfs/' + L + '/' + tx + '_' + ty + '.' + bgInfo.ext + '?v=' + bgInfo.v)
+          .then(function(r){ if(!r.ok) throw new Error('http'); return r.blob(); })
+          .then(function(b){ return createImageBitmap(b); })
+          .then(function(im){ bgCache[key] = im; draw(); })
+          .catch(function(){ bgCache[key] = false; });
+        continue;
+      }
+      if(!bm || bm === 'loading') continue;
+      var wM = Math.min(T, lv.w - tx * T) / f, hM = Math.min(T, lv.h - ty * T) / f;
+      ctx.drawImage(bm, sx(tx * T / f), sy(ty * T / f), wM * k, hM * k);
+    }
+  }
   function resize(){
     var r = cv.getBoundingClientRect(); cv.width = Math.max(300, r.width * dpr); cv.height = Math.max(300, r.height * dpr);
   }
@@ -23873,8 +23915,9 @@ function mount(pane){
     logEl.innerHTML = logLines.map(function(x){ return '<div>' + x + '</div>'; }).join('');
     logEl.scrollTop = logEl.scrollHeight;
   }
-  function spawn(kind){
-    var r = rnd(ROUTES), cs = newCall(r.intl), pts = routePts(r);
+  function spawn(kind){ spawnRoute(rnd(ROUTES), kind); }
+  function spawnRoute(r, kind){
+    var cs = newCall(r.intl), pts = routePts(r);
     var hoRev = pts.length - 1 - (r.path.length - 1);        /* index of handover point in the reversed (departure) list */
     var f = {cs:cs, r:r, kind:kind, pts:kind === 'arr' ? pts : pts.slice().reverse(), seg:0, t:0, hoIdx:kind === 'arr' ? r.path.length - 1 : hoRev, stage:'', freq:'', unit:''};
     if(kind === 'arr'){
@@ -23885,6 +23928,35 @@ function mount(pane){
       addLog('<b>' + cs + '</b> Tower ' + f.freq + ' — ' + r.id + ' departure');
     }
     flights.push(f);
+  }
+  var cfg = {}; ROUTES.forEach(function(r){ cfg[r.id] = {on: false, arr: 0, dep: 0}; });
+  var queue = [], queueT = 0;
+  function renderSel(){
+    var h = '<table class="loa-table" style="font-size:12px;"><thead><tr><th>✓</th><th>Route</th><th>Unit</th><th>Arr</th><th>Dep</th></tr></thead><tbody>';
+    ROUTES.forEach(function(r){
+      var c = cfg[r.id];
+      h += '<tr><td><input type="checkbox" data-on="' + r.id + '"' + (c.on ? ' checked' : '') + '></td><td>' + r.id + '</td><td>' + r.unit + (r.intl ? ' (intl)' : '') + '</td>' +
+        '<td><input type="number" min="0" max="20" data-arr="' + r.id + '" value="' + c.arr + '" style="width:48px;"></td>' +
+        '<td><input type="number" min="0" max="20" data-dep="' + r.id + '" value="' + c.dep + '" style="width:48px;"></td></tr>';
+    });
+    pane.querySelector('[data-sel]').innerHTML = h + '</tbody></table>';
+  }
+  pane.addEventListener('change', function(ev){
+    var t = ev.target, id;
+    if((id = t.getAttribute('data-on'))){ cfg[id].on = t.checked; }
+    else if((id = t.getAttribute('data-arr'))){ cfg[id].arr = Math.max(0, +t.value || 0); }
+    else if((id = t.getAttribute('data-dep'))){ cfg[id].dep = Math.max(0, +t.value || 0); }
+  });
+  function startQueue(){
+    queue = [];
+    ROUTES.forEach(function(r){
+      var c = cfg[r.id]; if(!c.on) return;
+      for(var i = 0; i < c.arr; i++) queue.push({r: r, kind: 'arr'});
+      for(var j = 0; j < c.dep; j++) queue.push({r: r, kind: 'dep'});
+    });
+    for(var k = queue.length - 1; k > 0; k--){ var m = Math.floor(Math.random() * (k + 1)), tmp = queue[k]; queue[k] = queue[m]; queue[m] = tmp; }
+    queueT = 0;
+    qEl.textContent = queue.length ? 'Queue: ' + queue.length + ' ফ্লাইট' : 'কোনো রুট/সংখ্যা সিলেক্ট করা হয়নি';
   }
   function hand(f, unitName, freq){
     f.freq = freq; f.unit = unitName;
@@ -23922,10 +23994,11 @@ function mount(pane){
   }
   function draw(){
     var W = cv.width, H = cv.height;
-    var k = Math.min(W, H) / (2 * 70 * SC);   /* canvas px per map-1 px */
-    function sx(x){ return (x - DAC[0]) * k + W / 2; }
-    function sy(y){ return (y - DAC[1]) * k + H / 2; }
+    var base = Math.min(W, H) / (2 * 70 * SC), k = base * view.z;   /* canvas px per map-1 px */
+    function sx(x){ return (x - view.cx) * k + W / 2; }
+    function sy(y){ return (y - view.cy) * k + H / 2; }
     ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0b1220'; ctx.fillRect(0,0,W,H);
+    drawBg(sx, sy, k, W, H); ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0,0,W,H);
     ctx.lineWidth = 1 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.7)';
     [R25, R50].forEach(function(R){ ctx.beginPath(); ctx.arc(sx(DAC[0]), sy(DAC[1]), R * k, 0, 6.2832); ctx.stroke(); });
     ROUTES.forEach(function(r){
@@ -23935,7 +24008,6 @@ function mount(pane){
     ctx.fillStyle = '#ff4d6d'; ctx.font = (11 * dpr) + 'px sans-serif';
     Object.keys(P).forEach(function(n){
       var q = P[n], nm = Math.hypot(q[0]-DAC[0], q[1]-DAC[1]) / SC;
-      if(nm > 50) return;
       ctx.beginPath(); ctx.arc(sx(q[0]), sy(q[1]), 2.5 * dpr, 0, 6.2832); ctx.fill();
       ctx.fillText(n, sx(q[0]) + 4 * dpr, sy(q[1]) - 3 * dpr);
     });
@@ -23950,17 +24022,72 @@ function mount(pane){
   function loop(now){
     var dt = last ? Math.min(0.2, (now - last) / 1000) : 0; last = now;
     if(running){
+      if(queue.length){ queueT -= dt; if(queueT <= 0){ var nx = queue.shift(); spawnRoute(nx.r, nx.kind); queueT = 12; qEl.textContent = queue.length ? 'বাকি: ' + queue.length : 'Queue শেষ'; } }
       flights.forEach(function(f){ if(!f.gone) step(f, dt); });
       flights = flights.filter(function(f){ return !f.gone; });
     }
     draw(); requestAnimationFrame(loop);
   }
+  function zoomAt(mx, my, factor){
+    var W = cv.width, H = cv.height, base = Math.min(W, H) / (2 * 70 * SC);
+    var k = base * view.z, nz = Math.max(0.02, Math.min(40, view.z * factor)), nk = base * nz;
+    var mapX = (mx - W / 2) / k + view.cx, mapY = (my - H / 2) / k + view.cy;
+    view.z = nz; view.cx = mapX - (mx - W / 2) / nk; view.cy = mapY - (my - H / 2) / nk;
+  }
+  function toCanvas(ev){ var r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height}; }
+  cv.addEventListener('wheel', function(ev){ ev.preventDefault(); var p = toCanvas(ev); zoomAt(p.x, p.y, ev.deltaY < 0 ? 1.15 : 1 / 1.15); }, {passive:false});
+  var ptrs = {}, pinch = null, drag = null;
+  cv.addEventListener('pointerdown', function(ev){
+    ptrs[ev.pointerId] = {x: ev.clientX, y: ev.clientY};
+    try{ cv.setPointerCapture(ev.pointerId); }catch(err){}
+    var ids = Object.keys(ptrs);
+    if(ids.length === 1){ drag = {x: ev.clientX, y: ev.clientY, cx: view.cx, cy: view.cy}; pinch = null; }
+    else if(ids.length === 2){
+      var A = ptrs[ids[0]], B = ptrs[ids[1]];
+      pinch = {d: Math.hypot(A.x - B.x, A.y - B.y) || 1, z: view.z};
+      drag = null;
+    }
+  });
+  cv.addEventListener('pointermove', function(ev){
+    if(!ptrs[ev.pointerId]) return;
+    ptrs[ev.pointerId] = {x: ev.clientX, y: ev.clientY};
+    var r = cv.getBoundingClientRect(), sc = cv.width / r.width, W = cv.width, H = cv.height, base = Math.min(W, H) / (2 * 70 * SC);
+    var ids = Object.keys(ptrs);
+    if(ids.length >= 2 && pinch){
+      var A = ptrs[ids[0]], B = ptrs[ids[1]], d = Math.hypot(A.x - B.x, A.y - B.y) || 1;
+      var mx = ((A.x + B.x) / 2 - r.left) * sc, my = ((A.y + B.y) / 2 - r.top) * sc;
+      var nz = Math.max(0.02, Math.min(40, pinch.z * d / pinch.d)), k = base * view.z, nk = base * nz;
+      var mapX = (mx - W / 2) / k + view.cx, mapY = (my - H / 2) / k + view.cy;
+      view.z = nz; view.cx = mapX - (mx - W / 2) / nk; view.cy = mapY - (my - H / 2) / nk;
+    } else if(drag){
+      var kk = base * view.z;
+      view.cx = drag.cx - (ev.clientX - drag.x) * sc / kk; view.cy = drag.cy - (ev.clientY - drag.y) * sc / kk;
+    }
+  });
+  function endPtr(ev){
+    delete ptrs[ev.pointerId];
+    var ids = Object.keys(ptrs);
+    if(ids.length === 1){ var q = ptrs[ids[0]]; drag = {x: q.x, y: q.y, cx: view.cx, cy: view.cy}; pinch = null; }
+    else if(ids.length === 0){ drag = null; pinch = null; }
+  }
+  cv.addEventListener('pointerup', endPtr);
+  cv.addEventListener('pointercancel', endPtr);
+  if(window.ResizeObserver) new ResizeObserver(function(){ resize(); }).observe(cv);
   pane.addEventListener('click', function(e){
     var b = e.target.closest('[data-a]'); if(!b) return;
     var a = b.getAttribute('data-a');
-    if(a === 'arr') spawn('arr'); else if(a === 'dep') spawn('dep'); else running = !running;
+    if(a === 'arr') spawn('arr');
+    else if(a === 'dep') spawn('dep');
+    else if(a === 'zin') zoomAt(cv.width / 2, cv.height / 2, 1.25);
+    else if(a === 'zout') zoomAt(cv.width / 2, cv.height / 2, 1 / 1.25);
+    else if(a === 'area'){ view.cx = DAC[0]; view.cy = DAC[1]; view.z = 1; }
+    else if(a === 'full'){ var W = cv.width, H = cv.height; view.cx = MAP_W0 / 2; view.cy = MAP_H0 / 2; view.z = Math.min(W / MAP_W0, H / MAP_H0) / (Math.min(W, H) / (2 * 70 * SC)); }
+    else if(a === 'start') startQueue();
+    else if(a === 'stopq'){ queue = []; qEl.textContent = 'Queue বন্ধ'; }
+    else running = !running;
   });
   resize(); window.addEventListener('resize', resize);
+  loadBgInfo(); renderSel();
   requestAnimationFrame(loop);
   return {spawn: spawn};
 }
