@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261212-180000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261212-210000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -23314,6 +23314,17 @@ function mount(root){
     return false;
   }
   function clash(fo, all){ for(var i = 0; i < all.length; i++){ if(all[i] !== fo && all[i].spawn != null && conflict(fo, all[i])) return true; } return false; }
+  /* new flights every run: callsigns used in recent runs are skipped while the route still has unused ones; after that the longest-unused come back first */
+  var RECENT = 'hsiaSimRecent';
+  function recentList(){ try{ var a = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+  function takeFresh(src){
+    var rc = recentList(), pool = src.filter(function(f){ return rc.indexOf(f.cs) < 0; });
+    if(!pool.length){ pool = src.slice().sort(function(a, b){ return rc.indexOf(a.cs) - rc.indexOf(b.cs); }); pool = pool.slice(0, Math.ceil(pool.length / 2)); }
+    var f = rnd(pool); src.splice(src.indexOf(f), 1);
+    rc = rc.filter(function(c){ return c !== f.cs; }); rc.push(f.cs);
+    try{ localStorage.setItem(RECENT, JSON.stringify(rc.slice(-300))); }catch(e){}
+    return f;
+  }
   function build(){
     var out = [], all = [], used = {};
     Object.keys(loadDb()).forEach(function(k){ all = all.concat(loadDb()[k]); });
@@ -23328,7 +23339,7 @@ function mount(root){
       var n = dir > 0 ? cc.f : cc.r;
       for(var i = 0; i < n; i++){
         var src = pools[dir].length ? pools[dir] : other[dir], f0;
-        if(src.length) f0 = src.splice(Math.floor(Math.random() * src.length), 1)[0]; else f0 = base.length ? rnd(base) : {cs:'XXX123', type:'B77W', dep:'VHHH', arr:'OMDB'};
+        if(src.length) f0 = takeFresh(src); else f0 = base.length ? rnd(base) : {cs:'XXX123', type:'B77W', dep:'VHHH', arr:'OMDB'};
         var f = {cs:f0.cs, type:f0.type, dep:f0.dep, arr:f0.arr};
         if(FIXED[k]){ if(dir > 0){ f.arr = 'VGHS'; if(f.dep === 'VGHS') f.dep = 'VHHH'; } else { var t0 = f.dep === 'VGHS' ? f.arr : f.dep; f.dep = 'VGHS'; f.arr = t0 === 'VGHS' ? 'VHHH' : t0; } }
         else if(dirFor(k, f) !== dir){ var t1 = f.dep; f.dep = f.arr; f.arr = t1; }
@@ -23359,10 +23370,11 @@ function mount(root){
       });
     });
     /* spread the traffic like on a live radar: every route/direction is a stream of aircraft already spread along the route when the exercise starts, with more entering later */
-    var sp = [];
+    var sp = [], phase = {};   /* each stream is shifted by a random amount, so positions differ every run */
     out.forEach(function(o){
       var fo = o.fo, lo = -(tAtD(fo, fo.dX) - 30), hi = Math.max(60, dur * .9), span = hi - lo;
-      var t = lo + (o.slot + .1 + Math.random() * .8) / o.n * span;
+      if(phase[o.g] == null) phase[o.g] = Math.random();
+      var t = lo + (((o.slot + Math.random()) / o.n + phase[o.g]) % 1) * span;
       var tries = 0; while(sp.some(function(u){ return Math.abs(u - t) < 25; }) && tries++ < 40) t = lo + Math.random() * span;
       sp.push(t); fo.spawn = t;
     });
@@ -23820,7 +23832,7 @@ function mount(root){
       ctx.save(); ctx.translate(x, y); ctx.rotate(p.h + Math.PI / 2); ctx.scale(PLANE_SZ / 24, PLANE_SZ / 24); ctx.translate(-12, -12);
       ctx.fillStyle = alert ? '#ff6b6b' : (talking ? '#fde047' : '#fff'); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke(PLANE_PATH); ctx.fill(PLANE_PATH); ctx.restore();
       var inside = fo.d >= fo.dE && fo.d <= fo.dX, cur = Math.round(fo.alt / 100), chg = fo.tgt !== cur;
-      var l1 = fo.cs + ' ' + fo.type, l2 = 'FL' + pad3(cur) + (chg ? (fo.tgt > cur ? ' ↑' : ' ↓') + pad3(fo.tgt) : '') + ' · ' + fo.spdTxt, l3 = fo.pending ? 'REQ FL' + fo.pending.nfl : null;
+      var l1 = fo.cs + ' ' + fo.type, l2 = 'FL' + pad3(cur) + (chg ? (fo.tgt > cur ? ' ↑' : ' ↓') + pad3(fo.tgt) : '') + ' · ' + Math.round(fo.gs) + ' kt', l3 = fo.pending ? 'REQ FL' + fo.pending.nfl : null;
       ctx.font = '700 11px system-ui,sans-serif'; var w1 = ctx.measureText(l1).width; ctx.font = '600 10px system-ui,sans-serif'; var w2 = ctx.measureText(l2).width, w3 = l3 ? ctx.measureText(l3).width : 0;
       var bw = Math.max(w1, w2, w3) + 10, bh = l3 ? 37 : 25;
       if(fo.lx == null){ fo.lx = 12; fo.ly = -32; }
@@ -23949,7 +23961,7 @@ var atis = 'Alfa', qnh = 1013;   /* ATIS information letter, new one every run *
 function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
 var TEL = {UBG:'Bangla Star', IGO:'IFly', SVA:'Saudia'};
 var CS_DOM = ['UBG'], CS_INTL = ['IGO','SVA'];
-var seq = 100;
+var seq = 100 + Math.floor(Math.random() * 800);
 function newCS(intl){ seq += 3 + Math.floor(Math.random()*40); return rnd(intl ? CS_INTL : CS_DOM) + (100 + (seq % 900)); }
 function routePts(r){
   var out = [];
@@ -24030,7 +24042,13 @@ function mount(pane){
       fl:fl0, tgt:fl0, alt:fl0*100, kt:t.cr, stage:'', freq:'', unit:'', done:false, x:0, y:0, h:0, nm:99};
     if(kind === 'arr'){ f.stage = intl ? 'upper' : 'lower'; f.freq = intl ? FREQ.upper : FREQ.lower; f.unit = intl ? 'Upper' : 'Lower'; }
     else { f.stage = 'twr'; f.freq = FREQ.twr; f.unit = 'Tower'; }
-    var p = posAt(pts, cum, 0); f.x = p.x; f.y = p.y; f.h = p.h;
+    if(kind === 'arr'){   /* random starting point on the inbound route: at least 90 NM out and clear of other traffic */
+      for(var n = 0; n < 12; n++){
+        var d0 = Math.random() * f.hoD * .7, q = posAt(pts, cum, d0);
+        if(nmFromDac(q.x, q.y) >= 90 && !flights.some(function(o){ return Math.hypot(o.x - q.x, o.y - q.y) / SC < 15; })){ f.d = d0; break; }
+      }
+    }
+    var p = posAt(pts, cum, f.d); f.x = p.x; f.y = p.y; f.h = p.h;
     if(kind === 'dep'){ f.alt = 30; f.tgt = 40; }   /* departure starts on the runway and climbs to 4000 ft; Approach then clears the climb to the cruise level */
     flights.push(f);
     addLog('sys', '', (kind === 'arr' ? 'ARR' : 'DEP') + ' ' + cs + ' ' + t.t + ' · ' + r.id + ' · RWY ' + rwy + ' · FL' + f.fl + ' · ' + f.freq);
@@ -24327,7 +24345,7 @@ function mount(pane){
     var dt = last ? Math.min(0.2, (ts - last)/1000) : 0; last = ts;
     if(running){
       simT += dt * mult;
-      if(queue.length){ queueT -= dt * mult; if(queueT <= 0){ var nx = queue.shift(); spawn(nx.r, nx.kind); queueT = 45; qEl.textContent = queue.length ? 'বাকি ' + queue.length + ' ফ্লাইট' : 'সব ফ্লাইট শুরু হয়েছে'; } }
+      if(queue.length){ queueT -= dt * mult; if(queueT <= 0){ var nx = queue.shift(); spawn(nx.r, nx.kind); queueT = 20 + Math.random() * 70; qEl.textContent = queue.length ? 'বাকি ' + queue.length + ' ফ্লাইট' : 'সব ফ্লাইট শুরু হয়েছে'; } }
       step(dt);
     }
     var durS = S.dur * 60, clk = pane.querySelector('[data-clock]'), pg = pane.querySelector('[data-prog]');
