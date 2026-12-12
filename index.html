@@ -23932,20 +23932,20 @@ function mount(pane){
   var cfg = {}; ROUTES.forEach(function(r){ cfg[r.id] = {on: false, arr: 0, dep: 0}; });
   var queue = [], queueT = 0;
   function renderSel(){
-    var h = '<table class="loa-table" style="font-size:12px;"><thead><tr><th>✓</th><th>Route</th><th>Unit</th><th>Arr</th><th>Dep</th></tr></thead><tbody>';
+    var h = '<div class="sm-routes">';
     ROUTES.forEach(function(r){
-      var c = cfg[r.id];
-      h += '<tr><td><input type="checkbox" data-on="' + r.id + '"' + (c.on ? ' checked' : '') + '></td><td>' + r.id + '</td><td>' + r.unit + (r.intl ? ' (intl)' : '') + '</td>' +
-        '<td><input type="number" min="0" max="20" data-arr="' + r.id + '" value="' + c.arr + '" style="width:48px;"></td>' +
-        '<td><input type="number" min="0" max="20" data-dep="' + r.id + '" value="' + c.dep + '" style="width:48px;"></td></tr>';
+      var c = cfg[r.id], col = r.intl ? '#60a5fa' : '#facc15';
+      function dr(k, label, n){
+        return '<div class="sm-dr"><span>' + label + '</span><div class="sm-st"><button type="button" data-m="' + r.id + ':' + k + '">−</button><b>' + n + '</b><button type="button" data-p="' + r.id + ':' + k + '">+</button></div></div>';
+      }
+      h += '<div class="sm-rt' + (c.on ? ' on' : '') + '"><label class="sm-rl"><input type="checkbox" data-c="' + r.id + '"' + (c.on ? ' checked' : '') + '><i style="background:' + col + '"></i><span>' + r.id + '<small>' + (r.intl ? 'আন্তর্জাতিক' : 'ডমেস্টিক') + ' · ' + r.unit + '</small></span></label>' +
+        '<div class="sm-dirs">' + dr('arr', '→ DAC (ল্যান্ডিং)', c.arr) + dr('dep', 'DAC → (ছাড়বে)', c.dep) + '</div></div>';
     });
-    pane.querySelector('[data-sel]').innerHTML = h + '</tbody></table>';
+    pane.querySelector('[data-sel]').innerHTML = h + '</div>';
   }
   pane.addEventListener('change', function(ev){
-    var t = ev.target, id;
-    if((id = t.getAttribute('data-on'))){ cfg[id].on = t.checked; }
-    else if((id = t.getAttribute('data-arr'))){ cfg[id].arr = Math.max(0, +t.value || 0); }
-    else if((id = t.getAttribute('data-dep'))){ cfg[id].dep = Math.max(0, +t.value || 0); }
+    var t = ev.target, id = t.getAttribute('data-c');
+    if(id){ cfg[id].on = t.checked; renderSel(); }
   });
   function startQueue(){
     queue = [];
@@ -24000,18 +24000,6 @@ function mount(pane){
     ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0b1220'; ctx.fillRect(0,0,W,H);
     drawBg(sx, sy, k, W, H); ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0,0,W,H);
     ctx.lineWidth = 1 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.7)';
-    [R25, R50].forEach(function(R){ ctx.beginPath(); ctx.arc(sx(DAC[0]), sy(DAC[1]), R * k, 0, 6.2832); ctx.stroke(); });
-    ROUTES.forEach(function(r){
-      ctx.strokeStyle = r.intl ? 'rgba(96,165,250,.5)' : 'rgba(250,204,21,.5)';
-      var p = routePts(r); ctx.beginPath(); p.forEach(function(q, i){ i ? ctx.lineTo(sx(q[0]), sy(q[1])) : ctx.moveTo(sx(q[0]), sy(q[1])); }); ctx.stroke();
-    });
-    ctx.fillStyle = '#ff4d6d'; ctx.font = (11 * dpr) + 'px sans-serif';
-    Object.keys(P).forEach(function(n){
-      var q = P[n], nm = Math.hypot(q[0]-DAC[0], q[1]-DAC[1]) / SC;
-      ctx.beginPath(); ctx.arc(sx(q[0]), sy(q[1]), 2.5 * dpr, 0, 6.2832); ctx.fill();
-      ctx.fillText(n, sx(q[0]) + 4 * dpr, sy(q[1]) - 3 * dpr);
-    });
-    ctx.fillStyle = '#fff'; ctx.fillText('DAC', sx(DAC[0]) + 6*dpr, sy(DAC[1]) + 12*dpr);
     flights.forEach(function(f){
       if(f.x == null) return;
       ctx.fillStyle = f.kind === 'arr' ? '#facc15' : '#22d3ee';
@@ -24074,6 +24062,13 @@ function mount(pane){
   cv.addEventListener('pointercancel', endPtr);
   if(window.ResizeObserver) new ResizeObserver(function(){ resize(); }).observe(cv);
   pane.addEventListener('click', function(e){
+    var st = e.target.closest('[data-m],[data-p]');
+    if(st){
+      var up = st.hasAttribute('data-p'), v = (st.getAttribute(up ? 'data-p' : 'data-m')).split(':');
+      var c = cfg[v[0]], n = Math.max(0, Math.min(20, c[v[1]] + (up ? 1 : -1)));
+      c[v[1]] = n; if(n > 0) c.on = true;
+      renderSel(); return;
+    }
     var b = e.target.closest('[data-a]'); if(!b) return;
     var a = b.getAttribute('data-a');
     if(a === 'arr') spawn('arr');
@@ -24082,7 +24077,7 @@ function mount(pane){
     else if(a === 'zout') zoomAt(cv.width / 2, cv.height / 2, 1 / 1.25);
     else if(a === 'area'){ view.cx = DAC[0]; view.cy = DAC[1]; view.z = 1; }
     else if(a === 'full'){ var W = cv.width, H = cv.height; view.cx = MAP_W0 / 2; view.cy = MAP_H0 / 2; view.z = Math.min(W / MAP_W0, H / MAP_H0) / (Math.min(W, H) / (2 * 70 * SC)); }
-    else if(a === 'start') startQueue();
+    else if(a === 'start'){ startQueue(); pane.dispatchEvent(new Event('hsia-start')); }
     else if(a === 'stopq'){ queue = []; qEl.textContent = 'Queue বন্ধ'; }
     else running = !running;
   });
@@ -24143,6 +24138,7 @@ window.HSIA_APP_SIM = { mount: mount };
   }
   sBtn.addEventListener('click', function(){ full(sPane); });
   aBtn.addEventListener('click', function(){ full(aPane); });
+  aPane.addEventListener('hsia-start', function(){ full(aPane); });
   tabs.addEventListener('click', function(e){ if(e.target.closest('[data-mp]')){ restore(sPane); restore(aPane); } });
   var row2 = document.getElementById('mapTabs2');
   if(row2) row2.addEventListener('click', function(e){
