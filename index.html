@@ -22962,15 +22962,15 @@ var ROUTES = {
  B593:{col:'#4cc9f0', pts:[[380,1356],[484,1323,'NOKAT'],[805,1221,'BAVAN'],[950,1178,'AGUNO'],[1169,1105,'CML'],[1271,1071]], a:1, b:4,
        ea:{u:'Kolkata',f:'132.25 / 127.9'}, eb:{u:'Kolkata',f:'125.775'}},
  L507:{col:'#f78fb3', pts:[[417,1427],[508,1488,'AVPOP'],[985,1807,'ESDOT'],[1074,1866]], a:1, b:2,
-       ea:{u:'Kolkata',f:'120.575'}, eb:{u:'Kolkata',f:'120.575'}},
+       ea:{u:'Kolkata',f:'120.575/120.7'}, eb:{u:'Kolkata',f:'120.575/120.7'}},
  R472a:{id:'R472', lbl:'R472 AGODA–ATOGA', col:'#ff9f1c', pts:[[380,952],[380,805,'AGODA'],[370,764,'RAJ'],[611,616,'UDIRO'],[792,483,'ATOGA'],[953,387]], a:1, b:4,
        ea:{u:'Kolkata',f:'133.75'}, eb:{u:'Kolkata',f:'125.775'}},
  R472b:{id:'R472', lbl:'R472 BIPUL–AAT', col:'#ffb84d', pts:[[1338,413],[1373,516,'BIPUL'],[1281,788,'PAPLI'],[1212,924,'DOXAG'],[1184,952,'AAT'],[1150,985]], a:1, b:4,
-       ea:{u:'Guwahati',f:'120.5'}, eb:{u:'Kolkata',f:'125.775'}},
+       ea:{u:'Guwahati',f:'120.5/123.9'}, eb:{u:'Kolkata',f:'125.775'}},
  R598:{col:'#e0e0ff', pts:[[649,117,'AUVIT'],[578,199,'VANTU'],[473,311,'SDP'],[421,447,'VINAD'],[437,503,'MIGOP'],[380,805,'AGODA'],[380,870]], a:1, b:5,
        ea:{u:'Kolkata',f:'125.775'}, eb:{u:'Kolkata',f:'133.75'}},
  A462:{col:'#c77dff', pts:[[379,1334],[472,1277,'BEMAK'],[565,1220,'ABMJR'],[691,1107,'IBANU'],[742,1078,'OBLUX'],[807,1034,'IGPEN'],[923,961,'DAC']], a:1, b:6,
-       ea:{u:'Kolkata',f:'127.9'}, eb:{u:'Dhaka',f:'121.3'}}
+       ea:{u:'Kolkata',f:'132.25 / 127.9'}, eb:{u:'Dhaka',f:'121.3'}}
 };
 /* usual flying time (minutes) between two points, read from the hand-drawn chart: [from index, to index, minutes] in route point order */
 var LEGS = {A201:[[2,3,4]], G463:[[2,3,4],[3,6,10],[6,10,10],[10,12,6]], B465:[[1,3,20],[3,5,6]], B593:[[1,2,10]], L507:[[1,2,12]], R472a:[[1,2,1]]};
@@ -23102,9 +23102,9 @@ function putSet(o){ try{ localStorage.setItem(LS_SET, JSON.stringify(o)); }catch
 /* ---- turn a typed line into a template (flight specific words -> {PLACEHOLDERS}) and back ---- */
 function varsOf(fl, ctx){
   return {CS:spoken(fl.cs), CSR:fl.cs, TYPE:fl.type, DEP:fl.dep, ARR:fl.arr, ROUTE:fl.route.id, FL:String(fl.fl), SQ:fl.sq, FIX:fl.inName, EXIT:fl.outName,
-    PREV:fl.inU.u, PREVF:fl.inU.f, NEXT:fl.outU.u, NEXTF:fl.outU.f, DACF:'125.7', SPD:fl.spdTxt, NFL:String(fl.nfl || ''), OFL:String(fl.ofl || ''), CLIMB:fl.climb || 'climb', MAXFL:String(fl.perf.hi), ETA:fl.eta, ETX:fl.etx, WPT:fl.nextName};
+    PREV:fl.inU.u, PREVF:fl.inU.f, NEXT:fl.outU.u, NEXTF:String(fl.outU.f).split('/')[0].trim(), DACF:'125.7', SPD:fl.spdTxt, NFL:String(fl.nfl || ''), OFL:String(fl.ofl || ''), CLIMB:fl.climb || 'climb', MAXFL:String(fl.perf.hi), ETA:fl.eta, ETX:fl.etx, WPT:fl.nextName};
 }
-function fill(t, v){ return t.replace(/\{([A-Z]+)\}/g, function(m, k){ return v[k] != null ? v[k] : m; }); }
+function fill(t, v){ if(v && v.NEXTF && v.NEXTF !== '') t = t.replace(/(contact\s+(?!Dhaka\b)[A-Za-z]+\s+)\d{3}\.\d{2,3}(?:\s*\/\s*\d{3}\.\d+)?/gi, '$1{NEXTF}');   /* handover freq always comes from the route table, never a typed number */ return t.replace(/\{([A-Z]+)\}/g, function(m, k){ return v[k] != null ? v[k] : m; }); }
 function templatize(t, v){
   var pairs = [['flight level ' + v.NFL,'flight level {NFL}'],['FL' + v.NFL,'FL{NFL}'],['flight level ' + v.OFL,'flight level {OFL}'],[v.CLIMB,'{CLIMB}'],[v.CS,'{CS}'],[v.CSR,'{CSR}'],['flight level ' + v.FL,'flight level {FL}'],['FL' + v.FL,'FL{FL}'],[v.ROUTE,'{ROUTE}'],[v.FIX,'{FIX}'],[v.EXIT,'{EXIT}'],[v.NEXT + ' on ' + v.NEXTF,'{NEXT} on {NEXTF}'],[v.NEXTF,'{NEXTF}'],[v.NEXT,'{NEXT}'],[v.PREV,'{PREV}'],[v.DACF,'{DACF}'],[v.SPD,'{SPD}'],[v.SQ,'{SQ}'],[v.DEP,'{DEP}'],[v.ARR,'{ARR}'],[v.TYPE,'{TYPE}'],[v.ETA,'{ETA}'],[v.ETX,'{ETX}']];
   pairs = pairs.filter(function(p){ return p[0] && String(p[0]).length > 1 && !/^(flight level |FL)$/.test(String(p[0])); }).sort(function(a, b){ return String(b[0]).length - String(a[0]).length; });
@@ -23792,7 +23792,7 @@ window.HSIA_SIM = {mount:mount};
   var tabs = document.getElementById('mapTabs'), box = document.getElementById('mapPanes'); if(!tabs || !box || !window.HSIA_SIM) return;
   if(document.getElementById('mapTabs2')) return;
   var row2 = document.createElement('div'); row2.className = 'iflow-tabs'; row2.id = 'mapTabs2';
-  row2.innerHTML = '<button type="button" class="iflow-tab-btn" id="mapSimBtn">Simulation</button>';
+  row2.innerHTML = '<button type="button" class="iflow-tab-btn" id="mapSimBtn">Simulation (AREA)</button>';
   tabs.parentNode.insertBefore(row2, box);
   var pane = document.createElement('div'); pane.className = 'mp-pane'; pane.id = 'mapPaneSim'; box.appendChild(pane);
   var btn = row2.firstChild, mounted = false;
@@ -23807,6 +23807,222 @@ window.HSIA_SIM = {mount:mount};
   window.hsiaShowMapTab = function(id){ btn.classList.remove('active'); pane.classList.remove('mp-active'); if(oldShow) oldShow(id); };
 })();
 
+
+/* Maps window: Simulation (APP) tab - engine (map 1 coordinates, arrival/departure only) */
+/* Simulation (APP): arrival / departure approach simulator on map 1 coordinates. Operating area = 50 NM ring around Dhaka (DAC). */
+(function(){
+'use strict';
+var DAC = [4111, 5704], SC = 26.62, R25 = 25 * SC, R50 = 50 * SC;
+var P = {AAT:[5326,5640],ABMJR:[2384,6914],ADMIL:[5023,6777],AGODA:[1507,4944],AGOKO:[4544,5919],AGOTI:[3710,6165],AGSIB:[4460,5633],AGUNO:[4212,6715],AKEVO:[3627,6107],APAGO:[7339,8344],ATEMI:[3295,5592],ATOGA:[3461,3412],AUVIT:[2783,1675],AVDAX:[6898,8306],AVKAS:[3768,5204],AVLED:[7020,9190],AVNAK:[1319,4879],AVNUL:[6363,8914],AVPOP:[2111,8187],BASEX:[2313,3410],BAVAN:[3526,6922],BELKU:[2991,4921],BEMAK:[1943,7185],BIKIK:[301,4200],BIPUL:[6222,3573],BL:[3944,7394],BOGEP:[4168,5350],BOGOP:[2931,1440],BONSI:[3825,5610],BUXIL:[4413,5840],CHILA:[7604,8051],CML:[5252,6368],CTG:[6192,8249],CXB:[6406,9514],DAKID:[5593,8173],DOXAG:[5459,5510],EKVIN:[3413,5232],ELBOM:[4506,6434],ENKUB:[4034,6206],ESDOT:[4379,9701],FIRSI:[3965,5497],FOMING:[4313,5630],GGT:[5849,1974],GIVOX:[3587,5830],GOLIX:[4722,6753],GURKI:[4419,5772],GURSO:[4104,6413],GUSBA:[5599,8425],HORIN:[3871,5347],HS009:[3425,6587],HS015:[3321,6400],HS025:[3444,5717],IBANU:[2980,6380],IBAPA:[5675,3548],IDALO:[3849,5782],IDLOX:[2895,5271],IDRUM:[3570,5567],IGLIP:[3888,6277],IGPEN:[3533,6033],IKIPI:[5520,4566],IKOGU:[3033,6464],IS:[2065,5216],ISGAL:[3963,5934],JSR:[2247,6743],KAKBO:[4036,7083],KANDI:[4584,6265],KAWLA:[4259,5577],KIMUX:[3872,6071],LAGEL:[3278,5240],LALMT:[2721,2399],LATIM:[4670,5316],LOTMI:[4324,6831],LUBNO:[4710,6285],MEGHA:[4239,5860],MEPAR:[6305,5460],MEXIV:[3611,5362],MIGOP:[1774,3507],MUNEM:[3877,5837],NAGAR:[6387,4820],NIKLI:[4845,5149],NIVEL:[4490,5224],NUPUR:[4846,6909],OBLUX:[3225,6240],OKVEN:[3317,5858],OLROK:[4319,6504],ONEKA:[5830,7744],ONIVU:[4811,6531],OPEXI:[4080,6092],OPLAS:[3531,5518],OPORA:[3573,6064],ORUMI:[4022,5232],PABNA:[6656,8872],PADMA:[4175,6034],PALKI:[4290,5939],PAPLI:[5785,4863],POLOT:[5770,2867],PORUN:[6052,4383],RAJ:[1456,4749],RAJEN:[4124,5388],REDAP:[885,4006],RIDMO:[3724,5456],SDP:[1945,2596],SEKVU:[3705,5939],SETAR:[4493,6327],SUMAG:[1872,7724],SYT:[6246,3904],TANAP:[6672,8758],TEBID:[653,4352],TEGAK:[3202,5149],THAKN:[1076,2185],TUMPA:[4395,6067],TUPLO:[5881,4258],TURAG:[4043,5574],UDIRO:[2600,4046],VANTU:[2447,2064],VINAD:[1700,3242],VINET:[5623,8014]};
+/* domestic = Lower 126.7 / Approach 121.3 / Tower 118.3 ; international = Upper 125.7 / Approach 121.3 / Tower 118.3 */
+var FREQ = {upper:'125.7', lower:'126.7', app:'121.3', twr:'118.3'};
+/* Operating routes (arrival / departure). path = origin ... handover point ... DAC. origin 'SYN' = synthetic entry point beyond the handover point. */
+var ROUTES = [
+ {id:'G463-RAJ',  unit:'RAJ',  intl:false, path:['RAJ','IDLOX'],          ho:'IDLOX'},
+ {id:'G463-CTG',  unit:'CGP',  intl:false, path:['CTG','ONEKA','ADMIL'],  ho:'ADMIL'},
+ {id:'G463-CXB',  unit:'CXB',  intl:false, path:['CXB','ONEKA','ADMIL'],  ho:'ADMIL'},
+ {id:'W2-JSR',    unit:'JSR',  intl:false, path:['JSR','IBANU'],          ho:'IBANU'},
+ {id:'W3-SDP',    unit:'SDP',  intl:false, path:['SDP','TEGAK'],          ho:'TEGAK'},
+ {id:'W1-ZYL',    unit:'ZYL',  intl:false, path:['SYN','NIKLI'],          ho:'NIKLI'},
+ {id:'W9-BZL',    unit:'BZL',  intl:false, path:['SYN','KAKBO'],          ho:'KAKBO'},
+ {id:'A462-KOL',  unit:'Kolkata', intl:true, path:['BEMAK','ABMJR','IBANU','IKOGU'], ho:'IKOGU'}
+];
+/* origin for synthetic routes: 60 NM beyond the handover point, on the line from DAC */
+function pt(name){ return P[name]; }
+function routePts(r){
+  var out = [];
+  r.path.forEach(function(n){
+    if(n === 'SYN'){
+      var h = P[r.ho], dx = h[0] - DAC[0], dy = h[1] - DAC[1], L = Math.hypot(dx, dy);
+      out.push([h[0] + dx / L * 60 * SC, h[1] + dy / L * 60 * SC]);
+    } else out.push(P[n]);
+  });
+  out.push(DAC.slice());
+  return out;
+}
+var T = { /* R/T lines. Placeholders: {CS} callsign, {FREQ} frequency, {UNIT} controller unit. Edit freely later. */
+  hoPilot:'Contact {UNIT} {FREQ}, {CS}.',
+  hoCtrl:'{CS}, contact {UNIT} {FREQ}.',
+  landPilot:'Contact Tower {FREQ}, {CS}.',
+  landCtrl:'{CS}, contact Tower {FREQ}.'
+};
+var SPEED = 38, SHOW_LOG = 60;   /* px per second on map 1 (demo speed), log lines kept */
+function fill(t, v){ return t.replace(/\{([A-Z]+)\}/g, function(m,k){ return v[k] != null ? v[k] : m; }); }
+var CALLS = ['BG','BS','IGO','SVA','UBG','VQ'];
+var cnt = 100;
+function newCall(intl){ cnt += 7 + Math.floor(Math.random()*30); return (intl ? rnd(['IGO','SVA','AXB','UBG']) : rnd(['BG','BS','VQ'])) + (100 + cnt % 900); }
+function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+function mount(pane){
+  pane.innerHTML = '<div style="padding:8px;">' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+    '<b>Simulation (APP)</b>' +
+    '<button type="button" data-a="arr" class="sm-b2 sm-b">＋ Arrival</button>' +
+    '<button type="button" data-a="dep" class="sm-b2 sm-b">＋ Departure</button>' +
+    '<button type="button" data-a="pause" class="sm-b2 sm-b">⏯</button>' +
+    '<span style="color:#8B909B;font-size:12px;">অপারেটিং এরিয়া: 50 NM ring (25 NM ভেতরের রিং)</span></div>' +
+    '<canvas data-c="1" style="width:100%;height:420px;background:#0b1220;border-radius:8px;margin-top:8px;touch-action:none;"></canvas>' +
+    '<div data-l="1" style="font-size:13px;margin-top:8px;max-height:200px;overflow:auto;"></div></div>';
+  var cv = pane.querySelector('canvas'), logEl = pane.querySelector('[data-l]'), ctx = cv.getContext('2d');
+  var flights = [], logLines = [], running = true, last = 0, dpr = window.devicePixelRatio || 1;
+  function resize(){
+    var r = cv.getBoundingClientRect(); cv.width = Math.max(300, r.width * dpr); cv.height = Math.max(300, r.height * dpr);
+  }
+  function addLog(line){
+    logLines.push(line); if(logLines.length > SHOW_LOG) logLines.shift();
+    logEl.innerHTML = logLines.map(function(x){ return '<div>' + x + '</div>'; }).join('');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function spawn(kind){
+    var r = rnd(ROUTES), cs = newCall(r.intl), pts = routePts(r);
+    var hoRev = pts.length - 1 - (r.path.length - 1);        /* index of handover point in the reversed (departure) list */
+    var f = {cs:cs, r:r, kind:kind, pts:kind === 'arr' ? pts : pts.slice().reverse(), seg:0, t:0, hoIdx:kind === 'arr' ? r.path.length - 1 : hoRev, stage:'', freq:'', unit:''};
+    if(kind === 'arr'){
+      f.stage = r.intl ? 'upper' : 'lower'; f.freq = r.intl ? FREQ.upper : FREQ.lower; f.unit = r.intl ? 'Upper' : 'Lower';
+      addLog('<b>' + cs + '</b> ' + f.unit + ' ' + f.freq + ' — ' + r.id + ' arrival');
+    } else {
+      f.stage = 'twr'; f.freq = FREQ.twr; f.unit = 'Tower';
+      addLog('<b>' + cs + '</b> Tower ' + f.freq + ' — ' + r.id + ' departure');
+    }
+    flights.push(f);
+  }
+  function hand(f, unitName, freq){
+    f.freq = freq; f.unit = unitName;
+    addLog('ATC: ' + fill(T.hoCtrl, {CS:f.cs, UNIT:unitName, FREQ:freq}));
+    addLog('PLT: ' + fill(T.hoPilot, {CS:f.cs, UNIT:unitName, FREQ:freq}));
+  }
+  function step(f, dt){
+    var d = SPEED * dt, p = f.pts;
+    while(d > 0 && f.seg < p.length - 1){
+      var a = p[f.seg], b = p[f.seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      var rem = L - f.t;
+      if(d >= rem){ d -= rem; f.t = 0; f.seg++; } else { f.t += d; d = 0; }
+    }
+    var last = f.seg >= p.length - 1;
+    var a2 = p[Math.min(f.seg, p.length - 2)], b2 = p[Math.min(f.seg + 1, p.length - 1)];
+    var L2 = Math.max(1, Math.hypot(b2[0] - a2[0], b2[1] - a2[1])), u = last ? 1 : f.t / L2;
+    f.x = last ? p[p.length-1][0] : a2[0] + (b2[0] - a2[0]) * u;
+    f.y = last ? p[p.length-1][1] : a2[1] + (b2[1] - a2[1]) * u;
+    var nm = Math.hypot(f.x - DAC[0], f.y - DAC[1]) / SC;
+    if(f.kind === 'arr'){
+      if((f.stage === 'lower' || f.stage === 'upper') && (f.seg >= f.hoIdx || nm <= 50)){
+        f.stage = 'app'; hand(f, 'Approach', FREQ.app);
+      }
+      if(last && f.stage === 'app'){
+        f.stage = 'twr'; f.freq = FREQ.twr; f.unit = 'Tower';
+        addLog('ATC: ' + fill(T.landCtrl, {CS:f.cs, FREQ:FREQ.twr}));
+        addLog('PLT: ' + fill(T.landPilot, {CS:f.cs, FREQ:FREQ.twr}));
+        f.gone = true;
+      }
+    } else {
+      if(f.stage === 'twr' && nm > 10){ f.stage = 'app'; hand(f, 'Approach', FREQ.app); }
+      if(f.stage === 'app' && f.seg >= f.hoIdx){ f.stage = f.r.intl ? 'upper' : 'lower'; hand(f, f.r.intl ? 'Upper' : 'Lower', f.r.intl ? FREQ.upper : FREQ.lower); }
+      if(last) f.gone = true;
+    }
+  }
+  function draw(){
+    var W = cv.width, H = cv.height;
+    var k = Math.min(W, H) / (2 * 70 * SC);   /* canvas px per map-1 px */
+    function sx(x){ return (x - DAC[0]) * k + W / 2; }
+    function sy(y){ return (y - DAC[1]) * k + H / 2; }
+    ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0b1220'; ctx.fillRect(0,0,W,H);
+    ctx.lineWidth = 1 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.7)';
+    [R25, R50].forEach(function(R){ ctx.beginPath(); ctx.arc(sx(DAC[0]), sy(DAC[1]), R * k, 0, 6.2832); ctx.stroke(); });
+    ROUTES.forEach(function(r){
+      ctx.strokeStyle = r.intl ? 'rgba(96,165,250,.5)' : 'rgba(250,204,21,.5)';
+      var p = routePts(r); ctx.beginPath(); p.forEach(function(q, i){ i ? ctx.lineTo(sx(q[0]), sy(q[1])) : ctx.moveTo(sx(q[0]), sy(q[1])); }); ctx.stroke();
+    });
+    ctx.fillStyle = '#ff4d6d'; ctx.font = (11 * dpr) + 'px sans-serif';
+    Object.keys(P).forEach(function(n){
+      var q = P[n], nm = Math.hypot(q[0]-DAC[0], q[1]-DAC[1]) / SC;
+      if(nm > 50) return;
+      ctx.beginPath(); ctx.arc(sx(q[0]), sy(q[1]), 2.5 * dpr, 0, 6.2832); ctx.fill();
+      ctx.fillText(n, sx(q[0]) + 4 * dpr, sy(q[1]) - 3 * dpr);
+    });
+    ctx.fillStyle = '#fff'; ctx.fillText('DAC', sx(DAC[0]) + 6*dpr, sy(DAC[1]) + 12*dpr);
+    flights.forEach(function(f){
+      if(f.x == null) return;
+      ctx.fillStyle = f.kind === 'arr' ? '#facc15' : '#22d3ee';
+      ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), 4 * dpr, 0, 6.2832); ctx.fill();
+      ctx.fillText(f.cs + ' ' + f.unit + ' ' + f.freq, sx(f.x) + 6*dpr, sy(f.y) + 12*dpr);
+    });
+  }
+  function loop(now){
+    var dt = last ? Math.min(0.2, (now - last) / 1000) : 0; last = now;
+    if(running){
+      flights.forEach(function(f){ if(!f.gone) step(f, dt); });
+      flights = flights.filter(function(f){ return !f.gone; });
+    }
+    draw(); requestAnimationFrame(loop);
+  }
+  pane.addEventListener('click', function(e){
+    var b = e.target.closest('[data-a]'); if(!b) return;
+    var a = b.getAttribute('data-a');
+    if(a === 'arr') spawn('arr'); else if(a === 'dep') spawn('dep'); else running = !running;
+  });
+  resize(); window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+  return {spawn: spawn};
+}
+window.HSIA_APP_SIM = { mount: mount };
+})();
+
+(function(){
+  var row2 = document.getElementById('mapTabs2'), box = document.getElementById('mapPanes'), tabs = document.getElementById('mapTabs');
+  if(!row2 || !box || !tabs || document.getElementById('mapSimAppBtn') || !window.HSIA_APP_SIM) return;
+  var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'iflow-tab-btn'; b2.id = 'mapSimAppBtn'; b2.textContent = 'Simulation (APP)';
+  row2.appendChild(b2);
+  var pane = document.createElement('div'); pane.className = 'mp-pane'; pane.id = 'mapPaneSimApp';
+  box.appendChild(pane);
+  var mounted = false;
+  function activate(){
+    tabs.querySelectorAll('.iflow-tab-btn').forEach(function(x){ x.classList.remove('active'); });
+    row2.querySelectorAll('.iflow-tab-btn').forEach(function(x){ x.classList.remove('active'); });
+    box.querySelectorAll('.mp-pane').forEach(function(x){ x.classList.remove('mp-active'); });
+    b2.classList.add('active'); pane.classList.add('mp-active');
+    if(!mounted){ mounted = true; window.HSIA_APP_SIM.mount(pane); }
+  }
+  b2.addEventListener('click', activate);
+  var mapSim = document.getElementById('mapSimBtn');
+  if(mapSim) mapSim.addEventListener('click', function(){ b2.classList.remove('active'); pane.classList.remove('mp-active'); });
+  tabs.addEventListener('click', function(e){ if(e.target.closest('[data-mp]')){ b2.classList.remove('active'); pane.classList.remove('mp-active'); } });
+})();
+
+/* Simulation tabs open full screen (AREA and APP). A small ✕ returns to the normal map view. */
+(function(){
+  var tabs = document.getElementById('mapTabs'), box = document.getElementById('mapPanes');
+  var sBtn = document.getElementById('mapSimBtn'), aBtn = document.getElementById('mapSimAppBtn');
+  var sPane = document.getElementById('mapPaneSim'), aPane = document.getElementById('mapPaneSimApp');
+  if(!tabs || !box || !sBtn || !aBtn || !sPane || !aPane) return;
+  var CSS_FULL = 'position:fixed;inset:0;z-index:2147483000;background:#0b1220;overflow:auto;padding:env(safe-area-inset-top,0px) 6px env(safe-area-inset-bottom,0px);box-sizing:border-box;';
+  function addClose(p){
+    if(p.querySelector('.hsia-fs-x')) return;
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'hsia-fs-x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Close');
+    x.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:2147483001;width:40px;height:40px;border-radius:50%;border:1px solid #454444;background:#262525;color:#F0F1F3;font-size:18px;';
+    x.addEventListener('click', function(e){ e.stopPropagation(); restore(p); });
+    p.appendChild(x);
+  }
+  function restore(p){
+    p.style.cssText = ''; p.classList.remove('hsia-full');
+    var x = p.querySelector('.hsia-fs-x'); if(x) x.remove();
+    document.body.style.overflow = '';
+  }
+  function full(p){
+    setTimeout(function(){
+      p.style.cssText = CSS_FULL; p.classList.add('hsia-full');
+      document.body.style.overflow = 'hidden';
+      addClose(p);
+    }, 0);
+  }
+  sBtn.addEventListener('click', function(){ full(sPane); });
+  aBtn.addEventListener('click', function(){ full(aPane); });
+  tabs.addEventListener('click', function(e){ if(e.target.closest('[data-mp]')){ restore(sPane); restore(aPane); } });
+  var row2 = document.getElementById('mapTabs2');
+  if(row2) row2.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    if(b !== sBtn && b !== aBtn){ restore(sPane); restore(aPane); }
+  });
+})();
 </script>
 
 <script>
