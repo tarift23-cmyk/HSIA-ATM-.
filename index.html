@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261212-120000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261212-180000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -165,23 +165,94 @@
     if(document.body && /(^|\s)(qbm-printing|xf-printing)(\s|$)/.test(document.body.className)) return false;
     return !document.querySelector('.modal-overlay.show');
   }
-  function check(atLoad){
-    if(busy) return; busy = true; lastCheck = Date.now();
-    var s = rflGet(), retry = false;
-    if(atLoad && s && (!s.at || Date.now() - s.at > 90000)){ rflSet(null); s = null; }   // stale marker from an earlier session
-    fetchStamp().then(function(stamp){
-      if(!stamp || stamp === (window.HSIA_BUILD || '')){ rflSet(null); return; }          // newest already (or nothing to compare): no action
-      s = s || { start: Date.now(), n: 0 };
-      if(Date.now() - s.start > RFL_MAX){ rflSet(null); return; }                          // gave up quietly; the next open tries again
-      s.at = Date.now(); s.n = (s.n || 0) + 1; rflSet(s);
-      var go = function(){ forceReload(true); };
-      if(atLoad || quiet()) setTimeout(go, atLoad ? Math.min(300 * (s.n - 1), 5000) : 0);
-      else retry = true;                                                                    // user is busy in a window: look again shortly
-    }).catch(function(){}).then(function(){
-      busy = false;
-      if(retry) setTimeout(function(){ check(false); }, 15000);
+  /* ---- Background version watch ----
+     Every 2 s (only while the app is on screen and online) a tiny HEAD request asks whether index.html changed on the server.
+     Changed -> read the build stamp. Newer -> download the whole new page quietly first, and only when it has arrived complete
+     switch to it ONCE, at a moment the person is not busy. If the old copy still comes up, try again with growing pauses. */
+  var POLL = 2000, IDLE = 8000, WAITS = [0, 10000, 20000, 45000, 90000, 180000];
+  var TRY = 'HSIA_UPD_TRY', POS = 'HSIA_UPD_POS';
+  var seenSig = '', ready = null, applying = false, lastTouch = 0, lastFull = 0, noHead = false;
+  ['pointerdown','pointermove','touchstart','touchmove','touchend','wheel','keydown','input'].forEach(function(n){
+    document.addEventListener(n, function(){ lastTouch = Date.now(); }, { capture:true, passive:true });
+  });
+  function newer(st){ return !!st && st > (window.HSIA_BUILD || ''); }   /* stamps are YYYYMMDD-HHMMSS; an older CDN copy never counts */
+  function timed(opts, ms){
+    var ac = (window.AbortController ? new AbortController() : null), t = ac ? setTimeout(function(){ ac.abort(); }, ms) : 0;
+    opts.cache = 'no-store'; if(ac) opts.signal = ac.signal;
+    return { run: function(fn){ return fetch(bust(), opts).then(fn).then(function(v){ clearTimeout(t); return v; }, function(e){ clearTimeout(t); throw e; }); } };
+  }
+  function headSig(){
+    return timed({ method:'HEAD' }, 5000).run(function(r){
+      if(!r.ok) throw new Error('http');
+      return r.headers.get('etag') || r.headers.get('last-modified') || '';
     });
   }
+  function download(stamp){
+    return timed({}, 120000).run(function(r){
+      if(!r.ok) throw new Error('http');
+      return r.text().then(function(t){
+        var st = stampOf(t);
+        if(st < stamp || !/<\/html>\s*$/i.test(t)) throw new Error('incomplete');
+        ready = { stamp: st, html: t };
+      });
+    });
+  }
+  function lookAtStamp(sig){
+    return fetchStamp().then(function(st){
+      if(newer(st)){ if(ready && ready.stamp >= st){ seenSig = sig; return; } return download(st).then(function(){ seenSig = sig; }); }
+      if(st){ seenSig = sig; try{ sessionStorage.removeItem(TRY); }catch(e){} }
+    });
+  }
+  function check(){
+    if(busy || applying || document.hidden || navigator.onLine === false) return;
+    busy = true; lastCheck = Date.now();
+    var job = noHead
+      ? (Date.now() - lastFull > 30000 ? (lastFull = Date.now(), lookAtStamp('')) : Promise.resolve())
+      : headSig().then(function(sig){
+          if(!sig){ noHead = true; return; }
+          if(sig !== seenSig) return lookAtStamp(sig);
+        });
+    job.catch(function(){}).then(function(){ busy = false; apply(); });
+  }
+  function free(){
+    if(!quiet()) return false;
+    if(document.querySelector('.hsia-full')) return false;   /* a full-screen simulation is open */
+    return document.hidden || Date.now() - lastTouch > IDLE;
+  }
+  function apply(){
+    if(!ready || applying || !free()) return;
+    var t = null; try{ t = JSON.parse(sessionStorage.getItem(TRY)); }catch(e){}
+    if(!t || t.stamp !== ready.stamp) t = { stamp: ready.stamp, n: 0, at: 0 };
+    if(Date.now() - t.at < WAITS[Math.min(t.n, WAITS.length - 1)]) return;
+    applying = true; t.n++; t.at = Date.now();
+    try{ sessionStorage.setItem(TRY, JSON.stringify(t)); sessionStorage.setItem(POS, String(window.scrollY || 0)); }catch(e){}
+    storeCopy(ready.html).then(function(){
+      if(!free()){ applying = false; return; }   /* the person started doing something meanwhile */
+      try{ var u = new URL(location.href); u.searchParams.set('_r', String(Date.now())); location.replace(u.href); }
+      catch(e){ location.reload(); }
+    });
+  }
+  /* put the downloaded page over every saved copy of the old one, so the service worker cannot fall back to the old page */
+  function storeCopy(html){
+    if(!window.caches || !caches.keys) return Promise.resolve();
+    var dir = new URL('./', base()).pathname;
+    function isPage(url){ var p = new URL(url).pathname; return p === dir || p === dir + 'index.html'; }
+    function page(){ return new Response(html, { headers:{ 'Content-Type':'text/html; charset=utf-8' } }); }
+    return caches.keys().then(function(names){
+      return Promise.all(names.map(function(n){
+        return caches.open(n).then(function(c){
+          return c.keys().then(function(reqs){
+            return Promise.all(reqs.filter(function(q){ return isPage(q.url); }).map(function(q){ return c.put(q, page()); }));
+          });
+        });
+      }));
+    }).catch(function(){});
+  }
+  /* after an update, go back to the same place on the page */
+  try{
+    var y = Number(sessionStorage.getItem(POS)); sessionStorage.removeItem(POS);
+    if(y > 0) window.addEventListener('load', function(){ setTimeout(function(){ if(!lastTouch) window.scrollTo(0, y); }, 400); });
+  }catch(e){}
   /* ---- Fresh start: every time the page is OPENED (new tab / app launch, or coming back after 30+ min away) it reloads itself ONCE
      straight from the network (browser + service-worker caches dropped), so nobody keeps running an old or half-loaded copy.
      Skipped when: offline, data-saver / 2G, or the server does not answer within 2.5 s (slow net) -> the page just keeps running as it is.
@@ -250,14 +321,10 @@
     }
     setTimeout(look, 5000);
   })();
-  check(true);
-  // coming back to the front: look for a newer uploaded version right away (quietly retried until the newest runs)
-  document.addEventListener('visibilitychange', function(){
-    if(document.hidden || Date.now() - lastCheck < 15*1000) return;
-    check(false);
-  });
-  window.addEventListener('online', function(){ if(Date.now() - lastCheck > 30000) check(false); });
-  setInterval(function(){ if(!document.hidden && Date.now() - lastCheck > 10*60*1000) check(false); }, 60*1000);
+  check();
+  setInterval(check, POLL);
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) apply(); else check(); });
+  window.addEventListener('online', check);
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
