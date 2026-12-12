@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261212-220000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261212-230000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -23560,6 +23560,13 @@ function mount(root){
   }
 
   /* ---------- dialogue ---------- */
+  /* squawk is not normally said: only an occasional flight (about 1 in 10) gets it */
+  function sqText(fo, t){
+    if(fo.useSq == null) fo.useSq = Math.random() < .1;
+    if(fo.useSq) return t;
+    t = String(t).replace(/\bsquawk(?:ing)?\s+(?:\{SQ\}|\d{4})\s*,?\s*/gi, '').replace(/,\s*(?=[.!?]|$)/g, '').trim();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
   function fire(fo, st){
     fo.eta = hhmm(fo.spawn + tAtD(fo, fo.dE)); fo.etx = hhmm(fo.spawn + tAtD(fo, fo.dX));
     var v = varsOf(fo), samples = lib[st.k] || [];
@@ -23567,7 +23574,7 @@ function mount(root){
     if(must){ openTeach(fo, st, v); return; }
     var idx = samples.length ? Math.floor(Math.random() * samples.length) : null;
     var src = idx !== null ? samples[idx].lines : DEF[st.k].map(function(l){ return {r:l[0], t:l[1]}; });
-    speakLines(fo, st, src.map(function(l){ return {r:l.r, t:fill(l.t, v)}; }), idx);
+    speakLines(fo, st, src.map(function(l){ return {r:l.r, t:fill(sqText(fo, l.t), v)}; }), idx);
   }
   function who(role, fo, st){ if(role === 'P') return fo.cs; if(role === 'D') return 'Dhaka'; var u = (st.k === 's1' || st.k === 's2') ? fo.inU.u : fo.outU.u; return u; }
   var talkFo = null, talkEnd = 0, curTalk = null, speaking = 0;
@@ -23705,7 +23712,7 @@ function mount(root){
       row.innerHTML = '<select class="sm-sel">' + roleOpts(fo, st, r) + '</select><button type="button" class="sm-mic sm-b" title="বলে লিখুন">🎤</button><button type="button" class="sm-x" title="মুছুন">✕</button><textarea rows="2"></textarea>';
       var ta = row.querySelector('textarea'); ta.value = t; bindMic(row.querySelector('.sm-mic'), ta); box.appendChild(row);
     }
-    (edit ? opts.lines.map(function(l){ return [l.r, l.t]; }) : DEF[st.k].map(function(l){ return [l[0], fill(l[1], v)]; })).forEach(function(l){ addRow(l[0], l[1]); });
+    (edit ? opts.lines.map(function(l){ return [l.r, l.t]; }) : DEF[st.k].map(function(l){ return [l[0], fill(sqText(fo, l[1]), v)]; })).forEach(function(l){ addRow(l[0], l[1]); });
     modal.querySelector('.sm-addl').onclick = function(){ addRow('P', ''); };
     modal.addEventListener('click', function(e){
       var x = e.target.closest('.sm-x'); if(x){ x.parentNode.remove(); return; }
