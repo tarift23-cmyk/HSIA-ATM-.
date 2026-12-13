@@ -1092,7 +1092,7 @@
 .sm-clock{ font:600 12px ui-monospace,monospace; color:var(--muted,#9aa5b1); }
 .sm-prog{ height:4px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; margin-bottom:6px; }
 .sm-prog i{ display:block; height:100%; width:0; background:#22d3ee; }
-.sm-cv{ position:sticky; top:0; z-index:5; height:min(50vh,420px); border-radius:10px; overflow:hidden; border:1px solid var(--border,#3a3a3e); background:#111; }
+.sm-cv{ position:sticky; top:0; z-index:5; height:min(68vh,560px); border-radius:10px; overflow:hidden; border:1px solid var(--border,#3a3a3e); background:#111; }
 .sm-cv canvas{ display:block; }
 .sm-msg{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#9aa5b1; text-align:center; padding:20px; }
 .sm-log-h{ display:flex; align-items:center; gap:8px; margin:10px 0 4px; }
@@ -1127,6 +1127,15 @@
 #smMic.sm-mic-on{ background:#dc2626; border-color:#ef4444; color:#fff; animation:smMicP 1.2s infinite; }
 @keyframes smMicP{ 50%{ opacity:.6; } }
 .sm-vw{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; padding:4px 8px; font-size:12px; }
+/* full-screen map: the map stays fixed behind; the bars, dialogue and level boxes float over it, see-through */
+.sm-run > .sm-cv{ position:sticky; top:0; height:100vh; margin-bottom:-100vh; z-index:0; border:none; border-radius:0; }
+.sm-run > .sm-cv.sm-small{ height:100vh; margin-bottom:-100vh; }
+.sm-run > *:not(.sm-cv){ position:relative; z-index:2; }
+.sm-run .sm-bar, .sm-run .sm-vw, .sm-run .sm-prog{ background:rgba(8,12,18,.35); }
+.sm-run .sm-dock{ background:rgba(8,12,18,.42) !important; backdrop-filter:blur(4px); border-color:rgba(255,255,255,.18) !important; }
+.sm-run .sm-mc{ background:rgba(16,20,28,.55) !important; backdrop-filter:blur(4px); }
+.sm-run .sm-log{ background:rgba(8,12,18,.62); max-height:38vh; overflow:auto; }
+#smCtl{ max-height:50vh; overflow:auto; }
 #smMic{ user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
 .sm-tk{ border:1px solid #fde04788; border-radius:10px; padding:8px; background:rgba(253,224,71,.07); }
 .sm-tl{ padding:3px 0; font-size:12.5px; line-height:1.5; }
@@ -23298,8 +23307,7 @@ function loadMap1(){
   if(m1Info) return Promise.resolve();
   return fetch('pdfs/info.json', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('missing'); return r.json(); })
     .then(function(j){ if(!j || !j.levels || !j.levels.length) throw new Error('missing'); m1Info = j; })
-     .then(function(){ return fetch('pdfs/nolabel/info.json', {cache:'no-cache'}).then(function(r){ m1NoLbl = r.ok; }).catch(function(){ m1NoLbl = false; }); })
-     .then(function(){ window.dispatchEvent(new Event('m1ready')); });
+     .then(function(){ fetch('pdfs/nolabel/info.json', {cache:'no-cache'}).then(function(r){ m1NoLbl = r.ok; }).catch(function(){ m1NoLbl = false; }).then(function(){ window.dispatchEvent(new Event('m1ready')); }); });
 }
 function m1Level(ctx, n, view, w, h){
   var lv = m1Info.levels[n], f = M1.w / lv.w, T = m1Info.tile, sx = f / M1.kx * view.s, sy = f / M1.ky * view.s;   /* screen px per tile-image px */
@@ -23594,7 +23602,8 @@ function mount(root){
     addLog('', '', S.diff === 'hard' ? '— 🔴 চ্যালেঞ্জিং: আগাম সতর্কতা বন্ধ। রাডার দেখে নিজে কনফ্লিক্ট খুঁজে বের করো —' : '— ATC separation: ' + sepInfo.chg + 'টি লেভেল পরিবর্তন, ' + sepInfo.dly + 'বার ডিলে' + (sepInfo.left ? ', ' + sepInfo.left + 'টি বাকি (ট্রাফিক বেশি)' : '') + ' —', true);
     setup.hidden = true; run.hidden = false; running = true; setPP(); youInit();
     sizeCv(); msg.textContent = 'Map লোড হচ্ছে…'; msg.style.display = '';
-    (S.map === 'map1' ? loadMap1() : loadBg()).then(function(){ msg.style.display = 'none'; fit(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); })
+    fit(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    (S.map === 'map1' ? loadMap1() : loadBg()).then(function(){ msg.style.display = 'none'; fit(); })
     .catch(function(e){ msg.textContent = e && e.message === 'missing' ? (S.map === 'map1' ? 'Map 1 (pdfs/info.json) পাওয়া যায়নি।' : 'pdfs/map2.pdf পাওয়া যায়নি।') : 'Map লোড করা যায়নি (ইন্টারনেট দরকার)।'; });
   }
   function stop(){ stopMic(); running = false; cancelAnimationFrame(raf); closeModal(); cancelSpeech(); run.hidden = true; setup.hidden = false; drawSetup(); }
@@ -23639,7 +23648,7 @@ function mount(root){
     raf = requestAnimationFrame(tick);
     if(!last) last = ts; var dt = Math.min(.1, (ts - last) / 1000); last = ts;
     var fd = dt * 1000; PERF.ema = PERF.ema ? PERF.ema * .95 + fd * .05 : fd;
-    if(!PERF.low && PERF.ema > 42){ PERF.slow += fd; if(PERF.slow > 4000){ setLow(true); PERF.slow = 0; } } else PERF.slow = 0;
+    if(!PERF.low && PERF.ema > 60){ PERF.slow += fd; if(PERF.slow > 5000){ setLow(true); PERF.slow = 0; } } else PERF.slow = 0;
     if(!paused && !teaching && !(S.voice && S.freeze && speaking > 0)){
       var sdt = dt * speed, n = Math.max(1, Math.ceil(sdt / .25)), h = sdt / n;
       for(var q = 0; q < n; q++){ if(!step(h)) break; if(paused || teaching || (S.voice && S.freeze && speaking > 0)) break; }
@@ -23927,7 +23936,7 @@ function mount(root){
     var on = S.ctl === 'you', y = $('smYou'), mb = $('smMic');
     y.hidden = !on; mb.hidden = !on; recStop(); youHL = null; setMicUi(); youNote('');
     if(!on) return;
-    if(micSupported()){ micOnUser = true; wLoad(); if(wh.state === 'ready') wStart(); youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন'); }
+    if(micSupported()){ micOnUser = true; setTimeout(function(){ if(S.ctl === 'you' && running) vLoad(); }, 3000); if(wh.state === 'ready') wStart(); youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন'); }
     else youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করে কমান্ড দিন।');
   }
   /* spoken digits -> numbers: "one three two decimal seven five" -> 132.75 ; spelled letters -> code: "alpha alpha tango" / "a a t" -> AAT */
@@ -24269,11 +24278,45 @@ function mount(root){
   var WH_BIG = 'onnx-community/whisper-large-v3-turbo';   /* WebGPU (desktop with a GPU): most accurate */
   var WH_SMALL = 'Xenova/whisper-small';                  /* WASM (phones / no GPU): good accuracy, smaller download */
   var wh = {pipe:null, state:'idle'};
-  var WRATE = 16000, WSIL = .4, WMIN = .5, WMAX = 25;   /* sample rate, silence that ends a sentence, shortest / longest sentence (s) */
+  var WRATE = 16000, WSIL = .3, WMIN = .4, WMAX = 25;   /* sample rate, silence that ends a sentence, shortest / longest sentence (s) */
   var wCtx = null, wStream = null, wProc = null, wSrc = null, wOn = false, wNoise = .004;
   var wBuf = [], wPre = [], wLen = 0, wSpeech = false, wSilent = 0, wQueue = [], wBusy = false;
   var WHALLU = /^(thank you\.?|thanks\.?|thanks for watching\.?|you|bye\.?|okay\.?|\.+|\[.*\]|\(.*\))$/i;   /* Whisper's usual phantom words on silence */
   function micSupported(){ return !!SR || !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
+  /* ---- streaming engine: Vosk (Apache-2.0). It writes words while you are still speaking ---- */
+  var VK = {rec:null, state:'idle'};
+  var VOSK_LIB = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
+  function loadScriptOnce(src){ return new Promise(function(res, rej){ var sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function vLoad(){
+    if(VK.state !== 'idle') return;
+    VK.state = 'loading';
+    youLive('⏳ শোনার ইঞ্জিন লোড হচ্ছে… (প্রথমবার একটু সময় লাগবে)');
+    loadScriptOnce(VOSK_LIB).then(function(){
+      var V = window.Vosk || window.vosk;
+      if(!V) throw new Error('vosk library not found');
+      return V.createModel(new URL('models/vosk-en-in.tar.gz', location.href).href);
+    }).then(function(model){
+      VK.rec = new model.KaldiRecognizer(WRATE);
+      VK.rec.on('partialresult', function(m){ var p = m && m.result && m.result.partial; if(p) youLive('🎙️ ' + p); });
+      VK.rec.on('result', function(m){ var t = m && m.result && m.result.text; if(t && t.trim()) vDeliver(t.trim()); });
+      VK.state = 'ready';
+      youLive('🎙️ প্রস্তুত — কথা বললে সাথে সাথে লেখা আসবে');
+      if(wantMic()) wStart();
+    }).catch(function(){
+      VK.state = 'failed';
+      wStop();
+      youLive('⚠ দ্রুত ইঞ্জিন চালু হয়নি — ফোনের বিল্ট-ইন ভয়েস ব্যবহার হবে।');
+      if(wantMic()) recStart();
+    });
+  }
+  function vFeed(x){
+    if(!VK.rec) return;
+    try{
+      if(VK.rec.acceptWaveformFloat) VK.rec.acceptWaveformFloat(x, WRATE);
+      else { var b = wCtx.createBuffer(1, x.length, WRATE); b.copyToChannel(x, 0); VK.rec.acceptWaveform(b); }
+    }catch(er){}
+  }
+  function vDeliver(t){ if(isEcho(t)) return; youSay(t, null); }
   var micOnUser = true;   /* the mic is always on; the 🎙️ button toggles it */
   function wantMic(){ return micOnUser || pttDown || !!micFor; }
   function wLoad(){ if(wh.state !== 'idle') return; wh.state = 'loading'; wTry(0); }
@@ -24296,6 +24339,7 @@ function mount(root){
       "      pipe = await pipeline('automatic-speech-recognition', m.remote ? 'Xenova/' + m.name : m.name, {",
       "        device: 'wasm', dtype: 'q8',",
       "        progress_callback: function(p){ if(p && p.status === 'progress') self.postMessage({type:'progress', p: p.progress || 0}); } });",
+      "      try{ await pipe(new Float32Array(16000), {language:'english', task:'transcribe'}); }catch(er){}",
       "      self.postMessage({type:'ready'});",
       "    } else if(m.type === 'run'){",
       "      var opts = {language:'english', task:'transcribe'};",
@@ -24363,12 +24407,14 @@ function mount(root){
   function wFrame(raw){
     if(!wantMic() || speaking > 0 || Date.now() < muteUntil){ wBuf = []; wLen = 0; wSpeech = false; wPre = []; return; }
     var x = wDown(Float32Array.from(raw), wCtx.sampleRate), s2 = 0, i;
+    if(VK.state !== 'ready') return;
+    vFeed(x); return;
     for(i = 0; i < x.length; i++) s2 += x[i] * x[i];
     var rms = Math.sqrt(s2 / (x.length || 1)), dt = x.length / WRATE;
     if(!wSpeech) wNoise = wNoise * .97 + rms * .03;      /* adapts to the room's background noise */
     var thr = Math.max(.006, wNoise * 3.5);
     if(rms > thr){
-      if(!wSpeech){ wSpeech = true; wBuf = wPre; wLen = 0; wBuf.forEach(function(p){ wLen += p.length; }); wPre = []; }
+      if(!wSpeech){ wSpeech = true; youLive('🎙️ শুনছি…'); wBuf = wPre; wLen = 0; wBuf.forEach(function(p){ wLen += p.length; }); wPre = []; }
       wSilent = 0; wBuf.push(x); wLen += x.length;
     } else if(wSpeech){
       wBuf.push(x); wLen += x.length; wSilent += dt;
@@ -24382,6 +24428,7 @@ function mount(root){
     if(!parts.length || len / WRATE < WMIN) return;
     var a = new Float32Array(len), o = 0;
     parts.forEach(function(p){ a.set(p, o); o += p.length; });
+    youLive('⏳ বুঝছি…');
     while(wQueue.length >= 2) wQueue.shift();   /* a slow device skips old sentences instead of falling behind */
     wQueue.push(a); wPump();
   }
@@ -24419,9 +24466,11 @@ function mount(root){
   }
   /* one entry point for the mic: open-source engine first, browser recogniser only if the model failed */
   function recStart(){
-    if(wh.state === 'failed'){ if(SR) return webRecStart(); youLive('⚠ ভয়েস মডেল লোড হয়নি এবং এই ব্রাউজারে বিল্ট-ইন ভয়েস নেই।'); return; }
-    if(wh.state === 'idle') wLoad();
-    wStart();
+    if(VK.state === 'ready'){ wStart(); return; }
+    if(VK.state === 'idle'){ vLoad(); wStart(); return; }
+    if(VK.state === 'loading'){ wStart(); return; }
+    if(SR){ webRecStart(); return; }                          /* Vosk failed: the phone's own recogniser */
+    youLive('⚠ এই ফোনে ভয়েস চালু করা যাচ্ছে না — নিচের বক্সে টাইপ করুন।');
   }
   function recStop(){ wStop(); webRecStop(); }
 
@@ -24452,7 +24501,7 @@ function mount(root){
       if(rec === me){ rec = null; micOn = false; }
       setMicUi();
       /* the browser ends a session after a silence: restart it while the mic is still wanted */
-      if((pttDown || micFor) && S.ctl === 'you' && running){ setTimeout(function(){ if((pttDown || micFor) && !rec) recStart(); }, 150); }
+      if((pttDown || micFor || micOnUser) && S.ctl === 'you' && running){ setTimeout(function(){ if((pttDown || micFor || micOnUser) && !rec) recStart(); }, 150); }
     };
     try{ me.start(); }catch(e){ rec = null; micOn = false; setMicUi(); }
   }
