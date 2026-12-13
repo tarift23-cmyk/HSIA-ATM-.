@@ -23643,7 +23643,13 @@ function mount(root){
     return {x:a[0] + (b[0] - a[0]) * t, y:a[1] + (b[1] - a[1]) * t, h:Math.atan2(b[1] - a[1], b[0] - a[0])};
   }
   var stats = {los:0, col:0, clr:0, req:0}, lossSet = {}, fx = [], ctlFo = null, pend = [];
-  function tick(ts){
+  function showErr(e){
+    if(showErr.done) return; showErr.done = true;
+    msg.style.display = 'block';
+    msg.textContent = 'সমস্যা: ' + (e && e.message ? e.message : e) + ' — ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : '');
+  }
+  function tick(ts){ try{ tickIn(ts); }catch(e){ showErr(e); } }
+  function tickIn(ts){
     if(!running) return;
     raf = requestAnimationFrame(tick);
     if(!last) last = ts; var dt = Math.min(.1, (ts - last) / 1000); last = ts;
