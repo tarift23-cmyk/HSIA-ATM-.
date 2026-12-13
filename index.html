@@ -1092,7 +1092,7 @@
 .sm-clock{ font:600 12px ui-monospace,monospace; color:var(--muted,#9aa5b1); }
 .sm-prog{ height:4px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; margin-bottom:6px; }
 .sm-prog i{ display:block; height:100%; width:0; background:#22d3ee; }
-.sm-cv{ position:relative; height:min(62vh,520px); border-radius:10px; overflow:hidden; border:1px solid var(--border,#3a3a3e); background:#111; }
+.sm-cv{ position:sticky; top:0; z-index:5; height:min(50vh,420px); border-radius:10px; overflow:hidden; border:1px solid var(--border,#3a3a3e); background:#111; }
 .sm-cv canvas{ display:block; }
 .sm-msg{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#9aa5b1; text-align:center; padding:20px; }
 .sm-log-h{ display:flex; align-items:center; gap:8px; margin:10px 0 4px; }
@@ -20326,7 +20326,7 @@ initAdminNotepad();
   var failed = 0;
   /* paint team / shift / calendar / clock straight from the device clock FIRST, before the slower start-up steps (flight radar, Firebase ...) */
   try{ refreshAll(); window.__hsiaReady = true; document.documentElement.classList.add('hsia-ready'); }catch(e){ console.error('first paint:', e); }
-  try{ setInterval(tick, 1000); }catch(e){ console.error(e); }
+  try{ setInterval(function(){ if(!document.querySelector('.hsia-full')) tick(); }, 1000); }catch(e){ console.error(e); }
   document.documentElement.classList.add('hsia-ready');
   steps.forEach(function(fn){ try{ fn(); }catch(e){ failed++; console.error('Start-up step failed:', fn && fn.name, e); } });
   /* ---- Always-live sync: the phone / PC clock is the single source of truth (Date.now() + Dhaka offset).
@@ -20362,7 +20362,7 @@ initAdminNotepad();
       lastDay = dk; lastMin = min; lastTs = now;
     }
     lastDay = dayKey(); lastMin = Math.floor(Date.now() / 60000);
-    setInterval(function(){ if(!document.hidden) sync(false); }, 1000);
+    setInterval(function(){ if(!document.hidden && !document.querySelector('.hsia-full')) sync(false); }, 1000);
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) sync(false); });
     window.addEventListener('focus', function(){ sync(false); });
     window.addEventListener('pageshow', function(){ sync(false); });
@@ -23091,6 +23091,9 @@ window.hsiaFs = function(wrap, on, onExit){
 /* ===== Maps > Simulation : Dhaka FIR traffic + R/T dialogue simulator (uses pdfs/map2.pdf as its map) ===== */
 (function(){
 'use strict';
+var PERF = {low:false, frameMs:16, ema:0, slow:0, last:0};   /* low = light mode (auto or ⚡ box), frameMs = how often the picture is redrawn */
+var MT = {};
+function mt(ctx, t, f){ var k = f + '|' + t, v = MT[k]; if(v === undefined){ ctx.font = f; v = MT[k] = ctx.measureText(t).width; if(Object.keys(MT).length > 4000) MT = {}; } return v; }
 var PW = 1800, PH = 2029.47;               /* page size of map2.pdf (points); all route coordinates below are in this space */
 var LS_LIB = 'hsiaSimLib_v1', LS_SET = 'hsiaSimSet_v2';
 
@@ -23290,7 +23293,7 @@ var M1_OUT = {TEBID:[-1,.15,45], REDAP:[-.5,-1,60], AVNAK:[-1,.6,60], AGODA:[-.1
   BEMAK:[-1,-.35,45], NOKAT:[-1,.05,55], SUMAG:[-1,.55,45], AVPOP:[-1,.6,45], ESDOT:[-.7,1,45], AVLED:[0,1,35], APAGO:[.6,1,45], CHILA:[1,-.3,35]};
 var M1_PT = {TEBID:[653,4352], REDAP:[885,4006], AVNAK:[1319,4879], AGODA:[1507,4944], ATOGA:[3461,3412], VANTU:[2447,2064], BIPUL:[6222,3573], AAT:[5326,5640], CML:[5252,6368],
   BEMAK:[1943,7185], NOKAT:[2001,7405], SUMAG:[1872,7724], AVPOP:[2111,8187], ESDOT:[4379,9701], AVLED:[7020,9190], APAGO:[7339,8344], CHILA:[7604,8051]};
-var VIEW_OPT = {clean:false, lbl:true}, m1NoLbl = false;   /* clean = routes only (no background); lbl = district names on / off */
+var VIEW_OPT = {clean:false, lbl:true}, m1NoLbl = false, m1Pending = false, bgC = {cv:null, key:'', t:0};   /* clean = routes only (no background); lbl = district names on / off */
 function loadMap1(){
   if(m1Info) return Promise.resolve();
   return fetch('pdfs/info.json', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('missing'); return r.json(); })
@@ -23304,10 +23307,30 @@ function m1Level(ctx, n, view, w, h){
   for(var ty = Math.max(0, Math.floor(-y0 / (T * sy))); ty < Math.ceil(lv.h / T) && y0 + ty * T * sy < h; ty++)
     for(var tx = Math.max(0, Math.floor(-x0 / (T * sx))); tx < Math.ceil(lv.w / T) && x0 + tx * T * sx < w; tx++){
       var key = (VIEW_OPT.lbl === false && m1NoLbl ? 'pdfs/nolabel/' : 'pdfs/') + n + '/' + tx + '_' + ty, e = m1Cache[key];
-      if(!e){ e = m1Cache[key] = {im:new Image(), used:0}; e.im.src = key + '.' + m1Info.ext + '?v=' + m1Info.v; }
+      if(!e){ e = m1Cache[key] = {im:new Image(), used:0}; e.im.onerror = function(){ e.bad = true; }; e.im.src = key + '.' + m1Info.ext + '?v=' + m1Info.v; }
       e.used = m1Tick;
+      if(!(e.im.complete && e.im.naturalWidth) && !e.bad) m1Pending = true;
       if(e.im.complete && e.im.naturalWidth) ctx.drawImage(e.im, x0 + tx * T * sx, y0 + ty * T * sy, e.im.naturalWidth * sx + .5, e.im.naturalHeight * sy + .5);
     }
+}
+function paintBackground(c, view, w, h, dpr, mapName){
+  c.fillStyle = '#111'; c.fillRect(0, 0, w, h);
+  if(VIEW_OPT.clean){ drawCleanRoutes(c, view); drawFreqBoxes(c, view); }
+  else if(mapName === 'map1') drawMap1(c, view, w, h, dpr);
+  else if(bgCv){ c.imageSmoothingQuality = 'high'; c.drawImage(bgCv, view.x, view.y, PW * view.s, PH * view.s); }
+}
+function drawStatic(ctx, view, w, h, d, mapName){
+  var key = [view.s, view.x, view.y, w, h, d, mapName, VIEW_OPT.clean, VIEW_OPT.lbl, m1NoLbl, !!bgCv, !!m1Info].join('|');
+  var now = performance.now();
+  if(bgC.key !== key || (m1Pending && now - bgC.t > 500)){
+    if(!bgC.cv) bgC.cv = document.createElement('canvas');
+    bgC.cv.width = Math.round(w * d); bgC.cv.height = Math.round(h * d);
+    var bx = bgC.cv.getContext('2d'); bx.setTransform(d, 0, 0, d, 0, 0);
+    m1Pending = false;
+    paintBackground(bx, view, w, h, d, mapName);
+    bgC.key = key; bgC.t = now;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bgC.cv, 0, 0); ctx.restore();
 }
 function drawFreqBoxes(ctx, view){
   /* no route lines here (the chart has its own); frequencies sit in small grey boxes just OUTSIDE the FIR, pointing to their exit point */
@@ -23363,7 +23386,7 @@ function mount(root){
      '<span class="sm-clock" id="smClock">00:00 / 10:00</span><span class="sm-sp"></span>' +
      '<input type="range" id="smSpd" class="sm-rng" min="1" max="10" step="1" value="1" title="Playback speed"><b id="smSpdL" class="sm-spl">1×</b>' +
      '<button type="button" class="sm-b" data-a="zo" title="Zoom out">−</button><button type="button" class="sm-b" data-a="zi" title="Zoom in">+</button><button type="button" class="sm-b" data-a="fit" title="Fit">⤢</button></div>' +
-     '<div class="sm-vw"><label class="sm-chk"><input type="checkbox" id="smClean"> 🧹 ক্লিন ভিউ (শুধু রুট + FIR-এর বাইরের ফ্রিকোয়েন্সি)</label><label class="sm-chk" id="smLblW"><input type="checkbox" id="smLbl" checked> 🏷️ জেলার লেখা</label></div>' +
+     '<div class="sm-vw"><label class="sm-chk"><input type="checkbox" id="smClean"> 🧹 ক্লিন ভিউ (শুধু রুট + FIR-এর বাইরের ফ্রিকোয়েন্সি)</label><label class="sm-chk" id="smLblW"><input type="checkbox" id="smLbl" checked> 🏷️ জেলার লেখা</label><label class="sm-chk"><input type="checkbox" id="smLow"> ⚡ হালকা মোড</label></div>' +
      '<div class="sm-prog"><i id="smProg"></i></div>' +
      '<div class="sm-cv"><canvas id="smCv"></canvas><div class="sm-msg" id="smMsg"></div></div>' +
      '<div id="smYou" class="sm-dock sm-you" hidden><div class="sm-yl" id="smYouLive"></div><div class="sm-yn" id="smYouNote" hidden></div><div class="sm-yi"><input type="text" id="smYouTxt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="টাইপ করেও দেওয়া যায়: Qatari 817 climb flight level 350"><button type="button" class="sm-b" data-a="ysend" title="Send">➤</button></div></div>' +
@@ -23596,6 +23619,7 @@ function mount(root){
     var t = e.target;
     if(t.id === 'smClean') VIEW_OPT.clean = t.checked;
     else if(t.id === 'smLbl') VIEW_OPT.lbl = t.checked;
+    else if(t.id === 'smLow') setLow(t.checked);
     vwUi();
   });
   window.addEventListener('m1ready', vwUi);
@@ -23614,16 +23638,26 @@ function mount(root){
     if(!running) return;
     raf = requestAnimationFrame(tick);
     if(!last) last = ts; var dt = Math.min(.1, (ts - last) / 1000); last = ts;
+    var fd = dt * 1000; PERF.ema = PERF.ema ? PERF.ema * .95 + fd * .05 : fd;
+    if(!PERF.low && PERF.ema > 42){ PERF.slow += fd; if(PERF.slow > 4000){ setLow(true); PERF.slow = 0; } } else PERF.slow = 0;
     if(!paused && !teaching && !(S.voice && S.freeze && speaking > 0)){
       var sdt = dt * speed, n = Math.max(1, Math.ceil(sdt / .25)), h = sdt / n;
       for(var q = 0; q < n; q++){ if(!step(h)) break; if(paused || teaching || (S.voice && S.freeze && speaking > 0)) break; }
       if(running && simT >= dur && flights.every(function(f){ return f.done; })) finish();
     }
     if(talkFo && !teaching && simT >= talkEnd){ talkFo = null; $('smTalk').hidden = true; }
+    if(!tick._u || ts - tick._u > 250){ tick._u = ts;
     var p = Math.min(1, simT / dur); $('smProg').style.width = (p * 100) + '%';
     $('smClock').textContent = pad(Math.floor(Math.min(simT, dur) / 60)) + ':' + pad(Math.floor(Math.min(simT, dur) % 60)) + ' / ' + pad(Math.floor(dur / 60)) + ':00 · ' + hms(simT) + 'Z';
     if(ctlFo){ if(ctlFo.done) closeCtl(); else { var ci = $('smCtlInfo'); if(ci) ci.textContent = ctlInfo(ctlFo); } }
-    draw();
+    }
+    if(ts - PERF.last >= PERF.frameMs - 2){ PERF.last = ts; draw(); }
+  }
+  function setLow(on){
+    PERF.low = !!on; PERF.frameMs = PERF.low ? 33 : 16; PERF.last = 0;
+    var c = $('smLow'); if(c) c.checked = PERF.low;
+    sizeCv();
+    if(PERF.low) youNote('⚡ হালকা মোডে চলছে — ফোন ধীর ছিল বলে ছবির মান কমানো হয়েছে। নিচের ⚡ বক্স দিয়ে বন্ধ করা যাবে।', 'info');
   }
   function ctlInfo(fo){ return 'এখন FL' + pad3(fo.alt / 100) + (fo.tgt !== Math.round(fo.alt / 100) ? (fo.tgt > fo.alt / 100 ? ' ↑ ' : ' ↓ ') + 'FL' + pad3(fo.tgt) : '') + ' · GS ' + Math.round(fo.gs) + ' kt'; }
   function step(h){
@@ -23710,7 +23744,7 @@ function mount(root){
     pr.innerHTML = r.length ? '⚠ সম্ভাব্য কনফ্লিক্ট (FL' + n + '): ' + r.map(function(x){ return esc(x.cs) + ' ~' + Math.round(x.t / 60 * 10) / 10 + ' মিনিট পরে (' + x.nm.toFixed(1) + ' NM, ' + Math.round(x.dz) + ' ft)'; }).join('; ') : '✅ পরবর্তী ১০ মিনিটে কোনো কনফ্লিক্ট দেখা যাচ্ছে না।';
     pr.className = 'sm-probe ' + (r.length ? 'bad' : 'ok');
   }
-  function closeCtl(){ if(ctlFo) ctlFo.sel = false; ctlFo = null; var c = $('smCtl'); if(c){ c.hidden = true; c.innerHTML = ''; } if(micFor && !pttDown) recStop(); }
+  function closeCtl(){ if(ctlFo) ctlFo.sel = false; ctlFo = null; var c = $('smCtl'); if(c){ c.hidden = true; c.innerHTML = ''; } micFor = null; }
   function openCtl(fo){
     if(ctlFo) ctlFo.sel = false; ctlFo = fo; fo.sel = true; var c = $('smCtl'); c.hidden = false;
     var opts = ''; for(var fl = 490; fl >= 70; fl -= 10){ if(((fl / 10) % 2 === 1) !== fo.east) continue; opts += '<option value="' + fl + '"' + (fl === fo.tgt ? ' selected' : '') + '>FL' + pad3(fl) + (fl === fo.tgt ? ' (বর্তমান ক্লিয়ারেন্স)' : '') + (fl > fo.perf.hi ? ' · type-এর সীমার ওপরে' : '') + '</option>'; }
@@ -23720,7 +23754,7 @@ function mount(root){
       '<select id="smFl" size="7" class="sm-fl">' + opts + '</select><div id="smProbe" class="sm-probe"></div>' +
       '<div class="sm-act"><button type="button" class="sm-go" data-k="clr">✅ এই লেভেলে ক্লিয়ার</button>' + (fo.pending ? '<button type="button" class="sm-b sm-b2" data-k="unable">🙅 Unable</button>' : '') + '</div></div>';
     var sel = c.querySelector('#smFl'); sel.scrollTop = Math.max(0, sel.selectedIndex * 22 - 66); sel.onchange = updateProbe; updateProbe(); if(S.ctl === 'you') targetFlight(fo);
-    try{ c.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+
   }
   $('smCtl').addEventListener('click', function(e){
     var b = e.target.closest('[data-k]'); if(!b || !ctlFo) return; var k = b.getAttribute('data-k'), fo = ctlFo;
@@ -23888,12 +23922,12 @@ function mount(root){
     e.hidden = false; e.className = 'sm-yn ' + (kind || 'info'); e.textContent = t;
     noteTm = setTimeout(function(){ e.hidden = true; }, 12000);
   }
-  function setMicUi(){ var b = $('smMic'); if(b) b.classList.toggle('sm-mic-on', !!micOn); }
+  function setMicUi(){ var b = $('smMic'); if(b){ b.classList.toggle('sm-mic-on', !!micOn); b.style.opacity = micOnUser ? '' : '.45'; } }
   function youInit(){
     var on = S.ctl === 'you', y = $('smYou'), mb = $('smMic');
     y.hidden = !on; mb.hidden = !on; recStop(); youHL = null; setMicUi(); youNote('');
     if(!on) return;
-    if(micSupported()){ wLoad(); youLive('🎙️ মাইক বোতাম চেপে ধরে কথা বলুন — অথবা একটা প্লেনে ক্লিক করুন'); }
+    if(micSupported()){ micOnUser = true; wLoad(); if(wh.state === 'ready') wStart(); youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন'); }
     else youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করে কমান্ড দিন।');
   }
   /* spoken digits -> numbers: "one three two decimal seven five" -> 132.75 ; spelled letters -> code: "alpha alpha tango" / "a a t" -> AAT */
@@ -23966,23 +24000,41 @@ function mount(root){
   }
   function onRoute(fo, name){ for(var i = 0; i < fo.pts.length; i++){ if(fo.pts[i][2] === name) return {i:i, d:fo.cum[i]}; } return null; }
   /* which flight is being called? (airline name + digits, or the raw call sign) */
+  /* how well a spoken text matches one callsign: airline letters and digits are compared loosely
+     (sounds alike, one digit slightly off, an extra word around it are all tolerated) */
+  function callScore(txt, cs){
+    var up = String(cs).toUpperCase(), L = up.replace(/[^A-Z]/g, ''), D = up.replace(/[^0-9]/g, '');
+    var tt = String(txt).toUpperCase().replace(/[^A-Z0-9]/g, ' '), joined = tt.replace(/\s+/g, ''), sc = 0;
+    if(joined.indexOf(up) >= 0) sc += 6;                                           /* the whole callsign, as one word */
+    else if(L){
+      var best = 9;
+      tt.split(/\s+/).filter(Boolean).forEach(function(w){
+        var lw = w.replace(/[0-9]/g, '');
+        if(lw.indexOf(L) >= 0) best = 0; else if(lw.length) best = Math.min(best, lev(lw, L));
+      });
+      if(best <= 1) sc += 2; else if(best === 2 && L.length >= 4) sc += 1;
+    }
+    if(D){
+      var runs = (tt.match(/[0-9]+/g) || []).join('');
+      if(runs.indexOf(D) >= 0) sc += 4;
+      else for(var i = 0; i + D.length <= runs.length; i++){
+        var e = lev(runs.substr(i, D.length), D);
+        if(e <= 1){ sc += 3; break; }
+        if(e <= 2 && D.length >= 5){ sc += 2; break; }
+      }
+    }
+    return sc;
+  }
+  /* which live flight is being called? compared with every flight that is in the sim right now */
   function pickFlight(text){
-    var n = normSpeech(text), body = n.replace(/\b(?:flight level|level)\s+\d+/g, ' ').replace(/\bsquawk\s+\d+/g, ' ').replace(/\d+\.\d+/g, ' ');
-    var tk = body.split(/\s+/).filter(Boolean), runs = tk.filter(function(x){ return /^\d+$/.test(x); }), nospace = body.replace(/\s+/g, '').toLowerCase();
-    var best = null, bs = 0, nameOnly = [];
+    var n = normSpeech(text), best = null, bs = 0, tie = false;
     flights.forEach(function(fo){
       if(fo.done || !fo.live) return;
-      var ex = normSpeech(spoken(fo.cs)).split(' '), wt = 0, wh = 0, dt = 0, dh = 0;
-      ex.forEach(function(w){
-        if(/^\d+$/.test(w)){ dt++; if(runs.some(function(r){ return r === w || (w.length >= 3 && r.indexOf(w) >= 0); })) dh++; }
-        else { wt++; var wl = w.toLowerCase(); if(tk.some(function(x){ x = x.toLowerCase(); return x === wl || (wl.length >= 4 && x.length >= 4 && x.slice(0, 4) === wl.slice(0, 4)); })) wh++; }
-      });
-      var sc = (nospace.indexOf(fo.cs.toLowerCase()) >= 0 ? 6 : 0) + (dt && dh === dt ? 3 : 0) + (wt ? 2 * wh / wt : 0);
-      if(sc < 3){ if(wt && wh === wt && !runs.length) nameOnly.push(fo); return; }
-      if(fo === youHL || fo === ctlFo) sc += .1;
-      if(sc > bs){ bs = sc; best = fo; }
+      var sc = callScore(n, fo.cs);
+      if(sc && (fo === micFor || fo === youHL || fo === ctlFo)) sc += .5;           /* the plane being talked to wins a tie */
+      if(sc > bs){ bs = sc; best = fo; tie = false; } else if(sc === bs && sc > 0) tie = true;
     });
-    if(!best && nameOnly.length === 1) best = nameOnly[0];
+    if(!best || tie || bs < 3) return null;
     return best;
   }
   /* ---- what the controller said: ICAO Doc 4444 / Doc 9432 en-route phraseology (level, speed, position, transfer, SSR, radar, traffic, requests) ---- */
@@ -24217,37 +24269,77 @@ function mount(root){
   var WH_BIG = 'onnx-community/whisper-large-v3-turbo';   /* WebGPU (desktop with a GPU): most accurate */
   var WH_SMALL = 'Xenova/whisper-small';                  /* WASM (phones / no GPU): good accuracy, smaller download */
   var wh = {pipe:null, state:'idle'};
-  var WRATE = 16000, WSIL = .6, WMIN = .35, WMAX = 25;   /* sample rate, silence that ends a sentence, shortest / longest sentence (s) */
+  var WRATE = 16000, WSIL = .4, WMIN = .5, WMAX = 25;   /* sample rate, silence that ends a sentence, shortest / longest sentence (s) */
   var wCtx = null, wStream = null, wProc = null, wSrc = null, wOn = false, wNoise = .004;
   var wBuf = [], wPre = [], wLen = 0, wSpeech = false, wSilent = 0, wQueue = [], wBusy = false;
   var WHALLU = /^(thank you\.?|thanks\.?|thanks for watching\.?|you|bye\.?|okay\.?|\.+|\[.*\]|\(.*\))$/i;   /* Whisper's usual phantom words on silence */
   function micSupported(){ return !!SR || !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
+  var micOnUser = true;   /* the mic is always on; the 🎙️ button toggles it */
+  function wantMic(){ return micOnUser || pttDown || !!micFor; }
   function wLoad(){ if(wh.state !== 'idle') return; wh.state = 'loading'; wTry(0); }
   /* the model is shipped with the site (folder models/ next to index.html): downloaded once by the browser, then offline.
      Phones get the small model (a big one crashes the phone's memory); PCs get the more accurate one. */
   var WH_LOCAL = 'models/';
   function isPhone(){ return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 900); }
+  /* the speech model lives in a Web Worker: its work never blocks the map or the buttons */
+  var wWorker = null, wStage = 0;
+  function wWorkerSrc(){
+    return [
+      "import { pipeline, env } from '" + WH_LIB + "';",
+      "env.useBrowserCache = true;",
+      "var pipe = null;",
+      "self.onmessage = async function(e){",
+      "  var m = e.data;",
+      "  try{",
+      "    if(m.type === 'load'){",
+      "      env.localModelPath = m.base; env.allowLocalModels = !m.remote; env.allowRemoteModels = !!m.remote;",
+      "      pipe = await pipeline('automatic-speech-recognition', m.remote ? 'Xenova/' + m.name : m.name, {",
+      "        device: 'wasm', dtype: 'q8',",
+      "        progress_callback: function(p){ if(p && p.status === 'progress') self.postMessage({type:'progress', p: p.progress || 0}); } });",
+      "      self.postMessage({type:'ready'});",
+      "    } else if(m.type === 'run'){",
+      "      var opts = {language:'english', task:'transcribe'};",
+      "      try{ if(m.prompt && pipe.tokenizer && pipe.tokenizer.get_prompt_ids) opts.prompt_ids = pipe.tokenizer.get_prompt_ids(m.prompt); }catch(er){}",
+      "      var out = await pipe(m.audio, opts);",
+      "      self.postMessage({type:'text', id:m.id, text: (out && out.text) || ''});",
+      "    }",
+      "  }catch(err){ self.postMessage({type:'error', id: m.type === 'load' ? 0 : m.id, msg: String(err && err.message || err)}); }",
+      "};"
+    ].join('\n');
+  }
+  function wEnsureWorker(){
+    if(wWorker) return;
+    var url = URL.createObjectURL(new Blob([wWorkerSrc()], {type:'text/javascript'}));
+    wWorker = new Worker(url, {type:'module'});
+    wWorker.onmessage = function(e){
+      var m = e.data;
+      if(m.type === 'ready'){
+        wh.state = 'ready';
+        youLive('🎙️ ভয়েস মডেল প্রস্তুত — সবসময় শুনছি, কথা বললে ধরবে');
+        if(wantMic()) wStart();
+        wPump();
+      }
+      else if(m.type === 'progress'){ youLive('⏳ ভয়েস মডেল নামছে… ' + Math.round(m.p || 0) + '%'); }
+      else if(m.type === 'text'){
+        var t = String(m.text || '').replace(/\s+/g, ' ').trim();
+        if(t.length >= 2 && !WHALLU.test(t)) wDeliver(t);
+        wBusy = false; wPump();
+      }
+      else if(m.type === 'error'){
+        if(m.id === 0){ if(wStage === 0) wTry(1); else failModel(); }
+        else { wBusy = false; wPump(); }
+      }
+    };
+    wWorker.onerror = function(){ failModel(); };
+  }
+  function failModel(){
+    wh.state = 'failed';
+    youLive('⚠ ভয়েস মডেল পাওয়া যায়নি। models/ ফোল্ডার সাইটে আছে কিনা দেখো — এখন ব্রাউজারের বিল্ট-ইন ভয়েস ব্যবহার হবে।');
+  }
   function wTry(stage){
-    /* stage 0: the copy shipped with the site   stage 1: the same model from the internet (only if stage 0 is missing) */
-    var name = 'whisper-base';   /* one model for every device: only this folder needs to be uploaded */
+    wStage = stage; wEnsureWorker();
     youLive(stage === 0 ? '⏳ ভয়েস মডেল লোড হচ্ছে…' : '⏳ ভয়েস মডেল ইন্টারনেট থেকে নামছে… (একবারই)');
-    import(WH_LIB).then(function(T){
-      T.env.localModelPath = WH_LOCAL;
-      T.env.allowLocalModels = stage === 0;
-      T.env.allowRemoteModels = stage === 1;
-      T.env.useBrowserCache = true;
-      var opt = {device:'wasm', dtype:'q8'};
-      opt.progress_callback = function(p){ if(p && p.status === 'progress') youLive('⏳ ভয়েস মডেল নামছে… ' + Math.round(p.progress || 0) + '%'); };
-      return T.pipeline('automatic-speech-recognition', stage === 0 ? name : 'Xenova/' + name, opt);
-    }).then(function(pipe){
-      wh.pipe = pipe; wh.state = 'ready';
-      youLive('🎙️ ভয়েস মডেল প্রস্তুত — মাইক বোতাম চেপে ধরে কথা বলুন');
-      wPump();
-    }).catch(function(){
-      if(stage === 0){ wTry(1); return; }
-      wh.state = 'failed';
-      youLive('⚠ ভয়েস মডেল পাওয়া যায়নি। models/ ফোল্ডার সাইটে আপলোড করুন (ইন্টারনেট ছাড়া চলতে হলে) — এখন ব্রাউজারের বিল্ট-ইন ভয়েস ব্যবহার হবে।');
-    });
+    wWorker.postMessage({type:'load', base: new URL(WH_LOCAL, location.href).href, name: 'whisper-base', remote: stage === 1});
   }
   function wDown(x, from){
     if(!from || from === WRATE) return x;
@@ -24269,6 +24361,7 @@ function mount(root){
     });
   }
   function wFrame(raw){
+    if(!wantMic() || speaking > 0 || Date.now() < muteUntil){ wBuf = []; wLen = 0; wSpeech = false; wPre = []; return; }
     var x = wDown(Float32Array.from(raw), wCtx.sampleRate), s2 = 0, i;
     for(i = 0; i < x.length; i++) s2 += x[i] * x[i];
     var rms = Math.sqrt(s2 / (x.length || 1)), dt = x.length / WRATE;
@@ -24289,19 +24382,18 @@ function mount(root){
     if(!parts.length || len / WRATE < WMIN) return;
     var a = new Float32Array(len), o = 0;
     parts.forEach(function(p){ a.set(p, o); o += p.length; });
+    while(wQueue.length >= 2) wQueue.shift();   /* a slow device skips old sentences instead of falling behind */
     wQueue.push(a); wPump();
   }
+  function wPrompt(){
+    var cs = flights.filter(function(f){ return !f.done && f.live; }).map(function(f){ return f.cs; });
+    return 'Dhaka area control. Flight level, climb, descend, contact, squawk, roger. Callsigns: ' + cs.slice(0, 30).join(', ') + '.';
+  }
   function wPump(){
-    if(wBusy || !wh.pipe || !wQueue.length) return;
+    if(wBusy || wh.state !== 'ready' || !wWorker || !wQueue.length) return;
     wBusy = true;
     var a = wQueue.shift();
-    Promise.resolve().then(function(){ return wh.pipe(a, {language:'english', task:'transcribe'}); })
-      .then(function(out){
-        var t = String((out && out.text) || '').replace(/\s+/g, ' ').trim();
-        if(t.length >= 2 && !WHALLU.test(t)) wDeliver(t);
-      })
-      .catch(function(){})
-      .then(function(){ wBusy = false; wPump(); });
+    wWorker.postMessage({type:'run', id:1, audio:a, prompt: wPrompt()}, [a.buffer]);
   }
   function wDeliver(t){
     if(isEcho(t)) return;                 /* the pilot's own voice through the speakers */
@@ -24310,7 +24402,7 @@ function mount(root){
   function wStart(){
     if(wOn) return;
     wCapture().then(function(){
-      if(!pttDown && !micFor) return;     /* the button was released before the mic was ready */
+      if(!wantMic()) return;     /* the button was released before the mic was ready */
       if(wCtx.state === 'suspended') wCtx.resume();
       wOn = true; micOn = true; setMicUi();
       wBuf = []; wPre = []; wLen = 0; wSpeech = false; wSilent = 0;
@@ -24374,7 +24466,7 @@ function mount(root){
     pttDown = false; micFor = null; var r = rec; rec = null; micOn = false;
     try{ if(r){ r.onend = null; r.abort(); } }catch(e){}
     setMicUi(); youRelease();
-    if($('smYouLive') && S.ctl === 'you') youLive('🎙️ মাইক বোতাম চেপে ধরে কথা বলুন — অথবা একটা প্লেনে ক্লিক করুন');
+    if($('smYouLive') && S.ctl === 'you') youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন');
   }
   /* a plane was clicked (level dialog opened): listen for that flight */
   function targetFlight(fo){
@@ -24387,15 +24479,14 @@ function mount(root){
   function pttBegin(e){
     if(!e.target || !e.target.closest || !e.target.closest('#smMic') || S.ctl !== 'you') return;
     e.preventDefault();
-    if(!micSupported()){ youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করুন।'); return; }
-    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক চেপে কথা বলুন।', 'info'); return; }
-    pttDown = true; youNote(''); setMicUi(); recStart();
+    if(!micSupported()){ youLive('⚠ এই ব্রাউজারে মাইক নেই — নিচের বক্সে টাইপ করুন।'); return; }
+    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক চালু হবে।', 'info'); return; }
+    micOnUser = !micOnUser;                                   /* tap once: on / off */
+    if(micOnUser){ youNote(''); recStart(); youLive('🎙️ সবসময় শুনছি, কথা বললে ধরবে'); }
+    else { if(!micFor) wStop(); youLive('🔇 মাইক বন্ধ — আবার চালু করতে 🎙️ ট্যাপ করুন'); }
+    setMicUi();
   }
-  function pttEnd(){
-    if(!pttDown) return;
-    pttDown = false;
-    if(micFor) setMicUi(); else recStop();   /* a plane's dialog is still open: keep listening for it */
-  }
+  function pttEnd(){ pttDown = false; }                       /* always-on: releasing does nothing */
   /* true when the mic just heard the pilot's own words (speaker echo) */
   function isEcho(t){
     if(!lastPilotTx || !(speaking > 0 || Date.now() - lastPilotAt < 3000)) return false;
@@ -24525,7 +24616,7 @@ function mount(root){
 
   /* ---------- canvas ---------- */
   function sizeCv(){
-    var r = cv.parentNode.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(200, r.width), h = Math.max(260, r.height);
+    var r = cv.parentNode.getBoundingClientRect(), dpr = Math.min(PERF.low ? 1 : 1.5, window.devicePixelRatio || 1), w = Math.max(200, r.width), h = Math.max(260, r.height);
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv._w = w; cv._h = h; cv._d = dpr;
   }
   function fit(){
@@ -24577,9 +24668,7 @@ function mount(root){
   function draw(){
     var d = cv._d || 1, w = cv._w, h = cv._h; if(!w) return;
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#111'; ctx.fillRect(0, 0, w, h);
-    if(VIEW_OPT.clean){ drawCleanRoutes(ctx, view); drawFreqBoxes(ctx, view); }
-    else if(S.map === 'map1') drawMap1(ctx, view, w, h, d);
-    else if(bgCv){ ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bgCv, view.x, view.y, PW * view.s, PH * view.s); }
+    drawStatic(ctx, view, w, h, d, S.map);
     var X = function(x){ return view.x + x * view.s; }, Y = function(y){ return view.y + y * view.s; };
     /* planes */
     var vis = [];
@@ -24595,7 +24684,7 @@ function mount(root){
       ctx.fillStyle = alert ? '#ff6b6b' : (talking ? '#fde047' : '#fff'); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke(PLANE_PATH); ctx.fill(PLANE_PATH); ctx.restore();
       var inside = fo.d >= fo.dE && fo.d <= fo.dX, cur = Math.round(fo.alt / 100), chg = fo.tgt !== cur;
       var l1 = fo.cs + ' ' + fo.type, l2 = 'FL' + pad3(cur) + (chg ? (fo.tgt > cur ? ' ↑' : ' ↓') + pad3(fo.tgt) : '') + ' · ' + Math.round(fo.gs) + ' kt', l3 = fo.pending ? 'REQ FL' + fo.pending.nfl : null;
-      ctx.font = '700 11px system-ui,sans-serif'; var w1 = ctx.measureText(l1).width; ctx.font = '600 10px system-ui,sans-serif'; var w2 = ctx.measureText(l2).width, w3 = l3 ? ctx.measureText(l3).width : 0;
+      var w1 = mt(ctx, l1, '700 11px system-ui,sans-serif'), w2 = mt(ctx, l2, '600 10px system-ui,sans-serif'), w3 = l3 ? mt(ctx, l3, '600 10px system-ui,sans-serif') : 0;
       var bw = Math.max(w1, w2, w3) + 10, bh = l3 ? 37 : 25;
       if(fo.lx == null){ fo.lx = 12; fo.ly = -32; }
       var ccx = fo.lx + bw / 2, ccy = fo.ly + bh / 2, dd = Math.hypot(ccx, ccy);        /* the name box can be moved anywhere inside this radius around the plane */
@@ -25409,7 +25498,7 @@ window.HSIA_APP_SIM = { mount: mount };
     var eb = document.getElementById('abEditBtn'); if(eb){ eb.classList.toggle('on', ed); eb.textContent = ed ? 'Done' : '✎ Edit'; }
   }
   render();
-  setInterval(render, 1000);
+  setInterval(function(){ if(!document.querySelector('.hsia-full')) render(); }, 1000);
 
   /* ---- add people (admin / moderator only; the add rows are hidden for everybody else) ---- */
   function gate(){ return isStaff(); }
@@ -25792,7 +25881,7 @@ window.HSIA_APP_SIM = { mount: mount };
     e.preventDefault(); e.stopPropagation();
     setMode(b.id === 'rmfPen' ? 'type' : 'shuf');
   });
-  setInterval(fabVis, 500);
+  setInterval(function(){ if(!document.querySelector('.hsia-full')) fabVis(); }, 500);
   var wasEditing = false;
   new MutationObserver(function(){
     var ed = document.body.classList.contains('roster-editing');
