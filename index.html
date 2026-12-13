@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261213-170000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261213-190000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -1116,6 +1116,16 @@
 
 .sm-dock{ margin-top:8px; }
 .sm-dock .sm-mc{ max-height:none; max-width:none; border-radius:12px; margin:0; }
+.sm-you{ border:1px solid #38bdf866; border-radius:10px; padding:8px; background:rgba(56,189,248,.07); }
+.sm-yl{ font-size:12.5px; min-height:18px; word-break:break-word; }
+.sm-yn{ font-size:12px; margin-top:6px; padding:6px 8px; border-radius:8px; line-height:1.45; }
+.sm-yn.warn{ background:rgba(245,158,11,.15); color:#fbbf24; }
+.sm-yn.info{ background:rgba(56,189,248,.14); color:#7dd3fc; }
+.sm-yn.ok{ background:rgba(34,197,94,.14); color:#86efac; }
+.sm-yi{ display:flex; gap:6px; margin-top:6px; }
+.sm-yi input{ flex:1; min-width:0; background:var(--panel-2,#1b2029); color:inherit; border:1px solid var(--border,#3a3a3e); border-radius:8px; padding:7px 8px; font-size:12.5px; }
+#smMic.sm-mic-on{ background:#dc2626; border-color:#ef4444; color:#fff; animation:smMicP 1.2s infinite; }
+@keyframes smMicP{ 50%{ opacity:.6; } }
 .sm-tk{ border:1px solid #fde04788; border-radius:10px; padding:8px; background:rgba(253,224,71,.07); }
 .sm-tl{ padding:3px 0; font-size:12.5px; line-height:1.5; }
 .sm-cv.sm-small{ height:min(38vh,320px); }
@@ -23229,7 +23239,7 @@ function dirFor(rk, f){
 /* ---- saved dialogue library ---- */
 function getLib(){ try{ var o = JSON.parse(localStorage.getItem(LS_LIB) || '{}'); return o && typeof o === 'object' ? o : {}; }catch(e){ return {}; } }
 function putLib(o){ try{ localStorage.setItem(LS_LIB, JSON.stringify(o)); }catch(e){} }
-function getSet(){ var d = {mode:'auto', need:3, sep:10, dur:10, spd:1, voice:true, cgen:'m', freeze:false, diff:'med', ver:3, rate:1, req:true, cnt:{B465:{f:2,r:2},G463:{f:1,r:1},A201:{f:1,r:1}}, on:{B465:true,G463:true,A201:true}}; try{ var o = JSON.parse(localStorage.getItem(LS_SET) || '{}'); for(var k in o) d[k] = o[k]; if(!(o && o.ver >= 3)){ d.freeze = false; } d.ver = 3; if(!d.diff) d.diff = 'med'; if(!o.modeUser) d.mode = 'auto'; }catch(e){} return d; }
+function getSet(){ var d = {mode:'auto', need:3, sep:10, dur:10, spd:1, voice:true, cgen:'m', freeze:false, diff:'med', ctl:'ai', ver:3, rate:1, req:true, cnt:{B465:{f:2,r:2},G463:{f:1,r:1},A201:{f:1,r:1}}, on:{B465:true,G463:true,A201:true}}; try{ var o = JSON.parse(localStorage.getItem(LS_SET) || '{}'); for(var k in o) d[k] = o[k]; if(!(o && o.ver >= 3)){ d.freeze = false; } d.ver = 3; if(!d.diff) d.diff = 'med'; if(!o.modeUser) d.mode = 'auto'; }catch(e){} return d; }
 function putSet(o){ try{ localStorage.setItem(LS_SET, JSON.stringify(o)); }catch(e){} }
 
 /* ---- turn a typed line into a template (flight specific words -> {PLACEHOLDERS}) and back ---- */
@@ -23273,6 +23283,11 @@ function loadBg(){
    route coordinates (Map 1 px = 4.75 x route units + offset); routes and the FIR entry / exit frequency boxes are drawn on top. ---- */
 var M1 = {kx:4.75149, ox:-297.84, ky:4.7497, oy:1116.06, w:8277}, m1Info = null, m1Cache = {}, m1Tick = 0;
 var M1_BOXES = [["BIKIK",26,605,100,43,"#ffd23e",["BIKIK"]],["TEBID",183,602,150,48,"#ffd23e",["TEBID","KOLKATA 133.75"]],["REDAP",232,529,150,48,"#b8f1a0",["REDAP","KOLKATA 133.75"]],["AVNAK",66,847,150,48,"#7bdef1",["AVNAK","KOLKATA 133.75"]],["AGODA",250,851,176,48,"#ff9f1c",["AGODA","KOLKATA 133.75"]],["ATOGA",560,380,160,67,"#ff9f1c",["ATOGA","KOLKATA 125.775","(FL255 or above)"]],["VANTU",347,134,160,67,"#dfdfff",["VANTU","KOLKATA 125.775","(FL255 or above)"]],["BIPUL",1024,458,215,67,"#ffb84c",["BIPUL","KOLKATA 125.775","AGARTALA 120.4/118.05"]],["AAT",1268,856,160,48,"#ffd23e",["AAT","KOLKATA 125.775"]],["CML",1281,1141,160,67,"#4cc8f0",["CML","KOLKATA 125.775","(FL255 or above)"]],["BEMAK",150,1170,266,67,"#c77cff",["BEMAK","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["NOKAT",141,1288,266,67,"#4cc8f0",["NOKAT","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["SUMAG",103,1420,266,67,"#06d6a0",["SUMAG","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["CHILA",1403,1363,262,67,"#f4f4f4",["CHILA","126.75","(East bound -> VYYY directly)"]],["APAGO",1486,1570,262,67,"#06d6a0",["APAGO","126.75","(East bound -> VYYY directly)"]],["AVPOP",129,1507,260,67,"#f78eb2",["AVPOP","KOLKATA 120.575/120.7","(relay position to Dhaka ACC)"]],["ESDOT",823,1862,260,67,"#f78eb2",["ESDOT","KOLKATA 120.575/120.7","(relay position to Dhaka ACC)"]],["AVLED",1599,1730,68,48,"#ff5d8e",["AVLED","126.75"]],["AUVIT",524,90,61,29,"#dfdfff",["AUVIT"]],["DHAKA (MHz)",952,729,169,116,"#ffffff",["DHAKA (MHz)","DAC TOWER = 118.3","APPROACH = 121.3","UPPER = 125.7","LOWER = 126.7"]]];
+/* outward direction (x, y) and leader length of each frequency box, and the exit point's position on Map 1 */
+var M1_OUT = {TEBID:[-1,.15,45], REDAP:[-.5,-1,60], AVNAK:[-1,.6,60], AGODA:[-.15,1,110], ATOGA:[-.25,-1,45], VANTU:[-1,-.1,45], BIPUL:[0,-1,45], AAT:[1,-.7,45], CML:[1,.25,45],
+  BEMAK:[-1,-.35,45], NOKAT:[-1,.05,55], SUMAG:[-1,.55,45], AVPOP:[-1,.6,45], ESDOT:[-.7,1,45], AVLED:[0,1,35], APAGO:[.6,1,45], CHILA:[1,-.3,35]};
+var M1_PT = {TEBID:[653,4352], REDAP:[885,4006], AVNAK:[1319,4879], AGODA:[1507,4944], ATOGA:[3461,3412], VANTU:[2447,2064], BIPUL:[6222,3573], AAT:[5326,5640], CML:[5252,6368],
+  BEMAK:[1943,7185], NOKAT:[2001,7405], SUMAG:[1872,7724], AVPOP:[2111,8187], ESDOT:[4379,9701], AVLED:[7020,9190], APAGO:[7339,8344], CHILA:[7604,8051]};
 function loadMap1(){
   if(m1Info) return Promise.resolve();
   return fetch('pdfs/info.json', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('missing'); return r.json(); })
@@ -23295,19 +23310,23 @@ function drawMap1(ctx, view, w, h, dpr){
   while(n > 0 && view.s * dpr / M1.kx * (M1.w / m1Info.levels[n].w) > 1) n--;
   m1Level(ctx, last, view, w, h); if(n !== last) m1Level(ctx, n, view, w, h);
   var keys = Object.keys(m1Cache); if(keys.length > 90) keys.forEach(function(k){ if(m1Cache[k].used < m1Tick - 30) delete m1Cache[k]; });
+  /* no route lines here (the chart has its own); frequencies sit in small grey boxes just OUTSIDE the FIR, pointing to their exit point */
   var X = function(x){ return view.x + x * view.s; }, Y = function(y){ return view.y + y * view.s; };
-  ctx.save(); ctx.lineJoin = 'round';
-  Object.keys(ROUTES).forEach(function(k){ var r = ROUTES[k]; ctx.beginPath(); r.pts.forEach(function(p, i){ if(i) ctx.lineTo(X(p[0]), Y(p[1])); else ctx.moveTo(X(p[0]), Y(p[1])); }); ctx.strokeStyle = r.col; ctx.lineWidth = 2; ctx.stroke(); });
-  var at = {}; Object.keys(ROUTES).forEach(function(k){ ROUTES[k].pts.forEach(function(p){ if(p[2]) at[p[2]] = p; }); });
-  var fs = Math.max(6, Math.min(15, 14 * view.s));
+  ctx.save();
+  var fs = Math.max(5, Math.min(13, 20 * view.s));
+  ctx.font = '600 ' + fs + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   M1_BOXES.forEach(function(b){
-    var cx = X(b[1] + b[3] / 2), cy = Y(b[2] + b[4] / 2), p = at[b[0]];
-    if(p){ ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(cx, cy); ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 3.5, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
-    ctx.font = '700 ' + fs + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var bw = Math.max.apply(null, b[6].map(function(t){ return ctx.measureText(t).width; })) + fs, bh = b[6].length * fs * 1.2 + fs * .5;
-    ctx.fillStyle = 'rgba(11,11,11,.92)'; ctx.fillRect(cx - bw / 2, cy - bh / 2, bw, bh); ctx.strokeStyle = b[5]; ctx.lineWidth = 1.5; ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
-    ctx.fillStyle = '#fff'; b[6].forEach(function(t, i){ ctx.fillText(t, cx, cy - bh / 2 + fs * .85 + i * fs * 1.2); });
+    var dir = M1_OUT[b[0]]; if(!dir && b[0] !== 'DHAKA (MHz)') return;
+    var bw = Math.max.apply(null, b[6].map(function(t){ return ctx.measureText(t).width; })) + fs * .8, bh = b[6].length * fs * 1.15 + fs * .4, cx, cy;
+    if(dir){
+      var px = X((M1_PT[b[0]][0] - M1.ox) / M1.kx), py = Y((M1_PT[b[0]][1] - M1.oy) / M1.ky);
+      var len = Math.hypot(dir[0], dir[1]), ux = dir[0] / len, uy = dir[1] / len;
+      var reach = Math.min(Math.abs(ux) > .01 ? bw / 2 / Math.abs(ux) : 1e9, Math.abs(uy) > .01 ? bh / 2 / Math.abs(uy) : 1e9), gap = dir[2] * view.s;
+      cx = px + ux * (gap + reach); cy = py + uy * (gap + reach);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + ux * gap, py + uy * gap); ctx.strokeStyle = '#777'; ctx.lineWidth = 1; ctx.stroke();
+    } else { cx = X(1560); cy = Y(250); }
+    ctx.fillStyle = 'rgba(66,66,66,.9)'; ctx.fillRect(cx - bw / 2, cy - bh / 2, bw, bh); ctx.strokeStyle = '#8a8a8a'; ctx.lineWidth = 1; ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
+    ctx.fillStyle = '#e6e6e6'; b[6].forEach(function(t, i){ ctx.fillText(t, cx, cy - bh / 2 + fs * .75 + i * fs * 1.15); });
   });
   ctx.restore();
 }
@@ -23319,12 +23338,13 @@ function mount(root){
    '<div class="sm-wrap">' +
    '<div class="sm-setup" id="smSetup"></div>' +
    '<div class="sm-run" id="smRun" hidden>' +
-     '<div class="sm-bar"><button type="button" class="sm-b" data-a="pp" title="Pause / Play">⏸</button><button type="button" class="sm-b" data-a="stop" title="Stop">⏹</button>' +
+     '<div class="sm-bar"><button type="button" class="sm-b" data-a="pp" title="Pause / Play">⏸</button><button type="button" class="sm-b" data-a="stop" title="Stop">⏹</button><button type="button" class="sm-b" data-a="mic" id="smMic" title="Mic on / off" hidden>🎙️</button>' +
      '<span class="sm-clock" id="smClock">00:00 / 10:00</span><span class="sm-sp"></span>' +
      '<input type="range" id="smSpd" class="sm-rng" min="1" max="10" step="1" value="1" title="Playback speed"><b id="smSpdL" class="sm-spl">1×</b>' +
      '<button type="button" class="sm-b" data-a="zo" title="Zoom out">−</button><button type="button" class="sm-b" data-a="zi" title="Zoom in">+</button><button type="button" class="sm-b" data-a="fit" title="Fit">⤢</button></div>' +
      '<div class="sm-prog"><i id="smProg"></i></div>' +
      '<div class="sm-cv"><canvas id="smCv"></canvas><div class="sm-msg" id="smMsg"></div></div>' +
+     '<div id="smYou" class="sm-dock sm-you" hidden><div class="sm-yl" id="smYouLive"></div><div class="sm-yn" id="smYouNote" hidden></div><div class="sm-yi"><input type="text" id="smYouTxt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="টাইপ করেও দেওয়া যায়: Qatari 817 climb flight level 350"><button type="button" class="sm-b" data-a="ysend" title="Send">➤</button></div></div>' +
      '<div id="smCtl" class="sm-dock" hidden></div><div id="smTalk" class="sm-dock" hidden></div>' +
      '<div class="sm-log-h"><button type="button" class="sm-b sm-b2" data-a="hist" id="smHistB">📜 History (0)</button><span class="sm-sp"></span><label class="sm-chk"><input type="checkbox" id="smVoice"> 🔊 voice</label><button type="button" class="sm-b sm-b2" data-a="copy">কপি</button></div>' +
      '<div class="sm-log" id="smLog" hidden></div>' +
@@ -23336,6 +23356,9 @@ function mount(root){
   var view = {s:.2, x:0, y:0, min:.1}, flights = [], simT = 0, dur = 600, speed = 1, paused = false, running = false, teaching = null, raf = 0, last = 0, bubbles = [], talk = [], nLines = 0;
 
   /* ---------- setup screen ---------- */
+  function ctlDesc(c){ return c === 'you' ? 'আপনি কন্ট্রোলার। 🎙️ মাইকে কলসাইন সহ বলুন (যেমন "Qatari 817, climb flight level 350") — ওই ফ্লাইট হাইলাইট হবে এবং পাইলট আপনার নির্দেশ মেনে readback দেবে। পাইলটের কল ও রিকোয়েস্টেও উত্তর আপনি দেবেন। মাইক না চললে নিচের বক্সে টাইপ করেও দেওয়া যায়। হেডফোন ব্যবহার করলে ভালো (স্পিকারের আওয়াজ মাইকে ঢুকে যায়)।' : 'কন্ট্রোলারের সব কথা (ভয়েস, ক্লিয়ারেন্স, হ্যান্ডওভার) সিমুলেশন নিজেই জেনারেট করে।'; }
+  function ctlRowHtml(){ return '<div class="sm-row"><label>কন্ট্রোল</label><select id="smCtlMode" class="sm-sel"><option value="ai"' + (S.ctl !== 'you' ? ' selected' : '') + '>🤖 AI Generated</option><option value="you"' + (S.ctl === 'you' ? ' selected' : '') + '>🎙️ You Control</option></select></div><div class="sm-s" id="smCtlD">' + ctlDesc(S.ctl) + '</div>'; }
+  function applyCtlUi(){ var m = setup.querySelector('#smMode'), nr = setup.querySelector('#smNeedRow'); if(m) m.disabled = S.ctl === 'you'; if(nr) nr.style.display = (S.mode === 'learn' && S.ctl !== 'you') ? '' : 'none'; }
   function diffDesc(d){ return d === 'easy' ? 'পাইলট শুধু নিরাপদ হলেই লেভেল চায় (কম), conflict probe ও ১৫ NM আগাম সতর্কতা চালু, শুরুতে ট্রাফিক আলাদা করা থাকে।' : (d === 'hard' ? 'কিছু প্লেন শুরু থেকেই কনফ্লিক্টে থাকে, পাইলট বেশি রিকোয়েস্ট করে (নামা ও ঝুঁকিপূর্ণ লেভেলসহ)। probe ও আগাম সতর্কতা বন্ধ — শুধু রাডার দেখে নিজেকে মনিটর করতে হবে।' : 'পাইলট মাঝে মাঝে এলোমেলো রিকোয়েস্ট করে। conflict probe ও ১০ NM আগাম সতর্কতা আছে।'); }
   function cntOf(k){ var c = S.cnt[k]; if(typeof c === 'number') c = {f:Math.ceil(c / 2), r:Math.floor(c / 2)}; if(!c || typeof c !== 'object') c = {f:0, r:0}; S.cnt[k] = c; return c; }
   function pad3(n){ n = Math.round(n); return (n < 100 ? '0' : '') + (n < 10 ? '0' : '') + n; }
@@ -23345,7 +23368,7 @@ function mount(root){
     h += '<div class="sm-row"><label>সময় (মিনিট)</label><input type="number" id="smDur" class="sm-num" min="1" max="120" step="1" value="' + S.dur + '">' +
          '<label>ডায়লগ</label><select id="smMode" class="sm-sel"><option value="learn"' + (S.mode === 'learn' ? ' selected' : '') + '>শেখাও (থামবে)</option><option value="ask"' + (S.mode === 'ask' ? ' selected' : '') + '>সবসময় থামো</option><option value="auto"' + (S.mode === 'auto' ? ' selected' : '') + '>অটো (থামবে না)</option></select></div>';
          '<label>ডায়লগ</label><select id="smMode" class="sm-sel"><option value="learn"' + (S.mode === 'learn' ? ' selected' : '') + '>শেখাও (প্রতি ধাপে কয়েকবার থামবে)</option><option value="ask"' + (S.mode === 'ask' ? ' selected' : '') + '>সবসময় থামো</option><option value="auto"' + (S.mode === 'auto' ? ' selected' : '') + '>অটো (থামবে না)</option></select></div>';
-    h += '<div class="sm-row"><label>কঠিনতা</label><select id="smDiff" class="sm-sel"><option value="easy"' + (S.diff === 'easy' ? ' selected' : '') + '>🟢 সহজ (Easy)</option><option value="med"' + (S.diff === 'med' ? ' selected' : '') + '>🟡 মাঝারি (Medium)</option><option value="hard"' + (S.diff === 'hard' ? ' selected' : '') + '>🔴 চ্যালেঞ্জিং (Hard)</option></select></div><div class="sm-s" id="smDiffD">' + diffDesc(S.diff) + '</div>';
+    h += '<div class="sm-row"><label>কঠিনতা</label><select id="smDiff" class="sm-sel"><option value="easy"' + (S.diff === 'easy' ? ' selected' : '') + '>🟢 সহজ (Easy)</option><option value="med"' + (S.diff === 'med' ? ' selected' : '') + '>🟡 মাঝারি (Medium)</option><option value="hard"' + (S.diff === 'hard' ? ' selected' : '') + '>🔴 চ্যালেঞ্জিং (Hard)</option></select></div>' + ctlRowHtml() + '<div class="sm-s" id="smDiffD">' + diffDesc(S.diff) + '</div>';
     h += '<div class="sm-row"><label>একই লেভেল, একই দিকে সেপারেশন (মিনিট)</label><input type="number" id="smSep" class="sm-num" min="1" max="60" step="1" value="' + S.sep + '"></div>';
     h += '<div class="sm-row"><label class="sm-chk"><input type="checkbox" id="smVoiceS"' + (S.voice ? ' checked' : '') + '> 🔊 ভয়েস</label><label>ভয়েসের গতি</label><select id="smRate" class="sm-sel">' + [.8,.9,1,1.1,1.25,1.5].map(function(r){ return '<option value="' + r + '"' + (+S.rate === r ? ' selected' : '') + '>' + r + '×</option>'; }).join('') + '</select><label>কন্ট্রোলারের ভয়েস</label><select id="smCgen" class="sm-sel"><option value="m"' + (S.cgen !== 'f' ? ' selected' : '') + '>👨 পুরুষ</option><option value="f"' + (S.cgen === 'f' ? ' selected' : '') + '>👩 মহিলা</option></select><small id="smCvName" style="opacity:.75">' + esc(ctlVoiceName()) + '</small><label class="sm-chk"><input type="checkbox" id="smFreeze"' + (S.freeze ? ' checked' : '') + '> কথা চলাকালীন সিমুলেশন থামাও</label>' + (SS ? '' : '<small style="color:#f87171">এই ব্রাউজারে ভয়েস নেই</small>') + '</div>';
     h += '<div class="sm-row"><label class="sm-chk"><input type="checkbox" id="smReq"' + (S.req ? ' checked' : '') + '> ✋ পাইলট নিজে থেকে উঁচু লেভেল রিকোয়েস্ট করবে</label></div>';
@@ -23361,7 +23384,7 @@ function mount(root){
     var saved = STAGES.map(function(st){ return (lib[st.k] || []).length; });
     h += '<div class="sm-lib">শেখানো ডায়লগ: ' + STAGES.map(function(st, i){ return 'ধাপ ' + (i + 1) + ' = <b>' + saved[i] + '</b>'; }).join(' · ') + '</div>';
     h += '<div class="sm-act"><button type="button" class="sm-go" data-a="start">▶ সিমুলেশন শুরু</button><button type="button" class="sm-b2 sm-b" data-a="lib">📚 ডায়লগ লাইব্রেরি</button></div>';
-    setup.innerHTML = h;
+    setup.innerHTML = h; applyCtlUi();
     $('smNeedRow').style.display = S.mode === 'learn' ? '' : 'none';
   }
   function num(v, lo, hi, d){ v = parseFloat(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; }
@@ -23378,6 +23401,7 @@ function mount(root){
     else if(t.id === 'smMode'){ S.mode = t.value; S.modeUser = true; putSet(S); $('smNeedRow').style.display = S.mode === 'learn' ? '' : 'none'; }
     else if(t.id === 'smVoiceS'){ S.voice = t.checked; $('smVoice').checked = S.voice; if(!S.voice) cancelSpeech(); }
     else if(t.id === 'smMapSel') S.map = t.value;
+    else if(t.id === 'smCtlMode'){ S.ctl = t.value === 'you' ? 'you' : 'ai'; var cd = $('smCtlD'); if(cd) cd.textContent = ctlDesc(S.ctl); applyCtlUi(); }
       else if(t.id === 'smDiff'){ S.diff = t.value; var dd = $('smDiffD'); if(dd) dd.textContent = diffDesc(S.diff); }
     else if(t.id === 'smReq') S.req = t.checked; else if(t.id === 'smRate') S.rate = +t.value; else if(t.id === 'smCgen'){ S.cgen = t.value; var cn = $('smCvName'); if(cn) cn.textContent = ctlVoiceName(); } else if(t.id === 'smFreeze') S.freeze = t.checked;
     else if(t.getAttribute('data-c')){ S.on[t.getAttribute('data-c')] = t.checked; t.closest('.sm-rt').classList.toggle('on', t.checked); }
@@ -23409,7 +23433,7 @@ function mount(root){
     var rem = t; while(rem > 0 && d < fo.L){ var i = segOf(fo, d), sp = fo.segV[i] * fo.tf, te = (fo.cum[i + 1] - d) / sp; if(te > rem){ d += sp * rem; rem = 0; } else { d = fo.cum[i + 1] + 1e-6; rem -= te; } }
     return Math.min(d, fo.L);
   }
-  function rateOf(o){ return o.perf.m ? 35 : 22; }          /* ft per second, real time (about 2000 / 1300 fpm) */
+  function rateOf(o){ return (o.perf.m ? 35 : 22) * (o.exp ? 1.7 : 1); }          /* ft per second, real time (about 2000 / 1300 fpm) */
   function posOf(fo, t){ return posAt(fo, dAtT(fo, t)); }
   function angd(a, b){ var d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; }
   function conflict(a, b){
@@ -23523,18 +23547,20 @@ function mount(root){
     addLog('', '', '— লেভেল প্ল্যান (type অনুযায়ী speed, ' + S.sep + ' মিনিট সেপারেশন) —', true);
     flights.forEach(function(f){ var d = document.createElement('div'); d.className = 'sm-ln'; d.style.fontSize = '11.5px'; d.textContent = f.cs + ' · ' + f.type + ' · ' + f.route.id + ' ' + (f.east ? 'E' : 'W') + 'bound · FL' + f.fl + ' · ' + f.spdTxt + ' · ' + Math.round(f.gs) + ' kt'; logEl.appendChild(d); });
     addLog('', '', S.diff === 'hard' ? '— 🔴 চ্যালেঞ্জিং: আগাম সতর্কতা বন্ধ। রাডার দেখে নিজে কনফ্লিক্ট খুঁজে বের করো —' : '— ATC separation: ' + sepInfo.chg + 'টি লেভেল পরিবর্তন, ' + sepInfo.dly + 'বার ডিলে' + (sepInfo.left ? ', ' + sepInfo.left + 'টি বাকি (ট্রাফিক বেশি)' : '') + ' —', true);
-    setup.hidden = true; run.hidden = false; running = true; setPP();
+    setup.hidden = true; run.hidden = false; running = true; setPP(); youInit();
     sizeCv(); msg.textContent = 'Map লোড হচ্ছে…'; msg.style.display = '';
     (S.map === 'map1' ? loadMap1() : loadBg()).then(function(){ msg.style.display = 'none'; fit(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); })
     .catch(function(e){ msg.textContent = e && e.message === 'missing' ? (S.map === 'map1' ? 'Map 1 (pdfs/info.json) পাওয়া যায়নি।' : 'pdfs/map2.pdf পাওয়া যায়নি।') : 'Map লোড করা যায়নি (ইন্টারনেট দরকার)।'; });
   }
-  function stop(){ running = false; cancelAnimationFrame(raf); closeModal(); cancelSpeech(); run.hidden = true; setup.hidden = false; drawSetup(); }
+  function stop(){ stopMic(); running = false; cancelAnimationFrame(raf); closeModal(); cancelSpeech(); run.hidden = true; setup.hidden = false; drawSetup(); }
   function setPP(){ var b = run.querySelector('[data-a=pp]'); b.textContent = paused ? '▶' : '⏸'; }
   run.addEventListener('click', function(e){
     var b = e.target.closest('button'); if(!b) return; var a = b.getAttribute('data-a');
     if(a === 'pp'){ if(teaching) return; paused = !paused; setPP(); if(!paused){ last = 0; try{ if(SS) SS.resume(); }catch(e){} } else { try{ if(SS) SS.pause(); }catch(e){} } }
     else if(a === 'hist'){ logEl.hidden = !logEl.hidden; $('smHistB').textContent = '📜 History (' + nLines + ')' + (logEl.hidden ? '' : ' ▲'); if(!logEl.hidden) logEl.scrollTop = logEl.scrollHeight; }
     else if(a === 'stop') stop();
+    else if(a === 'mic'){ if(micOn) stopMic(); else { if(!SR){ youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করুন।'); } else startMic(); } }
+    else if(a === 'ysend') youTyped();
     else if(a === 'zi') zoomBy(1.3); else if(a === 'zo') zoomBy(1 / 1.3); else if(a === 'fit') fit();
     else if(a === 'copy'){ var t = talk.map(function(l){ return l; }).join('\n'); try{ navigator.clipboard.writeText(t); b.textContent = '✓'; setTimeout(function(){ b.textContent = 'কপি'; }, 1200); }catch(er){} }
   });
@@ -23578,6 +23604,7 @@ function mount(root){
       fo.gs = gsAt(fo, fo.alt / 100); fo.tf = fo.gs / GSREF; fo.v = fo.segV[segOf(fo, fo.d)] * fo.tf;
       if(fo.d >= fo.L){ fo.done = true; continue; }
       act.push(fo);
+      if(fo.watch && fo.watch.length) youWatch(fo);
       for(var s2 = 0; s2 < FLOW.length; s2++){
         var k = FLOW[s2].k; if(fo.fired[k]) continue;
         if(fo.d >= fo.trig[k]){ fo.fired[k] = 1; fire(fo, FLOW[s2]); if(teaching) return false; }
@@ -23591,7 +23618,7 @@ function mount(root){
         fire(fo, ST('s7')); if(teaching) return false;
       }
     }
-    pend = pend.filter(function(fo){ if(fo.pending && !fo.done && simT - fo.pending.t > 90){ addLog('', '', '— ' + fo.cs + ' এর রিকোয়েস্ট (FL' + fo.pending.nfl + ') উত্তর না পেয়ে বাতিল —', true); fo.pending = null; return false; } return !!fo.pending && !fo.done; });
+    pend = pend.filter(function(fo){ if(fo.pending && !fo.done && simT - fo.pending.t > (S.ctl === 'you' ? 200 : 90)){ addLog('', '', '— ' + fo.cs + ' এর রিকোয়েস্ট (FL' + fo.pending.nfl + ') উত্তর না পেয়ে বাতিল —', true); fo.pending = null; return false; } return !!fo.pending && !fo.done; });
     /* separation monitor */
     for(var a = 0; a < act.length; a++) for(var b2 = a + 1; b2 < act.length; b2++){
       var A = act[a], B = act[b2], dz = Math.abs(A.alt - B.alt); if(dz >= 990) continue;
@@ -23666,6 +23693,7 @@ function mount(root){
     else if(k === 'unable'){ closeCtl(); refuse(fo); }
   });
   function finish(){
+    stopMic();
     running = false; paused = true; setPP();
     var n = flights.length; addLog('', '', '— সিমুলেশন শেষ (' + ({easy:'সহজ', med:'মাঝারি', hard:'চ্যালেঞ্জিং'}[S.diff]) + '): ' + n + 'টি ফ্লাইট, ' + nLines + 'টি R/T লাইন, ' + stats.clr + 'টি লেভেল ক্লিয়ারেন্স, ' + stats.los + 'টি Loss of Separation, ' + stats.col + 'টি সংঘর্ষ —', true);
   }
@@ -23680,6 +23708,7 @@ function mount(root){
   }
   function fire(fo, st){
     fo.eta = hhmm(fo.spawn + tAtD(fo, fo.dE)); fo.etx = hhmm(fo.spawn + tAtD(fo, fo.dX));
+    if(S.ctl === 'you'){ youFire(fo, st); return; }
     var v = varsOf(fo), samples = lib[st.k] || [];
     var must = S.mode === 'ask' || (S.mode === 'learn' && samples.length < S.need);
     if(must){ openTeach(fo, st, v); return; }
@@ -23688,7 +23717,7 @@ function mount(root){
     speakLines(fo, st, src.map(function(l){ return {r:l.r, t:fill(sqText(fo, l.t), v)}; }), idx);
   }
   function who(role, fo, st){ if(role === 'P') return fo.cs; if(role === 'D') return 'Dhaka'; var u = (st.k === 's1' || st.k === 's2') ? fo.inU.u : fo.outU.u; return u; }
-  var talkFo = null, talkEnd = 0, curTalk = null, speaking = 0;
+  var talkFo = null, talkEnd = 0, curTalk = null, speaking = 0, muteUntil = 0;
   function voiceOn(){ return !!(S.voice && SS); }
   function showTalk(fo, st, lines, idx){
     curTalk = {fo:fo, st:st, lines:lines, idx:idx, n:0};
@@ -23712,6 +23741,7 @@ function mount(root){
   /* last check before anything is shown or spoken: an exit / handover instruction ALWAYS carries the unit and frequency of this flight's exit point,
      whatever a saved or typed sample says ("contact Kolkata Control on 125.7", "... 133 decimal 75" and so on) */
   function exitFix(fo, st, l){
+    if(l.raw) return l;
     var unit = fo.outU.u, freq = String(fo.outU.f).split('/')[0].trim(), t = String(l.t);
     var handover = st.k === 's3' || /\bcontact\s+(?!Dhaka\b)[A-Z]/i.test(t);
     if(!handover) return l;
@@ -23764,6 +23794,8 @@ function mount(root){
     return pickVoice(P, cg === 'f' ? 'm' : 'f', 1);                                   /* neighbouring unit speaks with the other gender */
   }
   function ctlVoiceName(){ try{ var x = voiceFor('D'); return x.v ? ('ব্যবহৃত ভয়েস: ' + x.v.name + ' (' + x.v.lang + ')') : 'কোনো ইংরেজি ভয়েস পাওয়া যায়নি'; }catch(e){ return ''; } }
+  var ALLPTS = ["AAT", "ABMJR", "ADMIL", "AGODA", "AGOKO", "AGOTI", "AGSIB", "AGUNO", "AKEVO", "APAGO", "ATEMI", "ATOGA", "AUVIT", "AVDAX", "AVKAS", "AVLED", "AVNAK", "AVNUL", "AVPOP", "BASEX", "BATEL", "BAVAN", "BELKU", "BEMAK", "BIKIK", "BIPUL", "BL", "BOGEP", "BOGOP", "BONSI", "BUXIL", "CB", "CEA", "CHILA", "CML", "CTG", "CXB", "DAC", "DAKID", "DOXAG", "EKVIN", "ELBOM", "ENKUB", "ESDOT", "FIRSI", "FOMING", "GGT", "GIVOX", "GOLIX", "GURKI", "GURSO", "GUSBA", "HORIN", "HS009", "HS015", "HS025", "IBANU", "IBAPA", "IDALO", "IDLOX", "IDRUM", "IGLIP", "IGPEN", "IKIPI", "IKOGU", "IS", "ISGAL", "JSR", "KAKBO", "KANDI", "KAWLA", "KIMUX", "LAGEL", "LALMT", "LATIM", "LOTMI", "LUBNO", "MEGHA", "MEPAR", "MEXIV", "MIGOP", "MIMAR", "MUNEM", "NAGAR", "NIKLI", "NIVEL", "NOKAT", "NUPUR", "OBLUX", "OKVEN", "OLPAS", "OLROK", "ONEKA", "ONIVU", "OPEXI", "OPLAS", "OPORA", "ORUMI", "PABAN", "PABNA", "PADMA", "PALKI", "PAPLI", "POLOT", "PORUN", "RAJ", "RAJEN", "REDAP", "RIDMO", "SARAR", "SDP", "SEKVU", "SETAR", "SUMAG", "SW", "SYL", "SYT", "TANAP", "TEBID", "TEGAK", "THAKN", "TUMPA", "TUPLO", "TURAG", "UBLIN", "UDIRO", "VANTU", "VINAD", "VINET"];
+  ALLPTS.forEach(function(n){ if(!FIXSAY[n] && n.length >= 3) FIXSAY[n] = ((n.match(/[AEIOU]/g) || []).length < 2 || /\d/.test(n)) ? natoOf(n) : n.charAt(0) + n.slice(1).toLowerCase(); });
   var FIXRX = new RegExp('\\b(' + Object.keys(FIXSAY).join('|') + ')\\b', 'g'), RTRX = new RegExp('\\b([ABGLRW])(\\d{1,3})\\b', 'g');
   var DIGW = ['zero','one','two','tree','four','fife','six','seven','eight','niner'];   /* ICAO digit words: more natural than reading 8 1 7 one by one */
   function spk(t){
@@ -23774,7 +23806,7 @@ function mount(root){
   }
   function sayLines(lines, done, onLine, fo){
     var fin = false, started = false, chars = lines.reduce(function(n, l){ return n + l.t.length; }, 0), rate = +S.rate || 1;
-    function end(){ if(fin) return; fin = true; speaking = Math.max(0, speaking - 1); done(); }
+    function end(){ if(fin) return; fin = true; speaking = Math.max(0, speaking - 1); muteUntil = Date.now() + 900; done(); }
     speaking++;
     try{
       lines.forEach(function(l, i){
@@ -23806,6 +23838,369 @@ function mount(root){
     var d = document.createElement('div'); d.className = 'sm-ln' + (plain ? ' sm-sys' : '');
     if(plain) d.textContent = text; else { d.innerHTML = '<span class="sm-tm">' + hms(simT) + '</span><span class="sm-who" style="color:' + ROLE_COL[r] + '">' + esc(name) + '</span> ' + esc(text); talk.push(hms(simT) + 'Z  ' + name + ': ' + text); nLines++; }
     logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight; $('smHistB').textContent = '📜 History (' + nLines + ')' + (logEl.hidden ? '' : ' ▲');
+  }
+
+  /* ---------- You Control: the user is the controller (voice recognition or typed) ---------- */
+  var YST = {k:'sy', n:'R/T', en:'R/T'}, rec = null, micOn = false, youHL = null, youTm = 0, noteTm = 0;
+  var DIGW2 = {zero:'0', oh:'0', one:'1', two:'2', three:'3', tree:'3', four:'4', fower:'4', five:'5', fife:'5', six:'6', seven:'7', eight:'8', nine:'9', niner:'9'};
+  function youLive(t){ var e = $('smYouLive'); if(e) e.textContent = t; }
+  function youNote(t, kind){
+    var e = $('smYouNote'); if(!e) return; clearTimeout(noteTm);
+    if(!t){ e.hidden = true; return; }
+    e.hidden = false; e.className = 'sm-yn ' + (kind || 'info'); e.textContent = t;
+    noteTm = setTimeout(function(){ e.hidden = true; }, 12000);
+  }
+  function setMicUi(){ var b = $('smMic'); if(b) b.classList.toggle('sm-mic-on', !!micOn); }
+  function youInit(){
+    var on = S.ctl === 'you', y = $('smYou'), mb = $('smMic');
+    y.hidden = !on; mb.hidden = !on; micOn = false; youHL = null; setMicUi(); youNote('');
+    if(!on) return;
+    if(SR){ youLive('🎙️ মাইক চালু হচ্ছে…'); startMic(); }
+    else youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করে কমান্ড দিন।');
+  }
+  /* spoken digits -> numbers: "one three two decimal seven five" -> 132.75 ; spelled letters -> code: "alpha alpha tango" / "a a t" -> AAT */
+  var NW = {alpha:'A', alfa:'A', bravo:'B', charlie:'C', charli:'C', charly:'C', charley:'C', chali:'C', chalie:'C', charle:'C', delta:'D', echo:'E', foxtrot:'F', golf:'G', goulf:'G', gulf:'G', hotel:'H', india:'I', juliet:'J', juliett:'J', julliet:'J', kilo:'K', lima:'L', mike:'M', november:'N', oscar:'O', papa:'P', quebec:'Q', romeo:'R', romio:'R', sierra:'S', tango:'T', uniform:'U', victor:'V', viktor:'V', whiskey:'W', whisky:'W', xray:'X', yankee:'Y', zulu:'Z'};
+  function normSpeech(t){
+    t = String(t || '').toLowerCase().replace(/[,;:!?]/g, ' ').replace(/\bf\.?\s?l\.?\s*(?=\d)/g, 'flight level ').replace(/flightlevel/g, 'flight level').replace(/x-ray/g, 'xray').replace(/(\d)\.(\d)/g, '$1 point $2').replace(/\./g, ' ').replace(/\b([a-z])-(?=[a-z]\b)/g, '$1 ');
+    var tk = t.split(/\s+/).filter(Boolean), out = [], buf = '';
+    function isDig(x){ return DIGW2[x] != null || /^\d+$/.test(x); }
+    function flush(){ if(buf){ out.push(buf); buf = ''; } }
+    var TEEN = {ten:'10', eleven:'11', twelve:'12', thirteen:'13', fourteen:'14', fifteen:'15', sixteen:'16', seventeen:'17', eighteen:'18', nineteen:'19'}, TENS = {twenty:2, thirty:3, forty:4, fifty:5, sixty:6, seventy:7, eighty:8, ninety:9};
+    function ltr(x){ return NW[x] || (/^[a-z]$/.test(x) ? x.toUpperCase() : null); }
+    for(var i = 0; i < tk.length; i++){
+      var w = tk[i], nx = tk[i + 1];
+      if(TEEN[w]){ buf += TEEN[w]; continue; }
+      if(TENS[w]){ var dd = DIGW2[nx]; if(dd != null && nx !== 'oh' && nx !== 'zero'){ buf += String(TENS[w]) + dd; i++; } else buf += String(TENS[w]) + '0'; continue; }
+      if(isDig(w)){ buf += DIGW2[w] != null ? DIGW2[w] : w; continue; }
+      if((w === 'to' || w === 'too' || w === 'for') && buf && (!nx || isDig(nx) || nx === 'decimal' || nx === 'point')){ buf += (w === 'for' ? '4' : '2'); continue; }   /* recogniser writes "two / four" as "to / for" in the middle of a number */
+      if((w === 'decimal' || w === 'point' || w === 'dot') && buf && nx && isDig(nx)){ buf += '.'; continue; }
+      if(ltr(w)){ var j = i, code = ''; while(j < tk.length && ltr(tk[j])){ code += ltr(tk[j]); j++; } if(code.length >= 2){ flush(); out.push(code); i = j - 1; continue; } }   /* 2+ spelled letters = one code (AAT, CML, DAC ...) */
+      flush(); out.push(w);
+    }
+    flush(); return out.join(' ');
+  }
+  /* ---------- FIR points (all of Map 1): said as words ("Soomag") or spelled ("charlie mike lima") ---------- */
+  var PT = null, TRIGW = {over:1, at:1, after:1, passing:1, reaching:1, abeam:1, report:1, direct:1, via:1, before:1, point:1, position:1, overhead:1, leaving:1, to:1, from:1, expect:1, by:1, upon:1, proceed:1};
+  var STOPW = {flight:1, level:1, climb:1, descend:1, maintain:1, squawk:1, contact:1, kolkata:1, yangon:1, control:1, radar:1, good:1, identified:1, roger:1, report:1, direct:1, cleared:1, proceed:1, passing:1, reaching:1, the:1, position:1, approved:1, unable:1, standby:1, stand:1, speed:1, thank:1};
+  var ALIAS = {chittagong:'CTG', chattogram:'CTG', chatogram:'CTG', chittagon:'CTG', coxs:'CXB', jessore:'JSR', jashore:'JSR', jesore:'JSR', sylhet:'SYT', sylet:'SYT', saidpur:'SDP', rajshahi:'RAJ', rajshai:'RAJ'};
+  function lev(a, b){ var m = a.length, n = b.length, d = [], i, j; for(i = 0; i <= m; i++){ d[i] = [i]; } for(j = 1; j <= n; j++) d[0][j] = j; for(i = 1; i <= m; i++) for(j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); return d[m][n]; }
+  function skel(w){ return w.replace(/ph/g, 'f').replace(/[ckq]/g, 'k').replace(/z/g, 's').replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1'); }
+  function ptVocab(){
+    if(PT) return PT;
+    var names = {}; ALLPTS.forEach(function(n){ names[n] = 1; });
+    Object.keys(ROUTES).forEach(function(k){ ROUTES[k].pts.forEach(function(p){ if(p[2]) names[p[2]] = 1; }); });
+    PT = {names:names, exact:{}, say:[]};
+    Object.keys(names).forEach(function(n){
+      var lo = n.toLowerCase(); if(n.length >= 3) PT.exact[lo] = n;
+      var sp = String(FIXSAY[n] || '').toLowerCase().replace(/\s+/g, '');
+      [lo, sp].forEach(function(f){ if(f && /^[a-z]{4,}$/.test(f)) PT.say.push({f:f, n:n, k:skel(f)}); });
+    });
+    return PT;
+  }
+  function fuzzyPoint(w){
+    if(w.length < 4 || STOPW[w]) return null;
+    var V = ptVocab(), sk = skel(w), hits = [];
+    V.say.forEach(function(e){ var d = lev(w, e.f), mx = e.f.length >= 7 ? 2 : 1; if(d <= mx) hits.push([d, e.n]); else if(sk.length >= 3 && e.k === sk && Math.abs(e.f.length - w.length) <= 2) hits.push([1.5, e.n]); });
+    if(!hits.length) return null; hits.sort(function(a, b){ return a[0] - b[0]; });
+    if(hits.length > 1 && hits[0][0] === hits[1][0] && hits[0][1] !== hits[1][1]) return null;   /* two points sound the same: do not guess */
+    return hits[0][1];
+  }
+  /* every point named in the text, in order: {name, rep, dir, cond, prep} */
+  function pointsIn(n){
+    var V = ptVocab(), tk = n.split(' '), out = [], seen = {};
+    for(var i = 0; i < tk.length; i++){
+      var w = tk[i], lo = w.toLowerCase(), nm = null, adv = 0, trig = (i > 0 && TRIGW[tk[i - 1]]) || (i > 1 && TRIGW[tk[i - 2]] && /^(the|point|passing|over|at)$/.test(tk[i - 1]));
+      if(w !== lo){ if(V.names[w]) nm = w; }                                  /* spelled out letters (CML) */
+      else if(V.exact[lo]) nm = V.exact[lo];
+      else if(ALIAS[lo]) nm = ALIAS[lo];
+      else if(lo === 'dhaka' && trig && !/^(control|radar|approach|tower|acc)$/.test(tk[i + 1] || '')) nm = 'DAC';
+      else if(lo === 'hs' && /^\d{3}$/.test(tk[i + 1] || '') && V.names['HS' + tk[i + 1]]){ nm = 'HS' + tk[i + 1]; adv = 1; }
+      else if(trig && /^[a-z]+$/.test(lo)){
+        nm = fuzzyPoint(lo);
+        if(!nm && tk[i + 1] && /^[a-z]+$/.test(tk[i + 1]) && !STOPW[tk[i + 1]]){ nm = fuzzyPoint(lo + tk[i + 1]); if(nm) adv = 1; }   /* "soo mag" */
+      }
+      if(!nm || seen[nm]){ i += adv; continue; }
+      seen[nm] = 1; var pre = tk.slice(Math.max(0, i - 3), i);
+      out.push({name:nm, rep:pre.indexOf('report') >= 0, dir:pre.indexOf('direct') >= 0 || pre.indexOf('proceed') >= 0, prep:(pre.filter(function(x){ return /^(over|at|after|passing|reaching|abeam|overhead|by|before|upon)$/.test(x); }).pop() || '')});
+      i += adv;
+    }
+    return out;
+  }
+  function onRoute(fo, name){ for(var i = 0; i < fo.pts.length; i++){ if(fo.pts[i][2] === name) return {i:i, d:fo.cum[i]}; } return null; }
+  /* which flight is being called? (airline name + digits, or the raw call sign) */
+  function pickFlight(text){
+    var n = normSpeech(text), body = n.replace(/\b(?:flight level|level)\s+\d+/g, ' ').replace(/\bsquawk\s+\d+/g, ' ').replace(/\d+\.\d+/g, ' ');
+    var tk = body.split(/\s+/).filter(Boolean), runs = tk.filter(function(x){ return /^\d+$/.test(x); }), nospace = body.replace(/\s+/g, '').toLowerCase();
+    var best = null, bs = 0, nameOnly = [];
+    flights.forEach(function(fo){
+      if(fo.done || !fo.live) return;
+      var ex = normSpeech(spoken(fo.cs)).split(' '), wt = 0, wh = 0, dt = 0, dh = 0;
+      ex.forEach(function(w){
+        if(/^\d+$/.test(w)){ dt++; if(runs.some(function(r){ return r === w || (w.length >= 3 && r.indexOf(w) >= 0); })) dh++; }
+        else { wt++; var wl = w.toLowerCase(); if(tk.some(function(x){ x = x.toLowerCase(); return x === wl || (wl.length >= 4 && x.length >= 4 && x.slice(0, 4) === wl.slice(0, 4)); })) wh++; }
+      });
+      var sc = (nospace.indexOf(fo.cs.toLowerCase()) >= 0 ? 6 : 0) + (dt && dh === dt ? 3 : 0) + (wt ? 2 * wh / wt : 0);
+      if(sc < 3){ if(wt && wh === wt && !runs.length) nameOnly.push(fo); return; }
+      if(fo === youHL || fo === ctlFo) sc += .1;
+      if(sc > bs){ bs = sc; best = fo; }
+    });
+    if(!best && nameOnly.length === 1) best = nameOnly[0];
+    return best;
+  }
+  /* ---- what the controller said: ICAO Doc 4444 / Doc 9432 en-route phraseology (level, speed, position, transfer, SSR, radar, traffic, requests) ---- */
+  function parseCmd(n){
+    var c = {}, m, n2 = n.replace(/\bradar contact(?:ed)?\b/g, ' RADARC ');
+    if(/ RADARC /.test(n2)) c.radar = true;
+    c.pts = pointsIn(n);
+    c.pts.forEach(function(p){ if(p.rep && !c.report) c.report = p.name; else if(p.dir && !c.direct) c.direct = p.name; else if(!p.rep && !p.dir && !c.at) c.at = p; });
+    var n3 = n;
+    /* level reports / level conditions ("report passing FL 80", "when passing FL 80 contact ...") are not level changes */
+    if((m = /\breport\s+(leaving|reaching|passing)\s+(?:flight level\s+)?(\d{2,3})\b/.exec(n3))){ c.rptLvl = {k:m[1], lv:+m[2]}; n3 = n3.replace(m[0], ' '); }
+    if((m = /\b(?:when|after|upon)\s+(?:passing|leaving|reaching)\s+(?:flight level\s+)?(\d{2,3})\b/.exec(n3))){ c.whenLvl = +m[1]; n3 = n3.replace(m[0], ' '); }
+    /* speed */
+    if((m = /\bmach\s+(?:point\s+)?(\d*\.?\d+)/.exec(n3))){ var mv = m[1]; c.mach = mv.indexOf('.') >= 0 ? parseFloat(mv) : parseFloat('0.' + mv.replace(/^0+/, '')); if(c.mach >= 1 || !(c.mach > 0)) c.mach = null; n3 = n3.replace(m[0], ' '); }
+    if((m = /\b(\d{2,3})\s+knots\b/.exec(n3))){ c.kts = +m[1]; n3 = n3.replace(m[0], ' '); }
+    c.spdVerb = /\bdo not exceed\b/.test(n) ? 'dne' : (/\b(reduce|slow)\b/.test(n) ? 'reduce' : (/\bincrease\b/.test(n) ? 'increase' : (/\bmaintain\b/.test(n) ? 'maintain' : '')));
+    if(/\bno (?:atc )?speed restrictions\b|\bresume (?:normal|published) speed\b/.test(n)) c.noSpeed = true;
+    if(/\bmaintain present speed\b/.test(n)) c.presentSpeed = true;
+    if(/\breport speed\b/.test(n)) c.reportSpeed = true;
+    /* heading / vectors */
+    if((m = /\bheading\s+(\d{3})\b/.exec(n3))){ c.hdg = m[1]; n3 = n3.replace(m[0], ' '); c.turn = (/\bturn\s+(left|right)\b/.exec(n3) || /\b(left|right)\s+heading\b/.exec(n) || [])[1] || ''; }
+    if(/\bheading is good\b/.test(n)) c.hdgGood = true;
+    if(/\bcontinue (?:present )?heading\b/.test(n)) c.contHdg = true;
+    if(/\bresume own navigation\b/.test(n)) c.resume = true;
+    if(/\b(three sixty|orbit|360)\b/.test(n)) c.orbit = (/\bleft\b/.test(n) ? 'left' : (/\bright\b/.test(n) ? 'right' : ''));
+    if((m = /\boffset\s+(\d+)\s*(?:nm|miles?|nautical miles)?\s*(left|right)?/.exec(n3))) c.offset = {d:m[1], s:m[2] || ''};
+    if(/\bcancel offset\b/.test(n)) c.cancelOffset = true;
+    n3 = n3.replace(/\b(?:radial|track|course)\s+\d{2,3}\b/g, ' ').replace(/\bqnh\s+\d+/g, ' ').replace(/\bsquawk\s+\d+/g, ' ').replace(/\d{3}\.\d{1,3}/g, ' ').replace(/\b\d+\s+(?:miles?|nm)\b/g, ' ');
+    /* level */
+    if((m = /\bblock\s+(?:flight level\s+)?(\d{2,3})\s+to\s+(?:flight level\s+)?(\d{2,3})\b/.exec(n3))){ c.block = [+m[1], +m[2]]; n3 = n3.replace(m[0], ' '); }
+    if((m = /\b(?:flight level|level)\s+(\d{2,3})\b/.exec(n3))) c.fl = +m[1];
+    else if((m = /\b(?:climb|descend|maintain|cleared to|stop climb|stop descent|stop descending|stop climbing|continue climb|continue descent|recleared)\b[^0-9.]{0,24}(\d{2,3})\b/.exec(n3))) c.fl = +m[1];
+    if(c.fl != null && (c.fl % 10 || c.fl < 70 || c.fl > 490)){ c.badFl = c.fl; c.fl = null; }
+    c.verb = /\b(descend|descent|descending)\b/.test(n) ? 'descend' : (/\b(climb|climbing)\b/.test(n) ? 'climb' : (/\bmaintain\b/.test(n) ? 'maintain' : ''));
+    if(/\bstop (?:climb|descent|descending|climbing)\b/.test(n)) c.stop = true;
+    if(/\bexpedit/.test(n)) c.expedite = true;
+    if(/\buntil\b/.test(n)) c.until = true;
+    if(/\b(?:climb|descend) to reach\b|\bto reach\b/.test(n)) c.reach = true;
+    if(/\bcross\b/.test(n) && c.pts.length) c.cross = (/\bat or above\b|\babove\b/.test(n) ? 'at or above' : (/\bat or below\b|\bbelow\b/.test(n) ? 'at or below' : 'at'));
+    if(/\bexpect (?:a )?(?:climb|descent)\b/.test(n)) c.expectClimb = true;
+    if(/\b(?:confirm|verify)\b/.test(n) && c.fl != null && !/\b(climb|descend|maintain)\b/.test(n)) c.queryLevel = true;
+    if(/\b(?:report level|report maintaining|confirm level|verify level|check altimeter setting and confirm)\b/.test(n)) c.askLevel = true;
+    if(/\breport heading and level\b/.test(n)) c.askHdgLvl = true; else if(/\breport heading\b/.test(n)) c.askHdg = true;
+    if((m = /\bqnh\s+(\d{3,4})\b/.exec(n))) c.qnh = m[1];
+    /* SSR */
+    if((m = /\bsquawk\s+(\d{4})\b/.exec(n))) c.sq = m[1];
+    if(/\bsquawk ident\b|\bident\b|\band ident\b/.test(n)) c.ident = true;
+    if(/\bconfirm squawk\b/.test(n)) c.confirmSq = true;
+    if(/\bsquawk (?:stand ?by|standby)\b/.test(n)) c.sqMode = 'standby'; else if(/\bsquawk charlie\b|\bsquawk c\b/.test(n)) c.sqMode = 'charlie'; else if(/\bsquawk normal\b/.test(n)) c.sqMode = 'normal'; else if(/\bsquawk low\b/.test(n)) c.sqMode = 'low'; else if(/\bsquawk mayday\b/.test(n)) c.sqMode = 'mayday';
+    /* transfer of communication */
+    if((m = /\bcontact\s+([a-z]+)(?:\s+(?:control|radar|centre|center|acc|approach|tower))?/.exec(n2)) && m[1] !== 'radarc'){ c.contact = true; c.unit = m[1]; if((m = /(\d{3}\.\d{1,3})/.exec(n))) c.freq = m[1]; }
+    if((m = /\bmonitor\s+(?:[a-z]+\s+){0,2}?(\d{3}\.\d{1,3})/.exec(n))) c.monitor = m[1];
+    if((m = /\bstand ?by for\s+([a-z]+)(?:\s+(?:control|radar|centre|center|acc|approach|tower))?\s*(\d{3}\.\d{1,3})?/.exec(n))) c.standbyFor = {u:m[1], f:m[2] || ''};
+    if(/\bremain (?:this )?frequency\b/.test(n)) c.remain = true;
+    /* position reporting */
+    if((m = /\breport\s+(\d{1,3})\s+(?:miles?|nm)\s+(?:gnss\s+|dme\s+)?from\b/.exec(n))) c.reportDistN = +m[1];
+    if(/\breport (?:gnss |dme )?distance from\b/.test(n)) c.reportDistNow = true;
+    if(/\breport (?:your )?position\b/.test(n)) c.reportPos = true;
+    if(/\bomit position reports\b/.test(n)) c.omitPos = true; if(/\bresume position reporting\b/.test(n)) c.resumePos = true;
+    /* others */
+    if(/\btraffic\b/.test(n) && !/\bclear of traffic\b/.test(n)){ c.traffic = true; if(!/\b(climb|descend|maintain|stop|expedite)\b/.test(n)){ c.fl = null; c.badFl = null; } }
+    if(/\bclear of traffic\b/.test(n)) c.clearTraffic = true;
+    if(/\b(?:radar service|identification|identified)\b/.test(n) && /\b(terminated|lost|lose|identified)\b/.test(n)) c.idMsg = true;
+    if(/\bradio check\b|\bhow do you read\b/.test(n)) c.radioCheck = true;
+    if(/\bsay again\b/.test(n) && !/\bi say again\b/.test(n)) c.sayAgain = true;
+    if(/\bdisregard\b/.test(n)) c.disregard = true;
+    if(/\bconfirm rvsm\b/.test(n)) c.rvsm = true;
+    if(/\bconfirm transponder\b|\bconfirm adsb\b|\bconfirm ads b\b/.test(n)) c.xpdr = true;
+    if(/\breport flight conditions\b/.test(n)) c.flightCond = true;
+    if(/\bspeak slower\b/.test(n)) c.slower = true;
+    if(/\b(unable|negative|not approved|disapproved)\b/.test(n)) c.unable = true;
+    if(/\b(approved|approve|affirm|affirmative)\b/.test(n)) c.approve = true;
+    if(/\bstand ?by\b/.test(n) && !c.standbyFor) c.standby = true;
+    if(/\bhold\b/.test(n) && /\b(?:at|over|as published)\b/.test(n) && c.pts.length) c.hold = c.pts[0].name;
+    return c;
+  }
+  function capFirst(t){ return t.charAt(0).toUpperCase() + t.slice(1); }
+  function youSpeak(fo, text){ fo.lastTx = text; speakLines(fo, YST, [{r:'P', t:text, raw:true}]); }
+  function minsOf(t){ return hhmm(t).slice(2); }
+  function trackOf(fo){ var p = posAt(fo, fo.d); return (Math.round((Math.atan2(Math.cos(p.h), -Math.sin(p.h)) * 180 / Math.PI + 360) % 360) || 360); }
+  function pad3s(v){ v = Math.round(v); return (v < 100 ? '0' : '') + (v < 10 ? '0' : '') + v; }
+  var vecNoted = false;
+  function lvlText(fo){ var c0 = Math.round(fo.alt / 100); return fo.tgt !== c0 && Math.abs(fo.alt - fo.tgt * 100) > 50 ? 'passing flight level ' + c0 + ', ' + (fo.tgt > c0 ? 'climbing' : 'descending') + ' to flight level ' + fo.tgt : 'flight level ' + fo.tgt; }
+  function setClr(fo, lvl, expedite){ var cur = Math.round(fo.alt / 100); fo.ofl = cur; fo.nfl = lvl; fo.climb = lvl > cur ? 'climb' : 'descend'; fo.tgt = lvl; fo.exp = !!expedite; stats.clr++; fo.pending = null; return fo.climb; }
+  function parityNote(fo, lvl){ if(((lvl / 10) % 2 === 1) !== fo.east) youNote('⚠ ' + fo.cs + ' ' + (fo.east ? 'পূর্বমুখী — বিজোড়' : 'পশ্চিমমুখী — জোড়') + ' লেভেল হওয়া উচিত (FL' + lvl + ' দিয়েছেন)। পাইলট মেনে নিয়েছে, কিন্তু semicircular rule ভাঙছে।', 'warn'); }
+  function setMach(fo, M){ if(!fo.perf.m) return false; var d = M - fo.perf.m; if(Math.abs(d) > .07) return false; if(fo.mj0 == null) fo.mj0 = fo.mj; fo.mj = d; recalc(fo); return true; }
+  function speedText(fo){ return fo.perf.m ? 'Mach point ' + String(Math.round((fo.perf.m + fo.mj) * 100)) : Math.round(fo.gs / 5 / (fo.wind || 1)) * 5 + ' knots'; }
+  function machWords(M){ return 'Mach point ' + String(Math.round(M * 100)); }
+  /* carry out what the controller said and let the pilot read it back */
+  function execCmd(fo, c){
+    var parts = [], cur = Math.round(fo.alt / 100), cs = spoken(fo.cs), lvl = null;
+    function add(t){ parts.push(t); }
+    if(c.sayAgain && !(c.fl != null || c.contact || c.sq)){ youSpeak(fo, fo.lastTx || ('Dhaka Control, ' + cs + '.')); return; }
+    if(c.disregard){ add('disregarding'); }
+    if(c.radioCheck) add('reading you five');
+    /* ---- level ---- */
+    if(c.queryLevel){ add((c.fl === cur || c.fl === fo.tgt ? 'affirm, ' : 'negative, ') + 'maintaining flight level ' + cur); c.fl = null; }
+    if(c.askLevel) add((fo.tgt !== cur ? 'passing flight level ' + cur + ' ' + (fo.tgt > cur ? 'climbing' : 'descending') + ' to flight level ' + fo.tgt : 'maintaining flight level ' + cur));
+    if(c.block && c.fl == null){ c.fl = Math.abs(c.block[0] - cur) <= Math.abs(c.block[1] - cur) ? c.block[0] : c.block[1]; }
+    if(c.fl != null) lvl = c.fl; else if(c.approve && fo.pending) lvl = fo.pending.nfl;
+    if(c.stop && lvl == null){ var lv0 = Math.round(fo.alt / 1000) * 10; if(lv0 !== fo.tgt || Math.abs(fo.alt - fo.tgt * 100) > 50){ fo.tgt = lv0; add('stopping ' + (fo.alt / 100 > cur - 1 ? 'climb' : 'descent') + ' at flight level ' + lv0); } else add('maintaining flight level ' + cur); }
+    else if(lvl != null){
+      var pr0 = c.at ? onRoute(fo, c.at.name) : null, vb = lvl > cur ? 'climb' : 'descend', cond = c.at && /^(over|at|after|passing|reaching|abeam|overhead|upon)$/.test(c.at.prep) && !c.reach && !c.cross && !c.until && lvl !== cur;
+      if(lvl > fo.perf.hi) add('unable flight level ' + lvl + ', maximum flight level ' + fo.perf.hi);
+      else if((c.verb === 'climb' && lvl <= cur && !c.stop) || (c.verb === 'descend' && lvl >= cur && !c.stop)) add('say again, we are at flight level ' + cur);
+      else if(cond){
+        if(!pr0) add('unable, ' + c.at.name + ' is not on our route');
+        else if(fo.d >= pr0.d) add('say again, we have already passed ' + c.at.name);
+        else { (fo.watch = fo.watch || []).push({t:'lvl', d:pr0.d, pt:c.at.name, fl:lvl, exp:c.expedite}); fo.pending = null; add((/^(after|passing|reaching|upon)$/.test(c.at.prep) ? 'after passing ' : 'over ') + c.at.name + ' ' + vb + ' flight level ' + lvl); }
+      }
+      else if(lvl === cur && lvl === fo.tgt){ add('maintaining flight level ' + lvl); fo.pending = null; }
+      else {
+        var cl = setClr(fo, lvl, c.expedite);
+        if(c.cross && c.pts.length) add((c.expedite ? 'expediting, ' : '') + 'cross ' + c.pts[0].name + ' ' + c.cross + ' flight level ' + lvl);
+        else add((c.expedite ? 'expediting ' + (cl === 'climb' ? 'climb' : 'descent') : (c.stop ? 'stopping ' + (cl === 'climb' ? 'climb' : 'descent') + ' at' : (c.verb === 'maintain' ? 'maintaining' : cl + (c.reach ? ' to reach' : '')))) + ' flight level ' + lvl + (c.reach && c.at ? ' ' + (c.at.prep === 'by' ? 'by ' : 'at ') + c.at.name : '') + (c.until && c.at ? ' until passing ' + c.at.name : ''));
+        parityNote(fo, lvl);
+      }
+    } else if(c.unable && fo.pending){ fo.pending = null; add('roger, maintaining flight level ' + cur); }
+    else if(c.badFl != null && !c.mach){ add('say again flight level'); }
+    if(c.expectClimb){ add('expecting ' + (c.verb === 'descend' ? 'descent' : 'climb') + (c.at ? ' at ' + c.at.name : '')); }
+    if(c.rptLvl){
+      (fo.watch = fo.watch || []).push({t:'rl', k:c.rptLvl.k, lv:c.rptLvl.lv, from:cur});
+      add('wilco, will report ' + c.rptLvl.k + ' flight level ' + c.rptLvl.lv);
+    }
+    /* ---- speed (en-route: Mach for jets) ---- */
+    if(c.reportSpeed) add('speed ' + speedText(fo));
+    if(c.presentSpeed) add('maintaining present speed');
+    if(c.noSpeed){ if(fo.mj0 != null){ fo.mj = fo.mj0; recalc(fo); } add('resuming normal speed'); }
+    if(c.mach != null){
+      if(c.spdVerb === 'dne'){ var curM = fo.perf.m ? fo.perf.m + fo.mj : 0; if(!fo.perf.m) add('unable, speed in knots'); else { if(curM > c.mach) setMach(fo, c.mach); add('not exceeding ' + machWords(c.mach)); } }
+      else if(setMach(fo, c.mach)) add((c.spdVerb === 'reduce' ? 'reducing ' : (c.spdVerb === 'increase' ? 'increasing ' : 'maintaining ')) + machWords(c.mach));
+      else add('unable ' + machWords(c.mach) + ', maintaining ' + speedText(fo));
+    } else if(c.kts != null && (c.spdVerb || c.mach == null) && !c.contact && c.fl == null){
+      if(fo.perf.m) add('unable speed in knots at this level, maintaining ' + speedText(fo));
+      else { var mj2 = (c.kts / fo.perf.tas - 1) / 2; if(Math.abs(mj2) <= .12){ if(fo.mj0 == null) fo.mj0 = fo.mj; fo.mj = mj2; recalc(fo); add((c.spdVerb === 'reduce' ? 'reducing ' : (c.spdVerb === 'increase' ? 'increasing ' : 'maintaining ')) + c.kts + ' knots'); } else add('unable ' + c.kts + ' knots, maintaining ' + speedText(fo)); }
+    }
+    /* ---- heading / vectoring (read back; the traffic stays on its route on the chart) ---- */
+    if(c.hdg){ fo.hdg = c.hdg; fo.vec = true; add((c.turn ? 'turn ' + c.turn + ' ' : '') + 'heading ' + c.hdg); }
+    if(c.contHdg) add('continuing ' + (fo.hdg ? 'heading ' + fo.hdg : 'present heading'));
+    if(c.hdgGood) add('roger');
+    if(c.orbit != null && (c.orbit || /\b(three sixty|orbit)\b/.test(''))) add((c.orbit ? 'orbiting ' + c.orbit : 'orbiting'));
+    if(c.offset){ add('offset ' + c.offset.d + ' miles ' + c.offset.s); fo.offset = c.offset; }
+    if(c.cancelOffset){ add('cancelling offset'); fo.offset = null; }
+    if(c.resume){ fo.vec = false; fo.hdg = null; var pr3 = c.direct ? onRoute(fo, c.direct) : null; add('resuming own navigation' + (c.direct ? (pr3 && fo.d < pr3.d ? ' direct ' + c.direct : ', ' + c.direct + ' not on our route') : '')); }
+    else if(c.direct && !c.contact){ var pr2 = onRoute(fo, c.direct); add(!pr2 ? 'unable direct ' + c.direct + ', not on our route' : (fo.d >= pr2.d ? 'we have already passed ' + c.direct : 'direct ' + c.direct)); }
+    if(c.hdg || c.contHdg || c.orbit != null || c.offset){ if(!vecNoted){ vecNoted = true; youNote('ℹ হেডিং / অরবিট / অফসেট এখন শুধু পাইলটের readback-এ বোঝা যায়; ম্যাপে প্লেন রুটেই চলে।', 'info'); } }
+    /* ---- SSR ---- */
+    if(c.sq){ fo.sq = c.sq; add((c.confirmSq ? 'squawking ' : 'squawk ') + c.sq); }
+    else if(c.confirmSq) add('squawking ' + fo.sq);
+    if(c.sqMode === 'standby') add('squawk standby'); else if(c.sqMode === 'charlie') add('squawk charlie'); else if(c.sqMode === 'normal') add('squawk normal'); else if(c.sqMode === 'low') add('squawk low'); else if(c.sqMode === 'mayday') add('squawk seven seven zero zero');
+    if(c.ident) add('squawk ident');
+    if(c.xpdr) add('affirm, transponder operating');
+    if(c.rvsm) add('affirm RVSM');
+    if(c.flightCond) add('smooth, no turbulence');
+    if(c.qnh) add('QNH ' + c.qnh);
+    /* ---- heading / level reports ---- */
+    if(c.askHdgLvl) add('heading ' + pad3s(fo.hdg || trackOf(fo)) + ' at ' + lvlText(fo).replace(/^flight level/, 'flight level'));
+    else if(c.askHdg) add('heading ' + pad3s(fo.hdg || trackOf(fo)));
+    /* ---- transfer of communication ---- */
+    if(c.contact){
+      var rU = fo.outU.u, rF = String(fo.outU.f).split('/')[0].trim(), unit = c.unit ? capFirst(c.unit) : rU, fq = c.freq || rF;
+      fo.handed = true; add((c.whenLvl ? 'when passing flight level ' + c.whenLvl + ' ' : '') + 'contact ' + unit + ' ' + fq + (c.at ? ' at ' + c.at.name : '') + ', good day');
+      if(c.freq && c.freq !== rF || (c.unit && c.unit !== rU.toLowerCase())) youNote('ℹ ' + fo.cs + ' এর এক্সিট ' + fo.outName + ': ' + rU + ' ' + rF + ' (আপনি বলেছেন ' + unit + ' ' + fq + ')', 'warn');
+    }
+    if(c.monitor) add('monitoring ' + c.monitor);
+    if(c.standbyFor) add('standing by for ' + capFirst(c.standbyFor.u) + (c.standbyFor.f ? ' ' + c.standbyFor.f : ''));
+    if(c.remain) add('remaining this frequency');
+    /* ---- position reports ---- */
+    if(c.reportPos){
+      var last = null, next = null; fo.pts.forEach(function(p, i){ if(!p[2]) return; if(fo.cum[i] <= fo.d) last = {n:p[2], d:fo.cum[i]}; else if(!next) next = {n:p[2], d:fo.cum[i]}; });
+      var v = fo.v || .1;
+      add('position ' + (last ? 'over ' + last.n + ' ' + minsOf(simT - (fo.d - last.d) / v) : 'on route ' + fo.route.id) + ', ' + lvlText(fo) + (next ? ', estimating ' + next.n + ' ' + minsOf(simT + (next.d - fo.d) / v) : ''));
+    }
+    if(c.reportDistNow && c.pts.length){ var pq = onRoute(fo, c.pts[0].name); if(!pq) add('unable, ' + c.pts[0].name + ' is not on our route'); else { var dn = Math.round(Math.abs(pq.d - fo.d) / PXNM); add(dn + ' miles ' + (fo.d <= pq.d ? 'from ' : 'past ') + c.pts[0].name); } }
+    if(c.reportDistN != null && c.pts.length){ var pr5 = onRoute(fo, c.pts[0].name); if(!pr5) add('unable, ' + c.pts[0].name + ' is not on our route'); else if(fo.d >= pr5.d - c.reportDistN * PXNM) add('we are already within ' + c.reportDistN + ' miles of ' + c.pts[0].name); else { (fo.watch = fo.watch || []).push({t:'dist', d:pr5.d - c.reportDistN * PXNM, n:c.reportDistN, pt:c.pts[0].name}); add('wilco, will report ' + c.reportDistN + ' miles from ' + c.pts[0].name); } }
+    else if(c.report && !c.reportDistNow){
+      var pr1 = onRoute(fo, c.report);
+      if(!pr1) add('unable, ' + c.report + ' is not on our route');
+      else if(fo.d >= pr1.d) add('we have already passed ' + c.report);
+      else { (fo.watch = fo.watch || []).push({t:'rep', d:pr1.d, pt:c.report}); add('wilco, will report ' + c.report); }
+    }
+    if(c.omitPos) add('wilco, omitting position reports'); if(c.resumePos) add('wilco, resuming position reporting');
+    /* ---- traffic / radar / misc ---- */
+    if(c.traffic) add('looking out'); if(c.clearTraffic) add('roger');
+    if(c.idMsg) add('roger');
+    if(c.hold) add('holding at ' + c.hold + (onRoute(fo, c.hold) ? '' : ', request routing')) ;
+    if(c.slower) add('wilco');
+    if(c.standby && !parts.length) add('standing by');
+    if(!parts.length && c.radar) add('roger');
+    if(!parts.length) add('say again');
+    youSpeak(fo, capFirst(parts.join(', ')) + ', ' + cs + '.');
+  }
+  function youMark(fo){
+    if(youHL && youHL !== fo) releaseFlight(youHL);
+    youHL = fo; focusFlight(fo); clearTimeout(youTm);
+    youTm = setTimeout(function(){ if(youHL === fo){ releaseFlight(fo); youHL = null; } }, 9000);
+  }
+  function youRelease(){ clearTimeout(youTm); if(youHL){ releaseFlight(youHL); youHL = null; } }
+  function youInterim(t){ youLive('🎙️ ' + t); var fo = pickFlight(t); if(fo) youMark(fo); }
+  function youSay(raw, fo){
+    raw = String(raw || '').trim(); if(!raw || !running || paused) return;
+    var pn = pointsIn(normSpeech(raw)).map(function(p){ return p.name; });
+    youLive('🎙️ ' + raw + (pn.length ? '   📍 ' + pn.join(', ') : ''));
+    fo = fo || pickFlight(raw) || ((ctlFo && !ctlFo.done) ? ctlFo : null);
+    if(!fo){ youRelease(); youNote('কোন ফ্লাইটকে বলছেন বোঝা যায়নি। কলসাইন সহ বলুন (যেমন "Qatari 817, …") অথবা প্লেনে ট্যাপ করে সিলেক্ট করুন।', 'warn'); return; }
+    clearTimeout(youTm); youHL = null;
+    addLog('D', 'Dhaka (আপনি)', capFirst(raw));
+    execCmd(fo, parseCmd(normSpeech(raw)));
+  }
+  function youFinal(alts){
+    var fo = null, txt = alts[0];
+    for(var i = 0; i < alts.length; i++){ var f = pickFlight(alts[i]); if(f){ fo = f; txt = alts[i]; break; } }
+    youSay(txt, fo);
+  }
+  function youTyped(){ var i = $('smYouTxt'); if(!i) return; var v = i.value; i.value = ''; youSay(v, null); }
+  $('smYouTxt').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); youTyped(); } });
+  /* pilots speak first (entry call, level request); the controller's answers come from the user */
+  function youFire(fo, st){
+    if(st.k === 's1') return;
+    if(st.k === 's3'){ var fq = String(fo.outU.f).split('/')[0].trim(); youNote('↗ ' + fo.cs + ' ' + fo.outName + '-এ বের হতে যাচ্ছে — হ্যান্ডওভার দিন: "' + spoken(fo.cs) + ', contact ' + fo.outU.u + ' ' + fq + '"', 'info'); return; }
+    var l = (DEF[st.k] || []).filter(function(x){ return x[0] === 'P'; })[0]; if(!l) return;
+    speakLines(fo, st, [{r:'P', t:fill(sqText(fo, l[1]), varsOf(fo))}]);
+  }
+  function startMic(){
+    if(!SR) return;
+    try{ rec = new SR(); }catch(e){ rec = null; return; }
+    micOn = true; setMicUi();
+    rec.lang = 'en-IN'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 3;
+    rec.onresult = function(e){
+      if(speaking > 0 || Date.now() < muteUntil) return;     /* the pilot is talking: his own voice must not be heard as the controller */
+      for(var i = e.resultIndex; i < e.results.length; i++){
+        var r = e.results[i], alts = []; for(var j = 0; j < r.length; j++) alts.push(r[j].transcript);
+        if(r.isFinal) youFinal(alts); else youInterim(alts[0]);
+      }
+    };
+    rec.onerror = function(e){ if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){ micOn = false; setMicUi(); youLive('⚠ মাইকের অনুমতি পাওয়া যায়নি। ব্রাউজারের সাইট সেটিংসে মাইক Allow করুন (HTTPS দরকার) — ততক্ষণ নিচে টাইপ করুন।'); } };
+    rec.onend = function(){ if(micOn && running && S.ctl === 'you'){ var r0 = rec; setTimeout(function(){ if(micOn && running && rec === r0){ try{ r0.start(); }catch(e){} } }, 250); } };
+    try{ rec.start(); youLive('🎙️ শুনছি… কলসাইন বলে নির্দেশ দিন'); }catch(e){}
+  }
+  function stopMic(){ var r = rec; micOn = false; rec = null; try{ if(r){ r.onend = null; r.abort(); } }catch(e){} setMicUi(); youRelease(); if($('smYouLive') && S.ctl === 'you') youLive('🎙️ মাইক বন্ধ — 🎙️ বাটনে চাপ দিয়ে চালু করুন'); }
+
+  /* conditional clearances, position reports and level reports: fired when the aircraft gets there */
+  function youWatch(fo){
+    if(!fo.watch || !fo.watch.length) return;
+    for(var i = fo.watch.length - 1; i >= 0; i--){
+      var w = fo.watch[i], cs = spoken(fo.cs), cur = Math.round(fo.alt / 100);
+      if(w.t === 'rl'){
+        var lv = w.lv * 100, hit = w.k === 'leaving' ? Math.abs(fo.alt - w.from * 100) >= 100 : (w.k === 'reaching' ? Math.abs(fo.alt - lv) < 1 : ((w.from * 100 - lv) * (fo.alt - lv) <= 0 && Math.abs(fo.alt - w.from * 100) > 1));
+        if(!hit) continue; fo.watch.splice(i, 1);
+        youSpeak(fo, capFirst(w.k) + ' flight level ' + (w.k === 'leaving' ? w.from : w.lv) + (w.k === 'leaving' && fo.tgt !== w.from ? ', ' + (fo.tgt > w.from ? 'climbing' : 'descending') + ' to flight level ' + fo.tgt : '') + ', ' + cs + '.'); continue;
+      }
+      if(fo.d < w.d) continue; fo.watch.splice(i, 1);
+      if(w.t === 'rep') youSpeak(fo, 'Dhaka Control, ' + cs + ', over ' + w.pt + ' at ' + hhmm(simT) + ', flight level ' + cur + '.');
+      else if(w.t === 'dist') youSpeak(fo, w.n + ' miles from ' + w.pt + ', flight level ' + cur + ', ' + cs + '.');
+      else { setClr(fo, w.fl, w.exp); youSpeak(fo, 'Over ' + w.pt + ', ' + fo.climb + ' flight level ' + w.fl + ', ' + cs + '.'); }
+    }
   }
 
   /* ---------- teaching modal ---------- */
@@ -24003,7 +24398,7 @@ function mount(root){
   }
 
   drawSetup();
-  return {resize:function(){ if(running && !run.hidden){ var s = view; fit(); } }, dbg:{flights:function(){ return flights; }, clear:clearLevel, open:openCtl, stats:function(){ return stats; }}};
+  return {resize:function(){ if(running && !run.hidden){ var s = view; fit(); } }, dbg:{points:pointsIn, spoken:spoken, norm:normSpeech, parse:parseCmd, pick:pickFlight, flights:function(){ return flights; }, clear:clearLevel, open:openCtl, stats:function(){ return stats; }}};
 }
 window.HSIA_SIM = {mount:mount};
 })();
