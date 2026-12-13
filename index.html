@@ -23157,11 +23157,18 @@ window.hsiaFs = function(wrap, on, onExit){
       }
     };
   })();
-  window.hsiaVoiceEng = window.hsiaVoiceEng || function(){ try{ var v = localStorage.getItem('hsiaVoiceEng'); return /^(vosk|whisper|phone)$/.test(v) ? v : 'vosk'; }catch(e){ return 'vosk'; } };
-  window.hsiaVoiceEngSet = window.hsiaVoiceEngSet || function(v){ try{ localStorage.setItem('hsiaVoiceEng', v); }catch(e){} };
+  window.hsiaPttPlace = window.hsiaPttPlace || function(btn, cv){
+    if(!btn || !cv || btn._placed) return; btn._placed = true;
+    var a = document.createElement('div'); a.style.cssText = 'position:relative;height:0;z-index:30';
+    cv.parentNode.insertBefore(a, cv.nextSibling); a.appendChild(btn);
+    btn.style.cssText += ';position:absolute;left:10px;bottom:10px;width:68px;height:68px;border-radius:50%;font-size:30px;background:#14323a;border:2px solid #22d3ee;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+    btn.title = 'চেপে ধরে বলুন'; btn.oncontextmenu = function(e){ e.preventDefault(); };
+  };
+  window.hsiaVoiceEng = window.hsiaVoiceEng || function(){ try{ var v = localStorage.getItem('hsiaVoiceEng2'); return /^(vosk|whisper|phone)$/.test(v) ? v : 'phone'; }catch(e){ return 'phone'; } };
+  window.hsiaVoiceEngSet = window.hsiaVoiceEngSet || function(v){ try{ localStorage.setItem('hsiaVoiceEng2', v); }catch(e){} };
   window.hsiaVoskUi = window.hsiaVoskUi || function(box, onGram, onEng){
     if(!box._vkb){
-      box.innerHTML = '<label style="white-space:nowrap">🧠 ইঞ্জিন: <select class="vk-e sm-sel" style="padding:3px 6px;font-size:11.5px"><option value="vosk">1) Vosk (ডিফল্ট)</option><option value="whisper">2) Whisper</option><option value="phone">3) ফোনের নিজস্ব</option></select></label> <span class="vk-t"></span> <label class="vk-gl" style="white-space:nowrap;cursor:pointer"><input type="checkbox" class="vk-g"> 🎯 সীমিত শব্দ (বেশি নির্ভুল)</label>';
+      box.innerHTML = '<label style="white-space:nowrap">🧠 ইঞ্জিন: <select class="vk-e sm-sel" style="padding:3px 6px;font-size:11.5px"><option value="phone">1) ফোনের নিজস্ব</option><option value="vosk">2) Vosk</option><option value="whisper">3) Whisper</option></select></label> <span class="vk-t"></span> <label class="vk-gl" style="white-space:nowrap;cursor:pointer"><input type="checkbox" class="vk-g"> 🎯 সীমিত শব্দ (বেশি নির্ভুল)</label>';
       var g = box.querySelector('.vk-g'), e = box.querySelector('.vk-e'); g.checked = window.hsiaVoskGramOn();
       g.addEventListener('change', function(){ window.hsiaVoskGramSet(g.checked); onGram(g.checked); });
       e.addEventListener('change', function(){ onEng(e.value); });
@@ -23473,7 +23480,7 @@ function mount(root){
      '<span class="sm-clock" id="smClock">00:00 / 10:00</span><span class="sm-sp"></span>' +
      '<input type="range" id="smSpd" class="sm-rng" min="1" max="10" step="1" value="1" title="Playback speed"><b id="smSpdL" class="sm-spl">1×</b>' +
      '<button type="button" class="sm-b" data-a="zo" title="Zoom out">−</button><button type="button" class="sm-b" data-a="zi" title="Zoom in">+</button><button type="button" class="sm-b" data-a="fit" title="Fit">⤢</button></div>' +
-     '<div class="sm-vw"><label class="sm-chk"><input type="checkbox" id="smClean"> 🧹 ক্লিন ভিউ (শুধু রুট + FIR-এর বাইরের ফ্রিকোয়েন্সি)</label><label class="sm-chk" id="smLblW"><input type="checkbox" id="smLbl" checked> 🏷️ জেলার লেখা</label><label class="sm-chk"><input type="checkbox" id="smLow"> ⚡ হালকা মোড</label><label class="sm-chk">🧠 ইঞ্জিন <select id="smEngR" class="sm-sel" style="padding:3px 6px;font-size:11.5px"><option value="vosk">1) Vosk (ডিফল্ট)</option><option value="whisper">2) Whisper</option><option value="phone">3) ফোনের নিজস্ব</option></select></label></div>' +
+     '<div class="sm-vw"><label class="sm-chk"><input type="checkbox" id="smClean"> 🧹 ক্লিন ভিউ (শুধু রুট + FIR-এর বাইরের ফ্রিকোয়েন্সি)</label><label class="sm-chk" id="smLblW"><input type="checkbox" id="smLbl" checked> 🏷️ জেলার লেখা</label><label class="sm-chk"><input type="checkbox" id="smLow"> ⚡ হালকা মোড</label><label class="sm-chk">🧠 ইঞ্জিন <select id="smEngR" class="sm-sel" style="padding:3px 6px;font-size:11.5px"><option value="phone">1) ফোনের নিজস্ব</option><option value="vosk">2) Vosk</option><option value="whisper">3) Whisper</option></select></label></div>' +
      '<div class="sm-prog"><i id="smProg"></i></div>' +
      '<div class="sm-cv"><canvas id="smCv"></canvas><div class="sm-msg" id="smMsg"></div></div>' +
      '<div id="smYou" class="sm-dock sm-you" hidden><div class="sm-yl" id="smYouLive"></div><div class="sm-yn" id="smYouNote" hidden></div><div class="sm-vk" id="smVk"></div><div class="sm-yi"><input type="text" id="smYouTxt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="টাইপ করেও দেওয়া যায়: Qatari 817 climb flight level 350"><button type="button" class="sm-b" data-a="ysend" title="Send">➤</button></div></div>' +
@@ -23489,7 +23496,7 @@ function mount(root){
 
   /* ---------- setup screen ---------- */
   function ctlDesc(c){ return c === 'you' ? 'আপনি কন্ট্রোলার। 🎙️ মাইকে কলসাইন সহ বলুন (যেমন "Qatari 817, climb flight level 350") — ওই ফ্লাইট হাইলাইট হবে এবং পাইলট আপনার নির্দেশ মেনে readback দেবে। পাইলটের কল ও রিকোয়েস্টেও উত্তর আপনি দেবেন। মাইক না চললে নিচের বক্সে টাইপ করেও দেওয়া যায়। হেডফোন ব্যবহার করলে ভালো (স্পিকারের আওয়াজ মাইকে ঢুকে যায়)।' : 'কন্ট্রোলারের সব কথা (ভয়েস, ক্লিয়ারেন্স, হ্যান্ডওভার) সিমুলেশন নিজেই জেনারেট করে।'; }
-  function ctlRowHtml(){ return '<div class="sm-row"><label>কন্ট্রোল</label><select id="smCtlMode" class="sm-sel"><option value="ai"' + (S.ctl !== 'you' ? ' selected' : '') + '>🤖 AI Generated</option><option value="you"' + (S.ctl === 'you' ? ' selected' : '') + '>🎙️ You Control</option></select></div><div class="sm-s" id="smCtlD">' + ctlDesc(S.ctl) + '</div>' + '<div class="sm-row"><label>🧠 ভয়েস ইঞ্জিন</label><select id="smEng" class="sm-sel"><option value="vosk"' + (window.hsiaVoiceEng() === 'vosk' ? ' selected' : '') + '>1) Vosk (ডিফল্ট)</option><option value="whisper"' + (window.hsiaVoiceEng() === 'whisper' ? ' selected' : '') + '>2) Whisper</option><option value="phone"' + (window.hsiaVoiceEng() === 'phone' ? ' selected' : '') + '>3) ফোনের নিজস্ব</option></select></div>'; }
+  function ctlRowHtml(){ return '<div class="sm-row"><label>কন্ট্রোল</label><select id="smCtlMode" class="sm-sel"><option value="ai"' + (S.ctl !== 'you' ? ' selected' : '') + '>🤖 AI Generated</option><option value="you"' + (S.ctl === 'you' ? ' selected' : '') + '>🎙️ You Control</option></select></div><div class="sm-s" id="smCtlD">' + ctlDesc(S.ctl) + '</div>' + '<div class="sm-row"><label>🧠 ভয়েস ইঞ্জিন</label><select id="smEng" class="sm-sel"><option value="phone"' + (window.hsiaVoiceEng() === 'phone' ? ' selected' : '') + '>1) ফোনের নিজস্ব</option><option value="vosk"' + (window.hsiaVoiceEng() === 'vosk' ? ' selected' : '') + '>2) Vosk</option><option value="whisper"' + (window.hsiaVoiceEng() === 'whisper' ? ' selected' : '') + '>3) Whisper</option></select></div>'; }
   function applyCtlUi(){ var m = setup.querySelector('#smMode'), nr = setup.querySelector('#smNeedRow'); if(m) m.disabled = S.ctl === 'you'; if(nr) nr.style.display = (S.mode === 'learn' && S.ctl !== 'you') ? '' : 'none'; }
   function diffDesc(d){ return d === 'easy' ? 'পাইলট শুধু নিরাপদ হলেই লেভেল চায় (কম), conflict probe ও ১৫ NM আগাম সতর্কতা চালু, শুরুতে ট্রাফিক আলাদা করা থাকে।' : (d === 'hard' ? 'কিছু প্লেন শুরু থেকেই কনফ্লিক্টে থাকে, পাইলট বেশি রিকোয়েস্ট করে (নামা ও ঝুঁকিপূর্ণ লেভেলসহ)। probe ও আগাম সতর্কতা বন্ধ — শুধু রাডার দেখে নিজেকে মনিটর করতে হবে।' : 'পাইলট মাঝে মাঝে এলোমেলো রিকোয়েস্ট করে। conflict probe ও ১০ NM আগাম সতর্কতা আছে।'); }
   function cntOf(k){ var c = S.cnt[k]; if(typeof c === 'number') c = {f:Math.ceil(c / 2), r:Math.floor(c / 2)}; if(!c || typeof c !== 'object') c = {f:0, r:0}; S.cnt[k] = c; return c; }
@@ -24020,12 +24027,12 @@ function mount(root){
     e.hidden = false; e.className = 'sm-yn ' + (kind || 'info'); e.textContent = t;
     noteTm = setTimeout(function(){ e.hidden = true; }, 12000);
   }
-  function setMicUi(){ var b = $('smMic'); if(b){ b.classList.toggle('sm-mic-on', !!micOn); b.style.opacity = micOnUser ? '' : '.45'; } }
+  function setMicUi(){ var b = $('smMic'); window.hsiaPttPlace(b, $('smCv')); if(b){ b.classList.toggle('sm-mic-on', !!micOn); b.style.opacity = micOnUser ? '' : '.45'; } }
   function youInit(){
     var on = S.ctl === 'you', y = $('smYou'), mb = $('smMic');
     y.hidden = !on; mb.hidden = !on; recStop(); youHL = null; setMicUi(); youNote('');
     if(!on) return;
-    if(micSupported()){ ENG = window.hsiaVoiceEng(); micOnUser = true; setTimeout(function(){ if(S.ctl === 'you' && running && micOnUser) recStart(); }, 3000); youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন'); }
+    if(micSupported()){ ENG = window.hsiaVoiceEng(); micOnUser = false; setTimeout(function(){ if(S.ctl === 'you' && running && micOnUser) recStart(); }, 3000); youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন'); }
     else youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করে কমান্ড দিন।');
   }
   /* spoken digits -> numbers: "one three two decimal seven five" -> 132.75 ; spelled letters -> code: "alpha alpha tango" / "a a t" -> AAT */
@@ -24347,6 +24354,27 @@ function mount(root){
   }
   function youRelease(){ clearTimeout(youTm); if(youHL){ releaseFlight(youHL); youHL = null; } }
   function youInterim(t){ youLive('🎙️ ' + t); var fo = pickFlight(t); if(fo) youMark(fo); }
+  /* the route is known, so a badly heard point name is matched against that flight's own points */
+  function rskel(w){ return String(w).toLowerCase().replace(/ph/g,'f').replace(/[cqg]/g,'k').replace(/d/g,'t').replace(/b/g,'p').replace(/v/g,'f').replace(/z/g,'s').replace(/(.)[aeiouyhw]+/g,'$1').replace(/(.)\1+/g,'$1'); }
+  function fixRoutePoint(fo, n){
+    var tk = n.split(' '), pts = fo.pts.map(function(p, i){ return {nm:p[2], d:fo.cum[i]}; }).filter(function(p){ return /^[A-Z0-9]{2,6}$/.test(p.nm || ''); });
+    var ahead = pts.filter(function(p){ return p.d > fo.d; });
+    for(var i = 0; i < tk.length - 1; i++){
+      if(!/^(report|reporting|over|passing|reaching|abeam|estimate|estimating|direct)$/.test(tk[i])) continue;
+      var k = i + 1; while(k < tk.length - 1 && /^(to|the|point|over|at|passing|reaching)$/.test(tk[k])) k++;
+      var w = tk[k]; if(!/^[a-z]{2,}$/.test(w) || /^(to|at|on|of|is|in|the|level|flight|position|heading|speed|time|your|when|leaving|established|radial|distance|ready|request)$/.test(w)) continue;
+      if(pointsIn(tk[i] + ' ' + w).length) continue;
+      var best = null, bs = 9, two = false;
+      (ahead.length ? ahead : pts).forEach(function(p){
+        var sk = rskel(p.nm), len = Math.max(2, sk.length), s1 = lev(rskel(w), sk) / len, s2 = tk[k + 1] ? lev(rskel(w + tk[k + 1]), sk) / len + .05 : 9, sc = Math.min(s1, s2);
+        if(sc < bs){ bs = sc; best = p; two = s2 < s1; }
+      });
+      /* a position report may fall back to the next point; a direct-to must really sound like it */
+      if(bs > .5) best = tk[i] === 'direct' ? null : ahead[0];
+      if(best){ if(two && bs <= .5) tk.splice(k + 1, 1); tk[k] = best.nm; youLive('🎙️ ' + n + '  →  📍 ' + best.nm); }
+    }
+    return tk.join(' ');
+  }
   function youSay(raw, fo){
     raw = String(raw || '').trim(); if(!raw) return;
     if(!running){ youNote('সিমুলেশন এখনো চালু হয়নি — ▶ চাপুন, তারপর আবার বলুন।', 'info'); return; }
@@ -24357,7 +24385,8 @@ function mount(root){
     if(!fo){ youRelease(); youNote('কোন ফ্লাইটকে বলছেন বোঝা যায়নি। কলসাইন সহ বলুন (যেমন "Qatari 817, …") অথবা প্লেনে ট্যাপ করে সিলেক্ট করুন।', 'warn'); return; }
     clearTimeout(youTm); youHL = null;
     addLog('D', 'Dhaka (আপনি)', capFirst(raw));
-    execCmd(fo, parseCmd(fixWords(normSpeech(raw))));
+    var said = fixRoutePoint(fo, fixWords(normSpeech(raw)));
+    execCmd(fo, parseCmd(said));
   }
   function youFinal(alts){
     var fo = null, txt = alts[0];
@@ -24437,7 +24466,7 @@ function mount(root){
   function vBad(){ youLive('⚠ সীমিত শব্দ মোডে সমস্যা হয়েছে — সাধারণ মোডে চালু হচ্ছে।'); vReset(); }
   function vkLevel(x){ var s2 = 0, n = 0; for(var i = 0; i < x.length; i += 8){ s2 += x[i] * x[i]; n++; } vkLv = Math.sqrt(s2 / (n || 1)); vkLvT = Date.now(); }
   function vDeliver(t){ if(isEcho(t)) return; vkN++; vkAt = Date.now(); youSay(window.hsiaLearn.heard(t), null); }
-  var micOnUser = true;   /* the mic is always on; the 🎙️ button toggles it */
+  var micOnUser = false;   /* the mic is always on; the 🎙️ button toggles it */
   function wantMic(){ return micOnUser || pttDown || !!micFor; }
   function wLoad(){ if(wh.state !== 'idle') return; wh.state = 'loading'; wTry(0); }
   /* the model is shipped with the site (folder models/ next to index.html): downloaded once by the browser, then offline.
@@ -24587,6 +24616,7 @@ function mount(root){
   }
   /* one entry point for the mic: open-source engine first, browser recogniser only if the model failed */
   function recStart(){
+    if(!pttDown) return;   /* listens only while the map mic button is held */
     if(ENG === 'phone'){ if(SR){ webRecStart(); } else youLive('⚠ এই ফোনে ভয়েস চালু করা যাচ্ছে না — নিচের বক্সে টাইপ করুন।'); return; }
     if(ENG === 'whisper'){
       if(wh.state === 'failed'){ youLive('❌ Whisper চালু হয়নি — ওপরের ড্রপডাউন থেকে অন্য ইঞ্জিন বেছে নিন।'); return; }
@@ -24624,11 +24654,8 @@ function mount(root){
     var me = null;
     try{ me = new SR(); }catch(e){ return; }
     rec = me; micOn = true; setMicUi();
-    me.lang = 'en-IN'; me.continuous = !/Android/i.test(navigator.userAgent);
-    var idle = 0, poke = function(){ clearTimeout(idle); idle = setTimeout(function(){ try{ me.stop(); }catch(e){} }, 8000); };
-    me.onstart = poke; me.addEventListener && me.addEventListener('end', function(){ clearTimeout(idle); }); me.interimResults = true; me.maxAlternatives = 5;
+    me.lang = 'en-IN'; me.continuous = true;
     me.onresult = function(e){
-      poke();
       for(var i = e.resultIndex; i < e.results.length; i++){
         var r = e.results[i], alts = []; for(var j = 0; j < r.length; j++) alts.push(r[j].transcript);
         if(isEcho(alts[0])) continue;                       /* the pilot's own voice coming back through the speakers */
@@ -24673,13 +24700,15 @@ function mount(root){
     if(!e.target || !e.target.closest || !e.target.closest('#smMic') || S.ctl !== 'you') return;
     e.preventDefault();
     if(!micSupported()){ youLive('⚠ এই ব্রাউজারে মাইক নেই — নিচের বক্সে টাইপ করুন।'); return; }
-    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক চালু হবে।', 'info'); return; }
-    micOnUser = !micOnUser;                                   /* tap once: on / off */
-    if(micOnUser){ youNote(''); recStart(); youLive('🎙️ সবসময় শুনছি, কথা বললে ধরবে'); }
-    else { if(!micFor){ wStop(); webRecStop(); } youLive('🔇 মাইক বন্ধ — আবার চালু করতে 🎙️ ট্যাপ করুন'); }
-    setMicUi();
+    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক ধরুন।', 'info'); return; }
+    pttDown = true; micOnUser = false; youNote(''); recStart(); youLive('🎙️ শুনছি… বলা শেষ হলে ছেড়ে দিন'); setMicUi();
   }
-  function pttEnd(){ pttDown = false; }                       /* always-on: releasing does nothing */
+  function pttEnd(){
+    if(!pttDown) return;
+    pttDown = false; micFor = null;
+    try{ if(ENG === 'vosk' && VK.rec) VK.rec.retrieveFinalResult(); }catch(e){}
+    wStop(); webRecStop(); setMicUi();
+  }
   /* true when the mic just heard the pilot's own words (speaker echo) */
   function isEcho(t){
     if(!lastPilotTx || !(speaking > 0 || Date.now() - lastPilotAt < 3000)) return false;
@@ -25036,7 +25065,7 @@ function mount(pane){
       '<label>কন্ট্রোলারের ভয়েস</label><select data-set="cgen" class="sm-sel"><option value="m">👨 পুরুষ</option><option value="f">👩 মহিলা</option></select>' +
       '<label>ভয়েসের গতি</label><select data-set="rate" class="sm-sel">' + [.8,.9,1,1.1,1.25,1.5].map(function(r){ return '<option value="' + r + '"' + (r === 1 ? ' selected' : '') + '>' + r + '×</option>'; }).join('') + '</select></div>' +
       '<div class="sm-row"><label>কন্ট্রোল</label><select data-set="ctl" class="sm-sel"><option value="ai" selected>🤖 AI Generated</option><option value="you">🎙️ You (আপনি কন্ট্রোলার)</option></select></div><div class="sm-s" data-ctld="1">' + ctlDesc('ai') + '</div>' +
-      '<div class="sm-row"><label>🧠 ভয়েস ইঞ্জিন</label><select data-set="eng" class="sm-sel"><option value="vosk"' + (window.hsiaVoiceEng() === 'vosk' ? ' selected' : '') + '>1) Vosk (ডিফল্ট)</option><option value="whisper"' + (window.hsiaVoiceEng() === 'whisper' ? ' selected' : '') + '>2) Whisper</option><option value="phone"' + (window.hsiaVoiceEng() === 'phone' ? ' selected' : '') + '>3) ফোনের নিজস্ব</option></select></div>' +
+      '<div class="sm-row"><label>🧠 ভয়েস ইঞ্জিন</label><select data-set="eng" class="sm-sel"><option value="phone"' + (window.hsiaVoiceEng() === 'phone' ? ' selected' : '') + '>1) ফোনের নিজস্ব</option><option value="vosk"' + (window.hsiaVoiceEng() === 'vosk' ? ' selected' : '') + '>2) Vosk</option><option value="whisper"' + (window.hsiaVoiceEng() === 'whisper' ? ' selected' : '') + '>3) Whisper</option></select></div>' +
       '<div data-sel="1" class="sm-routes" style="margin-top:8px;"></div>' +
       '<div class="sm-act" style="margin-top:8px;"><button type="button" class="sm-go" data-a="start">▶ সিমুলেশন শুরু</button><span data-q="1" class="sm-s"></span></div>' +
     '</div>' +
@@ -25049,7 +25078,7 @@ function mount(pane){
         '<button type="button" class="sm-b" data-a="zo" title="Zoom out">−</button><button type="button" class="sm-b" data-a="zi" title="Zoom in">+</button><button type="button" class="sm-b" data-a="area">Area</button><button type="button" class="sm-b" data-a="full">Full FIR</button></div>' +
       '<div class="sm-prog"><i data-prog="1"></i></div>' +
       '<div data-st="1" class="sm-s" style="margin-top:4px;"></div>' +
-      '<div class="sm-row" style="margin:4px 0;"><label>🧠 ভয়েস ইঞ্জিন</label><select data-engr="1" class="sm-sel"><option value="vosk">1) Vosk (ডিফল্ট)</option><option value="whisper">2) Whisper</option><option value="phone">3) ফোনের নিজস্ব</option></select></div>' +
+      '<div class="sm-row" style="margin:4px 0;"><label>🧠 ভয়েস ইঞ্জিন</label><select data-engr="1" class="sm-sel"><option value="phone">1) ফোনের নিজস্ব</option><option value="vosk">2) Vosk</option><option value="whisper">3) Whisper</option></select></div>' +
       '<canvas data-c="1" style="width:100%;height:420px;background:#1b1b1d;border-radius:8px;margin-top:6px;touch-action:none;"></canvas>' +
       '<div data-you="1" class="sm-dock sm-you" hidden><div class="sm-yl" data-yl="1"></div><div class="sm-yn" data-yn="1" hidden></div><div class="sm-vk" data-vk="1"></div><div class="sm-yi"><input type="text" data-yt="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="টাইপ করেও দেওয়া যায়: Bangla Star 123 descend flight level 100"><button type="button" class="sm-b" data-a="ysend" title="Send">➤</button></div></div>' +
       '<div data-talk="1" class="sm-tk" style="margin-top:6px;min-height:40px;"></div>' +
@@ -25325,7 +25354,7 @@ function mount(pane){
      Vosk streaming recogniser (one model shared with AREA, loaded once), always-on mic toggle, tap-a-plane to talk to it,
      typed fallback, echo guard, callsign matching, ICAO phrasing parser and pilot read-backs spoken by the same voices. */
   var WRATE = 16000, SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  var VK = {rec:null, state:'idle'}, rec = null, micOn = false, micOnUser = false, targetFo = null, youHL = null, youTm = 0, noteTm = 0, micT0 = 0;
+  var VK = {rec:null, state:'idle'}, rec = null, micOn = false, micOnUser = false, targetFo = null, pttDown = false, youHL = null, youTm = 0, noteTm = 0, micT0 = 0;
   var ENG = window.hsiaVoiceEng();
   var ENGN = {vosk:'Vosk', whisper:'Whisper', phone:'ফোনের নিজস্ব ভয়েস'};
   var wCtx = null, wStream = null, wProc = null, wSrc = null, wOn = false;
@@ -25340,7 +25369,7 @@ function mount(pane){
     e.hidden = false; e.className = 'sm-yn ' + (kind || 'info'); e.textContent = t;
     noteTm = setTimeout(function(){ e.hidden = true; }, 12000);
   }
-  function setMicUi(){ var b = q$('[data-mic]'); if(b){ b.hidden = S.ctl !== 'you'; b.classList.toggle('sm-mic-on', !!micOn); b.style.opacity = micOnUser ? '' : '.45'; } }
+  function setMicUi(){ var b = q$('[data-mic]'); window.hsiaPttPlace(b, q$('canvas[data-c]')); if(b){ b.hidden = S.ctl !== 'you'; b.classList.toggle('sm-mic-on', !!micOn); b.style.opacity = micOnUser ? '' : '.45'; } }
   function micSupported(){ return !!SR || !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
   function wantMic(){ return micOnUser || !!targetFo; }
   function youInit(){
@@ -25348,7 +25377,7 @@ function mount(pane){
     if(y) y.hidden = !on; stopMic(); youNote(''); setMicUi();
     if(!on) return;
     if(micSupported()){
-      ENG = window.hsiaVoiceEng(); micOnUser = true; micT0 = Date.now(); setMicUi();
+      ENG = window.hsiaVoiceEng(); micOnUser = false; micT0 = Date.now(); setMicUi();
       setTimeout(function(){ if(S.ctl === 'you' && running && micOnUser) recStart(); }, 3000);
       youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন');
     } else youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করে কমান্ড দিন।');
@@ -25529,6 +25558,7 @@ function mount(pane){
   }
   /* one entry point for the mic: Vosk first, the phone's own recogniser only if Vosk failed */
   function recStart(){
+    if(!pttDown) return;   /* listens only while the map mic button is held */
     if(ENG === 'phone'){ if(SR){ webRecStart(); } else youLive('⚠ এই ফোনে ভয়েস চালু করা যাচ্ছে না — নিচের বক্সে টাইপ করুন।'); return; }
     if(ENG === 'whisper'){
       if(wh.state === 'failed'){ youLive('❌ Whisper চালু হয়নি — ওপরের ড্রপডাউন থেকে অন্য ইঞ্জিন বেছে নিন।'); return; }
@@ -25557,11 +25587,8 @@ function mount(pane){
     var me = null;
     try{ me = new SR(); }catch(e){ return; }
     rec = me; micOn = true; setMicUi();
-    me.lang = 'en-IN'; me.continuous = !/Android/i.test(navigator.userAgent);
-    var idle = 0, poke = function(){ clearTimeout(idle); idle = setTimeout(function(){ try{ me.stop(); }catch(e){} }, 8000); };
-    me.onstart = poke; me.addEventListener && me.addEventListener('end', function(){ clearTimeout(idle); }); me.interimResults = true; me.maxAlternatives = 5;
+    me.lang = 'en-IN'; me.continuous = true;
     me.onresult = function(e){
-      poke();
       for(var i = e.resultIndex; i < e.results.length; i++){
         var r = e.results[i], alts = []; for(var j = 0; j < r.length; j++) alts.push(r[j].transcript);
         if(isEcho(alts[0])) continue;
@@ -25585,15 +25612,21 @@ function mount(pane){
     try{ if(r){ r.onend = null; r.abort(); } }catch(e){}
     wRelease(); setMicUi(); youRelease();
   }
-  function micToggle(){
-    if(S.ctl !== 'you') return;
-    if(!micSupported()){ youLive('⚠ এই ব্রাউজারে মাইক নেই — নিচের বক্সে টাইপ করুন।'); return; }
-    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক চালু হবে।', 'info'); return; }
-    micOnUser = !micOnUser; micT0 = Date.now();
-    if(micOnUser){ youNote(''); recStart(); youLive('🎙️ সবসময় শুনছি, কথা বললে ধরবে'); }
-    else { if(!targetFo) recStop(); youLive('🔇 মাইক বন্ধ — আবার চালু করতে 🎙️ ট্যাপ করুন'); }
-    setMicUi();
+  function micToggle(){}
+  var held = false;
+  document.addEventListener('pointerdown', function(e){
+    if(!e.target.closest || !e.target.closest('[data-mic]') || !pane.contains(e.target) || S.ctl !== 'you') return;
+    e.preventDefault();
+    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক ধরুন।', 'info'); return; }
+    held = pttDown = true; recStart(); youLive('🎙️ শুনছি… বলা শেষ হলে ছেড়ে দিন'); setMicUi();
+  }, true);
+  function release(){
+    if(!held) return; held = pttDown = false; targetFo = null;
+    try{ if(ENG === 'vosk' && VK.rec) VK.rec.retrieveFinalResult(); }catch(e){}
+    var r = rec; rec = null; try{ if(r) r.stop(); }catch(e){}
+    wStop(); micOn = false; setMicUi();
   }
+  document.addEventListener('pointerup', release, true); document.addEventListener('pointercancel', release, true);
   /* a plane was tapped: listen for that flight */
   function targetFlight(f){
     if(S.ctl !== 'you') return;
