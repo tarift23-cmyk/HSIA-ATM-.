@@ -15,7 +15,7 @@
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if(c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return;
     var go = function(){ try{ var u = new URL(location.href); u.searchParams.set('_r', String(Date.now())); location.replace(u.href); }catch(e){} };
-    if(window.caches && caches.keys) caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }).then(go, go);
+    if(window.caches && caches.keys) caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return !/transformers/i.test(k); }).map(function(k){ return caches.delete(k); })); }).then(go, go);
     else go();
   }catch(e){}
 })();
@@ -97,7 +97,7 @@
     if(!silent) note();
     var steps = [];
     /* throw away the service worker's saved copy of the page first: with no saved copy, sw.js cannot fall back to the old one after its 4 s wait */
-    if(window.caches && caches.keys) steps.push(caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }));
+    if(window.caches && caches.keys) steps.push(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return !/transformers/i.test(k); }).map(function(k){ return caches.delete(k); })); }));
     if(navigator.serviceWorker && navigator.serviceWorker.getRegistration) try{ navigator.serviceWorker.getRegistration().then(function(g){ if(g) g.update(); }).catch(function(){}); }catch(e){}   /* fire and forget: never makes the reload wait */
     Promise.all(steps.map(function(p){ return p.catch(function(){}); })).then(function(){
       /* a different address (?_r=) also skips the browser / CDN copy; the line at the top of the page removes it from the address bar again */
@@ -24222,22 +24222,31 @@ function mount(root){
   var wBuf = [], wPre = [], wLen = 0, wSpeech = false, wSilent = 0, wQueue = [], wBusy = false;
   var WHALLU = /^(thank you\.?|thanks\.?|thanks for watching\.?|you|bye\.?|okay\.?|\.+|\[.*\]|\(.*\))$/i;   /* Whisper's usual phantom words on silence */
   function micSupported(){ return !!SR || !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
-  function wLoad(){ if(wh.state !== 'idle') return; wh.state = 'loading'; wTry(!!navigator.gpu); }
-  function wTry(gpu){
-    youLive('⏳ ভয়েস মডেল লোড হচ্ছে… (প্রথমবার নামাতে কিছু সময় লাগবে, পরে ব্রাউজারে ক্যাশ থাকবে)');
+  function wLoad(){ if(wh.state !== 'idle') return; wh.state = 'loading'; wTry(0); }
+  /* the model is shipped with the site (folder models/ next to index.html): downloaded once by the browser, then offline.
+     Phones get the small model (a big one crashes the phone's memory); PCs get the more accurate one. */
+  var WH_LOCAL = 'models/';
+  function isPhone(){ return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 900); }
+  function wTry(stage){
+    /* stage 0: the copy shipped with the site   stage 1: the same model from the internet (only if stage 0 is missing) */
+    var name = 'whisper-base';   /* one model for every device: only this folder needs to be uploaded */
+    youLive(stage === 0 ? '⏳ ভয়েস মডেল লোড হচ্ছে…' : '⏳ ভয়েস মডেল ইন্টারনেট থেকে নামছে… (একবারই)');
     import(WH_LIB).then(function(T){
-      T.env.allowLocalModels = false;
-      var opt = gpu ? {device:'webgpu', dtype:{encoder_model:'fp16', decoder_model_merged:'q4'}} : {device:'wasm', dtype:'q8'};
+      T.env.localModelPath = WH_LOCAL;
+      T.env.allowLocalModels = stage === 0;
+      T.env.allowRemoteModels = stage === 1;
+      T.env.useBrowserCache = true;
+      var opt = {device:'wasm', dtype:'q8'};
       opt.progress_callback = function(p){ if(p && p.status === 'progress') youLive('⏳ ভয়েস মডেল নামছে… ' + Math.round(p.progress || 0) + '%'); };
-      return T.pipeline('automatic-speech-recognition', gpu ? WH_BIG : WH_SMALL, opt);
+      return T.pipeline('automatic-speech-recognition', stage === 0 ? name : 'Xenova/' + name, opt);
     }).then(function(pipe){
       wh.pipe = pipe; wh.state = 'ready';
       youLive('🎙️ ভয়েস মডেল প্রস্তুত — মাইক বোতাম চেপে ধরে কথা বলুন');
       wPump();
     }).catch(function(){
-      if(gpu){ wTry(false); return; }                       /* no usable GPU: retry on the CPU build */
+      if(stage === 0){ wTry(1); return; }
       wh.state = 'failed';
-      youLive('⚠ ভয়েস মডেল লোড হয়নি (ইন্টারনেট দরকার) — ব্রাউজারের বিল্ট-ইন ভয়েস ব্যবহার হবে।');
+      youLive('⚠ ভয়েস মডেল পাওয়া যায়নি। models/ ফোল্ডার সাইটে আপলোড করুন (ইন্টারনেট ছাড়া চলতে হলে) — এখন ব্রাউজারের বিল্ট-ইন ভয়েস ব্যবহার হবে।');
     });
   }
   function wDown(x, from){
