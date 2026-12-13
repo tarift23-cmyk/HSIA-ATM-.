@@ -23132,6 +23132,31 @@ window.hsiaFs = function(wrap, on, onExit){
     return rec || new model.KaldiRecognizer(16000);
   };
   /* small status line under the mic: shows whether Vosk is loaded, whether the mic hears you (level bar) and how many phrases were caught */
+  /* self-learning: when the controller types what the mic got wrong, remember the wrong -> right words (never numbers); used after it was seen twice */
+  window.hsiaLearn = window.hsiaLearn || (function(){
+    var last = null, K = 'hsiaVoiceLearn';
+    function load(){ try{ return JSON.parse(localStorage.getItem(K)) || {}; }catch(e){ return {}; } }
+    function words(t){ return String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/ +/).filter(Boolean); }
+    var NUM = /\d|^(zero|one|two|three|tree|four|five|fife|six|seven|eight|nine|niner|ten|hundred|thousand|decimal)$/;
+    return {
+      heard: function(t){
+        var m = load(), out = ' ' + words(t).join(' ') + ' ', hit = false;
+        Object.keys(m).forEach(function(k){ if(m[k].n >= 2 && out.indexOf(' ' + k + ' ') >= 0){ out = out.split(' ' + k + ' ').join(' ' + m[k].to + ' '); hit = true; } });
+        var res = hit ? out.trim() : t; last = {w: words(t), at: Date.now()}; return res;
+      },
+      typed: function(t){
+        if(!last || Date.now() - last.at > 60000) return;
+        var a = last.w, b = words(t), i = 0, j = 0; last = null;
+        while(i < a.length && i < b.length && a[i] === b[i]) i++;
+        while(j < a.length - i && j < b.length - i && a[a.length-1-j] === b[b.length-1-j]) j++;
+        var x = a.slice(i, a.length - j), y = b.slice(i, b.length - j);
+        if(i + j < b.length / 2 || !x.length || !y.length || x.length > 3 || y.length > 3 || x.concat(y).some(function(w){ return NUM.test(w); })) return;
+        var m = load(), k = x.join(' '), to = y.join(' ');
+        m[k] = {to: to, n: m[k] && m[k].to === to ? m[k].n + 1 : 1};
+        try{ localStorage.setItem(K, JSON.stringify(m)); }catch(e){}
+      }
+    };
+  })();
   window.hsiaVoiceEng = window.hsiaVoiceEng || function(){ try{ var v = localStorage.getItem('hsiaVoiceEng'); return /^(vosk|whisper|phone)$/.test(v) ? v : 'vosk'; }catch(e){ return 'vosk'; } };
   window.hsiaVoiceEngSet = window.hsiaVoiceEngSet || function(v){ try{ localStorage.setItem('hsiaVoiceEng', v); }catch(e){} };
   window.hsiaVoskUi = window.hsiaVoskUi || function(box, onGram, onEng){
@@ -24337,9 +24362,9 @@ function mount(root){
   function youFinal(alts){
     var fo = null, txt = alts[0];
     for(var i = 0; i < alts.length; i++){ var f = pickFlight(alts[i]); if(f){ fo = f; txt = alts[i]; break; } }
-    youSay(txt, fo);
+    youSay(window.hsiaLearn.heard(txt), fo);
   }
-  function youTyped(){ var i = $('smYouTxt'); if(!i) return; var v = i.value; i.value = ''; youSay(v, null); }
+  function youTyped(){ var i = $('smYouTxt'); if(!i) return; var v = i.value; i.value = ''; window.hsiaLearn.typed(v); youSay(v, null); }
   $('smYouTxt').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); youTyped(); } });
   /* pilots speak first (entry call, level request); the controller's answers come from the user */
   function youFire(fo, st){
@@ -24396,13 +24421,14 @@ function mount(root){
   var vkLv = 0, vkLvT = 0, vkN = 0, vkAt = 0, vkSet = null;
   function vkRender(){
     var er0 = $('smEngR'); if(er0 && er0.value !== ENG) er0.value = ENG;
-    var box = $('smVk'); if(!box || !box.getClientRects().length) return;
+    var box = $('smVk'), old = $('smEngR'); if(box && old){ var lb = old.closest('label'); box.style.flexBasis = '100%'; lb.parentNode.insertBefore(box, lb); lb.remove(); }
+    if(!box || !box.getClientRects().length) return;
     if(!vkSet) vkSet = window.hsiaVoskUi(box, function(){ vReset(); }, function(v){ setEng(v); });
     var ST = {idle:'অপেক্ষায়', loading:'⏳ লোড হচ্ছে…', ready:'✅ চালু', failed:'❌ চালু হয়নি'};
     var st = ENG === 'vosk' ? ST[VK.state] : (ENG === 'whisper' ? ST[wh.state] : (SR ? '✅ চালু' : '❌ এই ব্রাউজারে নেই'));
     var lis = micOn ? ((speaking > 0 || Date.now() < muteUntil) ? '🔇 মিউট (পাইলট বলছে)' : '🎙️ শুনছি') : '⏸ মাইক বন্ধ';
     var lv = (Date.now() - vkLvT < 700) ? Math.min(8, Math.round(Math.sqrt(vkLv) * 22)) : 0, bar = '';
-    for(var i = 0; i < 8; i++) bar += i < lv ? '▮' : '▯';
+    for(var i = 0; i < 8; i++) bar += i < lv ? '|' : '.';
     var meter = ENG !== 'phone';
     vkSet(st + ' · ' + lis + (micOn && meter ? ' ' + bar : '') + (vkN ? ' · ধরেছে ' + vkN + ' বার' : '') + (meter && micOn && st === '✅ চালু' && !lv && !(speaking > 0) ? ' · (আওয়াজ আসছে না?)' : ''), ENG);
   }
@@ -24410,7 +24436,7 @@ function mount(root){
   function vReset(){ try{ if(VK.rec && VK.rec.remove) VK.rec.remove(); }catch(e){} VK.rec = null; VK.state = 'idle'; if(wantMic()) vLoad(); }
   function vBad(){ youLive('⚠ সীমিত শব্দ মোডে সমস্যা হয়েছে — সাধারণ মোডে চালু হচ্ছে।'); vReset(); }
   function vkLevel(x){ var s2 = 0, n = 0; for(var i = 0; i < x.length; i += 8){ s2 += x[i] * x[i]; n++; } vkLv = Math.sqrt(s2 / (n || 1)); vkLvT = Date.now(); }
-  function vDeliver(t){ if(isEcho(t)) return; vkN++; vkAt = Date.now(); youSay(t, null); }
+  function vDeliver(t){ if(isEcho(t)) return; vkN++; vkAt = Date.now(); youSay(window.hsiaLearn.heard(t), null); }
   var micOnUser = true;   /* the mic is always on; the 🎙️ button toggles it */
   function wantMic(){ return micOnUser || pttDown || !!micFor; }
   function wLoad(){ if(wh.state !== 'idle') return; wh.state = 'loading'; wTry(0); }
@@ -24539,7 +24565,7 @@ function mount(root){
   }
   function wDeliver(t){
     if(isEcho(t)) return;                 /* the pilot's own voice through the speakers */
-    youSay(t, null);                      /* identifies the flight (or the one whose dialog is open), then runs the command */
+    youSay(window.hsiaLearn.heard(t), null);      /* identifies the flight (or the one whose dialog is open), then runs the command */
   }
   function wStart(){
     if(wOn) return;
@@ -24598,8 +24624,11 @@ function mount(root){
     var me = null;
     try{ me = new SR(); }catch(e){ return; }
     rec = me; micOn = true; setMicUi();
-    me.lang = 'en-IN'; me.continuous = true; me.interimResults = true; me.maxAlternatives = 5;
+    me.lang = 'en-IN'; me.continuous = !/Android/i.test(navigator.userAgent);
+    var idle = 0, poke = function(){ clearTimeout(idle); idle = setTimeout(function(){ try{ me.stop(); }catch(e){} }, 8000); };
+    me.onstart = poke; me.addEventListener && me.addEventListener('end', function(){ clearTimeout(idle); }); me.interimResults = true; me.maxAlternatives = 5;
     me.onresult = function(e){
+      poke();
       for(var i = e.resultIndex; i < e.results.length; i++){
         var r = e.results[i], alts = []; for(var j = 0; j < r.length; j++) alts.push(r[j].transcript);
         if(isEcho(alts[0])) continue;                       /* the pilot's own voice coming back through the speakers */
@@ -25366,7 +25395,7 @@ function mount(pane){
       else if(m.type === 'progress'){ youLive('⏳ Whisper মডেল নামছে… ' + Math.round(m.p || 0) + '%'); }
       else if(m.type === 'text'){
         var t = String(m.text || '').replace(/\s+/g, ' ').trim();
-        if(t.length >= 2 && !WHALLU.test(t) && !isEcho(t)){ vkN++; youSay(t, null); }
+        if(t.length >= 2 && !WHALLU.test(t) && !isEcho(t)){ vkN++; youSay(window.hsiaLearn.heard(t), null); }
         wBusy = false; wPump();
       }
       else if(m.type === 'error'){ if(m.id === 0){ if(wStage === 0) wTry(1); else failModel(); } else { wBusy = false; wPump(); } }
@@ -25441,13 +25470,14 @@ function mount(pane){
   var vkLv = 0, vkLvT = 0, vkN = 0, vkAt = 0, vkSet = null;
   function vkRender(){
     var er0 = q$('[data-engr]'); if(er0 && er0.value !== ENG) er0.value = ENG;
-    var box = q$('[data-vk]'); if(!box || !box.getClientRects().length) return;
+    var box = q$('[data-vk]'), old = q$('[data-engr]'); if(box && old){ var row = old.closest('.sm-row'); row.parentNode.insertBefore(box, row); row.remove(); }
+    if(!box || !box.getClientRects().length) return;
     if(!vkSet) vkSet = window.hsiaVoskUi(box, function(){ vReset(); }, function(v){ setEng(v); });
     var ST = {idle:'অপেক্ষায়', loading:'⏳ লোড হচ্ছে…', ready:'✅ চালু', failed:'❌ চালু হয়নি'};
     var st = ENG === 'vosk' ? ST[VK.state] : (ENG === 'whisper' ? ST[wh.state] : (SR ? '✅ চালু' : '❌ এই ব্রাউজারে নেই'));
     var lis = micOn ? ((speaking > 0 || Date.now() < muteUntil) ? '🔇 মিউট (পাইলট বলছে)' : '🎙️ শুনছি') : '⏸ মাইক বন্ধ';
     var lv = (Date.now() - vkLvT < 700) ? Math.min(8, Math.round(Math.sqrt(vkLv) * 22)) : 0, bar = '';
-    for(var i = 0; i < 8; i++) bar += i < lv ? '▮' : '▯';
+    for(var i = 0; i < 8; i++) bar += i < lv ? '|' : '.';
     var meter = ENG !== 'phone';
     vkSet(st + ' · ' + lis + (micOn && meter ? ' ' + bar : '') + (vkN ? ' · ধরেছে ' + vkN + ' বার' : '') + (meter && micOn && st === '✅ চালু' && !lv && !(speaking > 0) ? ' · (আওয়াজ আসছে না?)' : ''), ENG);
   }
@@ -25455,7 +25485,7 @@ function mount(pane){
   function vReset(){ try{ if(VK.rec && VK.rec.remove) VK.rec.remove(); }catch(e){} VK.rec = null; VK.state = 'idle'; if(wantMic()) vLoad(); }
   function vBad(){ youLive('⚠ সীমিত শব্দ মোডে সমস্যা হয়েছে — সাধারণ মোডে চালু হচ্ছে।'); vReset(); }
   function vkLevel(x){ var s2 = 0, n = 0; for(var i = 0; i < x.length; i += 8){ s2 += x[i] * x[i]; n++; } vkLv = Math.sqrt(s2 / (n || 1)); vkLvT = Date.now(); }
-  function vDeliver(t){ if(isEcho(t)) return; vkN++; vkAt = Date.now(); youSay(t, null); }
+  function vDeliver(t){ if(isEcho(t)) return; vkN++; vkAt = Date.now(); youSay(window.hsiaLearn.heard(t), null); }
   function wDown(x, from){
     if(!from || from === WRATE) return x;
     var r = from / WRATE, n = Math.floor(x.length / r), o = new Float32Array(n);
@@ -25527,8 +25557,11 @@ function mount(pane){
     var me = null;
     try{ me = new SR(); }catch(e){ return; }
     rec = me; micOn = true; setMicUi();
-    me.lang = 'en-IN'; me.continuous = true; me.interimResults = true; me.maxAlternatives = 5;
+    me.lang = 'en-IN'; me.continuous = !/Android/i.test(navigator.userAgent);
+    var idle = 0, poke = function(){ clearTimeout(idle); idle = setTimeout(function(){ try{ me.stop(); }catch(e){} }, 8000); };
+    me.onstart = poke; me.addEventListener && me.addEventListener('end', function(){ clearTimeout(idle); }); me.interimResults = true; me.maxAlternatives = 5;
     me.onresult = function(e){
+      poke();
       for(var i = e.resultIndex; i < e.results.length; i++){
         var r = e.results[i], alts = []; for(var j = 0; j < r.length; j++) alts.push(r[j].transcript);
         if(isEcho(alts[0])) continue;
@@ -25793,9 +25826,9 @@ function mount(pane){
   function youFinal(alts){
     var f = null, txt = alts[0];
     for(var i = 0; i < alts.length; i++){ var g = pickFlight(alts[i]); if(g){ f = g; txt = alts[i]; break; } }
-    youSay(txt, f);
+    youSay(window.hsiaLearn.heard(txt), f);
   }
-  function youTyped(){ var i = q$('[data-yt]'); if(!i) return; var v = i.value; i.value = ''; youSay(v, null); }
+  function youTyped(){ var i = q$('[data-yt]'); if(!i) return; var v = i.value; i.value = ''; window.hsiaLearn.typed(v); youSay(v, null); }
   /* in "You" mode the controller's own lines are left to the user: the pilots still call first, a hint says what to answer */
   function youHint(f, key, o, extra){
     if(key === 'req' && extra) youNote('✋ ' + f.cs + ' চাইছে ' + (+extra.NFL > 0 ? lvlWords(+extra.NFL, false) : '') + ' — "' + (extra.REQ === 'descent' ? 'descend' : 'climb') + ' flight level ' + extra.NFL + '" বা "unable" বলুন।', 'info');
