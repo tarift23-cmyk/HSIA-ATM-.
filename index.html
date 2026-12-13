@@ -23710,7 +23710,7 @@ function mount(root){
     pr.innerHTML = r.length ? '⚠ সম্ভাব্য কনফ্লিক্ট (FL' + n + '): ' + r.map(function(x){ return esc(x.cs) + ' ~' + Math.round(x.t / 60 * 10) / 10 + ' মিনিট পরে (' + x.nm.toFixed(1) + ' NM, ' + Math.round(x.dz) + ' ft)'; }).join('; ') : '✅ পরবর্তী ১০ মিনিটে কোনো কনফ্লিক্ট দেখা যাচ্ছে না।';
     pr.className = 'sm-probe ' + (r.length ? 'bad' : 'ok');
   }
-  function closeCtl(){ if(ctlFo) ctlFo.sel = false; ctlFo = null; var c = $('smCtl'); if(c){ c.hidden = true; c.innerHTML = ''; } if(micFor && !pttDown) recStop(); }
+  function closeCtl(){ if(ctlFo) ctlFo.sel = false; ctlFo = null; var c = $('smCtl'); if(c){ c.hidden = true; c.innerHTML = ''; } micFor = null; }
   function openCtl(fo){
     if(ctlFo) ctlFo.sel = false; ctlFo = fo; fo.sel = true; var c = $('smCtl'); c.hidden = false;
     var opts = ''; for(var fl = 490; fl >= 70; fl -= 10){ if(((fl / 10) % 2 === 1) !== fo.east) continue; opts += '<option value="' + fl + '"' + (fl === fo.tgt ? ' selected' : '') + '>FL' + pad3(fl) + (fl === fo.tgt ? ' (বর্তমান ক্লিয়ারেন্স)' : '') + (fl > fo.perf.hi ? ' · type-এর সীমার ওপরে' : '') + '</option>'; }
@@ -23888,12 +23888,12 @@ function mount(root){
     e.hidden = false; e.className = 'sm-yn ' + (kind || 'info'); e.textContent = t;
     noteTm = setTimeout(function(){ e.hidden = true; }, 12000);
   }
-  function setMicUi(){ var b = $('smMic'); if(b) b.classList.toggle('sm-mic-on', !!micOn); }
+  function setMicUi(){ var b = $('smMic'); if(b){ b.classList.toggle('sm-mic-on', !!micOn); b.style.opacity = micOnUser ? '' : '.45'; } }
   function youInit(){
     var on = S.ctl === 'you', y = $('smYou'), mb = $('smMic');
     y.hidden = !on; mb.hidden = !on; recStop(); youHL = null; setMicUi(); youNote('');
     if(!on) return;
-    if(micSupported()){ wLoad(); youLive('🎙️ মাইক বোতাম চেপে ধরে কথা বলুন — অথবা একটা প্লেনে ক্লিক করুন'); }
+    if(micSupported()){ micOnUser = true; wLoad(); if(wh.state === 'ready') wStart(); youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন'); }
     else youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করে কমান্ড দিন।');
   }
   /* spoken digits -> numbers: "one three two decimal seven five" -> 132.75 ; spelled letters -> code: "alpha alpha tango" / "a a t" -> AAT */
@@ -24217,11 +24217,13 @@ function mount(root){
   var WH_BIG = 'onnx-community/whisper-large-v3-turbo';   /* WebGPU (desktop with a GPU): most accurate */
   var WH_SMALL = 'Xenova/whisper-small';                  /* WASM (phones / no GPU): good accuracy, smaller download */
   var wh = {pipe:null, state:'idle'};
-  var WRATE = 16000, WSIL = .6, WMIN = .35, WMAX = 25;   /* sample rate, silence that ends a sentence, shortest / longest sentence (s) */
+  var WRATE = 16000, WSIL = .6, WMIN = .5, WMAX = 25;   /* sample rate, silence that ends a sentence, shortest / longest sentence (s) */
   var wCtx = null, wStream = null, wProc = null, wSrc = null, wOn = false, wNoise = .004;
   var wBuf = [], wPre = [], wLen = 0, wSpeech = false, wSilent = 0, wQueue = [], wBusy = false;
   var WHALLU = /^(thank you\.?|thanks\.?|thanks for watching\.?|you|bye\.?|okay\.?|\.+|\[.*\]|\(.*\))$/i;   /* Whisper's usual phantom words on silence */
   function micSupported(){ return !!SR || !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
+  var micOnUser = true;   /* the mic is always on; the 🎙️ button toggles it */
+  function wantMic(){ return micOnUser || pttDown || !!micFor; }
   function wLoad(){ if(wh.state !== 'idle') return; wh.state = 'loading'; wTry(0); }
   /* the model is shipped with the site (folder models/ next to index.html): downloaded once by the browser, then offline.
      Phones get the small model (a big one crashes the phone's memory); PCs get the more accurate one. */
@@ -24241,8 +24243,9 @@ function mount(root){
       return T.pipeline('automatic-speech-recognition', stage === 0 ? name : 'Xenova/' + name, opt);
     }).then(function(pipe){
       wh.pipe = pipe; wh.state = 'ready';
-      youLive('🎙️ ভয়েস মডেল প্রস্তুত — মাইক বোতাম চেপে ধরে কথা বলুন');
+      youLive('🎙️ ভয়েস মডেল প্রস্তুত — সবসময় শুনছি, কথা বললে ধরবে');
       wPump();
+      if(wantMic()) wStart();
     }).catch(function(){
       if(stage === 0){ wTry(1); return; }
       wh.state = 'failed';
@@ -24269,6 +24272,7 @@ function mount(root){
     });
   }
   function wFrame(raw){
+    if(!wantMic() || speaking > 0 || Date.now() < muteUntil){ wBuf = []; wLen = 0; wSpeech = false; wPre = []; return; }
     var x = wDown(Float32Array.from(raw), wCtx.sampleRate), s2 = 0, i;
     for(i = 0; i < x.length; i++) s2 += x[i] * x[i];
     var rms = Math.sqrt(s2 / (x.length || 1)), dt = x.length / WRATE;
@@ -24310,7 +24314,7 @@ function mount(root){
   function wStart(){
     if(wOn) return;
     wCapture().then(function(){
-      if(!pttDown && !micFor) return;     /* the button was released before the mic was ready */
+      if(!wantMic()) return;     /* the button was released before the mic was ready */
       if(wCtx.state === 'suspended') wCtx.resume();
       wOn = true; micOn = true; setMicUi();
       wBuf = []; wPre = []; wLen = 0; wSpeech = false; wSilent = 0;
@@ -24374,7 +24378,7 @@ function mount(root){
     pttDown = false; micFor = null; var r = rec; rec = null; micOn = false;
     try{ if(r){ r.onend = null; r.abort(); } }catch(e){}
     setMicUi(); youRelease();
-    if($('smYouLive') && S.ctl === 'you') youLive('🎙️ মাইক বোতাম চেপে ধরে কথা বলুন — অথবা একটা প্লেনে ক্লিক করুন');
+    if($('smYouLive') && S.ctl === 'you') youLive('🎙️ সবসময় শুনছি — কথা বলুন, অথবা প্লেনে ক্লিক করুন');
   }
   /* a plane was clicked (level dialog opened): listen for that flight */
   function targetFlight(fo){
@@ -24387,15 +24391,14 @@ function mount(root){
   function pttBegin(e){
     if(!e.target || !e.target.closest || !e.target.closest('#smMic') || S.ctl !== 'you') return;
     e.preventDefault();
-    if(!micSupported()){ youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করুন।'); return; }
-    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক চেপে কথা বলুন।', 'info'); return; }
-    pttDown = true; youNote(''); setMicUi(); recStart();
+    if(!micSupported()){ youLive('⚠ এই ব্রাউজারে মাইক নেই — নিচের বক্সে টাইপ করুন।'); return; }
+    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক চালু হবে।', 'info'); return; }
+    micOnUser = !micOnUser;                                   /* tap once: on / off */
+    if(micOnUser){ youNote(''); recStart(); youLive('🎙️ সবসময় শুনছি, কথা বললে ধরবে'); }
+    else { if(!micFor) wStop(); youLive('🔇 মাইক বন্ধ — আবার চালু করতে 🎙️ ট্যাপ করুন'); }
+    setMicUi();
   }
-  function pttEnd(){
-    if(!pttDown) return;
-    pttDown = false;
-    if(micFor) setMicUi(); else recStop();   /* a plane's dialog is still open: keep listening for it */
-  }
+  function pttEnd(){ pttDown = false; }                       /* always-on: releasing does nothing */
   /* true when the mic just heard the pilot's own words (speaker echo) */
   function isEcho(t){
     if(!lastPilotTx || !(speaking > 0 || Date.now() - lastPilotAt < 3000)) return false;
