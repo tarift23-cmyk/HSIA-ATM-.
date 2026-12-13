@@ -1126,6 +1126,8 @@
 .sm-yi input{ flex:1; min-width:0; background:var(--panel-2,#1b2029); color:inherit; border:1px solid var(--border,#3a3a3e); border-radius:8px; padding:7px 8px; font-size:12.5px; }
 #smMic.sm-mic-on{ background:#dc2626; border-color:#ef4444; color:#fff; animation:smMicP 1.2s infinite; }
 @keyframes smMicP{ 50%{ opacity:.6; } }
+.sm-vw{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; padding:4px 8px; font-size:12px; }
+#smMic{ user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
 .sm-tk{ border:1px solid #fde04788; border-radius:10px; padding:8px; background:rgba(253,224,71,.07); }
 .sm-tl{ padding:3px 0; font-size:12.5px; line-height:1.5; }
 .sm-cv.sm-small{ height:min(38vh,320px); }
@@ -23288,28 +23290,26 @@ var M1_OUT = {TEBID:[-1,.15,45], REDAP:[-.5,-1,60], AVNAK:[-1,.6,60], AGODA:[-.1
   BEMAK:[-1,-.35,45], NOKAT:[-1,.05,55], SUMAG:[-1,.55,45], AVPOP:[-1,.6,45], ESDOT:[-.7,1,45], AVLED:[0,1,35], APAGO:[.6,1,45], CHILA:[1,-.3,35]};
 var M1_PT = {TEBID:[653,4352], REDAP:[885,4006], AVNAK:[1319,4879], AGODA:[1507,4944], ATOGA:[3461,3412], VANTU:[2447,2064], BIPUL:[6222,3573], AAT:[5326,5640], CML:[5252,6368],
   BEMAK:[1943,7185], NOKAT:[2001,7405], SUMAG:[1872,7724], AVPOP:[2111,8187], ESDOT:[4379,9701], AVLED:[7020,9190], APAGO:[7339,8344], CHILA:[7604,8051]};
+var VIEW_OPT = {clean:false, lbl:true}, m1NoLbl = false;   /* clean = routes only (no background); lbl = district names on / off */
 function loadMap1(){
   if(m1Info) return Promise.resolve();
   return fetch('pdfs/info.json', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('missing'); return r.json(); })
-    .then(function(j){ if(!j || !j.levels || !j.levels.length) throw new Error('missing'); m1Info = j; });
+    .then(function(j){ if(!j || !j.levels || !j.levels.length) throw new Error('missing'); m1Info = j; })
+     .then(function(){ return fetch('pdfs/nolabel/info.json', {cache:'no-cache'}).then(function(r){ m1NoLbl = r.ok; }).catch(function(){ m1NoLbl = false; }); })
+     .then(function(){ window.dispatchEvent(new Event('m1ready')); });
 }
 function m1Level(ctx, n, view, w, h){
   var lv = m1Info.levels[n], f = M1.w / lv.w, T = m1Info.tile, sx = f / M1.kx * view.s, sy = f / M1.ky * view.s;   /* screen px per tile-image px */
   var x0 = view.x - M1.ox / M1.kx * view.s, y0 = view.y - M1.oy / M1.ky * view.s;
   for(var ty = Math.max(0, Math.floor(-y0 / (T * sy))); ty < Math.ceil(lv.h / T) && y0 + ty * T * sy < h; ty++)
     for(var tx = Math.max(0, Math.floor(-x0 / (T * sx))); tx < Math.ceil(lv.w / T) && x0 + tx * T * sx < w; tx++){
-      var key = n + '/' + tx + '_' + ty, e = m1Cache[key];
-      if(!e){ e = m1Cache[key] = {im:new Image(), used:0}; e.im.src = 'pdfs/' + key + '.' + m1Info.ext + '?v=' + m1Info.v; }
+      var key = (VIEW_OPT.lbl === false && m1NoLbl ? 'pdfs/nolabel/' : 'pdfs/') + n + '/' + tx + '_' + ty, e = m1Cache[key];
+      if(!e){ e = m1Cache[key] = {im:new Image(), used:0}; e.im.src = key + '.' + m1Info.ext + '?v=' + m1Info.v; }
       e.used = m1Tick;
       if(e.im.complete && e.im.naturalWidth) ctx.drawImage(e.im, x0 + tx * T * sx, y0 + ty * T * sy, e.im.naturalWidth * sx + .5, e.im.naturalHeight * sy + .5);
     }
 }
-function drawMap1(ctx, view, w, h, dpr){
-  if(!m1Info) return;
-  var last = m1Info.levels.length - 1, n = last; m1Tick++;
-  while(n > 0 && view.s * dpr / M1.kx * (M1.w / m1Info.levels[n].w) > 1) n--;
-  m1Level(ctx, last, view, w, h); if(n !== last) m1Level(ctx, n, view, w, h);
-  var keys = Object.keys(m1Cache); if(keys.length > 90) keys.forEach(function(k){ if(m1Cache[k].used < m1Tick - 30) delete m1Cache[k]; });
+function drawFreqBoxes(ctx, view){
   /* no route lines here (the chart has its own); frequencies sit in small grey boxes just OUTSIDE the FIR, pointing to their exit point */
   var X = function(x){ return view.x + x * view.s; }, Y = function(y){ return view.y + y * view.s; };
   ctx.save();
@@ -23330,6 +23330,27 @@ function drawMap1(ctx, view, w, h, dpr){
   });
   ctx.restore();
 }
+/* clean view: no background (so no district names); only the routes as plain lines, their waypoints, the FIR entry / exit points */
+function drawCleanRoutes(ctx, view){
+  var X = function(x){ return view.x + x * view.s; }, Y = function(y){ return view.y + y * view.s; };
+  ctx.save(); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(214,220,230,.85)'; ctx.fillStyle = 'rgba(214,220,230,.9)';
+  Object.keys(ROUTES).forEach(function(k){
+    var r = ROUTES[k]; ctx.beginPath();
+    r.pts.forEach(function(p, i){ if(i) ctx.lineTo(X(p[0]), Y(p[1])); else ctx.moveTo(X(p[0]), Y(p[1])); });
+    ctx.stroke();
+    r.pts.forEach(function(p){ if(p[2]){ ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 2, 0, 6.2832); ctx.fill(); } });
+    [r.a, r.b].forEach(function(i){ var p = r.pts[i]; if(!p) return; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 6.2832); ctx.stroke(); });
+  });
+  ctx.restore();
+}
+function drawMap1(ctx, view, w, h, dpr){
+  if(!m1Info) return;
+  var last = m1Info.levels.length - 1, n = last; m1Tick++;
+  while(n > 0 && view.s * dpr / M1.kx * (M1.w / m1Info.levels[n].w) > 1) n--;
+  m1Level(ctx, last, view, w, h); if(n !== last) m1Level(ctx, n, view, w, h);
+  var keys = Object.keys(m1Cache); if(keys.length > 90) keys.forEach(function(k){ if(m1Cache[k].used < m1Tick - 30) delete m1Cache[k]; });
+  drawFreqBoxes(ctx, view);
+}
 
 /* ---- the simulator UI ---- */
 function mount(root){
@@ -23342,6 +23363,7 @@ function mount(root){
      '<span class="sm-clock" id="smClock">00:00 / 10:00</span><span class="sm-sp"></span>' +
      '<input type="range" id="smSpd" class="sm-rng" min="1" max="10" step="1" value="1" title="Playback speed"><b id="smSpdL" class="sm-spl">1×</b>' +
      '<button type="button" class="sm-b" data-a="zo" title="Zoom out">−</button><button type="button" class="sm-b" data-a="zi" title="Zoom in">+</button><button type="button" class="sm-b" data-a="fit" title="Fit">⤢</button></div>' +
+     '<div class="sm-vw"><label class="sm-chk"><input type="checkbox" id="smClean"> 🧹 ক্লিন ভিউ (শুধু রুট + FIR-এর বাইরের ফ্রিকোয়েন্সি)</label><label class="sm-chk" id="smLblW"><input type="checkbox" id="smLbl" checked> 🏷️ জেলার লেখা</label></div>' +
      '<div class="sm-prog"><i id="smProg"></i></div>' +
      '<div class="sm-cv"><canvas id="smCv"></canvas><div class="sm-msg" id="smMsg"></div></div>' +
      '<div id="smYou" class="sm-dock sm-you" hidden><div class="sm-yl" id="smYouLive"></div><div class="sm-yn" id="smYouNote" hidden></div><div class="sm-yi"><input type="text" id="smYouTxt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="টাইপ করেও দেওয়া যায়: Qatari 817 climb flight level 350"><button type="button" class="sm-b" data-a="ysend" title="Send">➤</button></div></div>' +
@@ -23559,11 +23581,25 @@ function mount(root){
     if(a === 'pp'){ if(teaching) return; paused = !paused; setPP(); if(!paused){ last = 0; try{ if(SS) SS.resume(); }catch(e){} } else { try{ if(SS) SS.pause(); }catch(e){} } }
     else if(a === 'hist'){ logEl.hidden = !logEl.hidden; $('smHistB').textContent = '📜 History (' + nLines + ')' + (logEl.hidden ? '' : ' ▲'); if(!logEl.hidden) logEl.scrollTop = logEl.scrollHeight; }
     else if(a === 'stop') stop();
-    else if(a === 'mic'){ if(micOn) stopMic(); else { if(!SR){ youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করুন।'); } else startMic(); } }
+    else if(a === 'mic'){ /* hold-to-talk is handled by pointer events (pttBegin / pttEnd) */ }
     else if(a === 'ysend') youTyped();
     else if(a === 'zi') zoomBy(1.3); else if(a === 'zo') zoomBy(1 / 1.3); else if(a === 'fit') fit();
     else if(a === 'copy'){ var t = talk.map(function(l){ return l; }).join('\n'); try{ navigator.clipboard.writeText(t); b.textContent = '✓'; setTimeout(function(){ b.textContent = 'কপি'; }, 1200); }catch(er){} }
   });
+  function vwUi(){
+    var c = $('smClean'), l = $('smLbl'), lw = $('smLblW'); if(!c || !l) return;
+    c.checked = VIEW_OPT.clean; l.checked = VIEW_OPT.lbl;
+    l.disabled = VIEW_OPT.clean || !m1NoLbl;
+    if(lw) lw.title = m1NoLbl ? '' : 'জেলার লেখা-মুক্ত ম্যাপ তৈরি নেই — pdfs/nolabel ফোল্ডারে tiles বানাতে make_nolabel.py চালান';
+  }
+  run.addEventListener('change', function(e){
+    var t = e.target;
+    if(t.id === 'smClean') VIEW_OPT.clean = t.checked;
+    else if(t.id === 'smLbl') VIEW_OPT.lbl = t.checked;
+    vwUi();
+  });
+  window.addEventListener('m1ready', vwUi);
+  vwUi();
   $('smSpd').addEventListener('input', function(){ speed = +this.value; $('smSpdL').textContent = speed + '×'; });
   $('smVoice').addEventListener('change', function(){ S.voice = this.checked; putSet(S); if(!S.voice) cancelSpeech(); });
 
@@ -23674,7 +23710,7 @@ function mount(root){
     pr.innerHTML = r.length ? '⚠ সম্ভাব্য কনফ্লিক্ট (FL' + n + '): ' + r.map(function(x){ return esc(x.cs) + ' ~' + Math.round(x.t / 60 * 10) / 10 + ' মিনিট পরে (' + x.nm.toFixed(1) + ' NM, ' + Math.round(x.dz) + ' ft)'; }).join('; ') : '✅ পরবর্তী ১০ মিনিটে কোনো কনফ্লিক্ট দেখা যাচ্ছে না।';
     pr.className = 'sm-probe ' + (r.length ? 'bad' : 'ok');
   }
-  function closeCtl(){ if(ctlFo) ctlFo.sel = false; ctlFo = null; var c = $('smCtl'); if(c){ c.hidden = true; c.innerHTML = ''; } }
+  function closeCtl(){ if(ctlFo) ctlFo.sel = false; ctlFo = null; var c = $('smCtl'); if(c){ c.hidden = true; c.innerHTML = ''; } if(micFor && !pttDown) recStop(); }
   function openCtl(fo){
     if(ctlFo) ctlFo.sel = false; ctlFo = fo; fo.sel = true; var c = $('smCtl'); c.hidden = false;
     var opts = ''; for(var fl = 490; fl >= 70; fl -= 10){ if(((fl / 10) % 2 === 1) !== fo.east) continue; opts += '<option value="' + fl + '"' + (fl === fo.tgt ? ' selected' : '') + '>FL' + pad3(fl) + (fl === fo.tgt ? ' (বর্তমান ক্লিয়ারেন্স)' : '') + (fl > fo.perf.hi ? ' · type-এর সীমার ওপরে' : '') + '</option>'; }
@@ -23683,7 +23719,7 @@ function mount(root){
       (fo.pending ? '<div class="sm-req">✋ পাইলট FL' + fo.pending.nfl + ' চাইছে</div>' : '') +
       '<select id="smFl" size="7" class="sm-fl">' + opts + '</select><div id="smProbe" class="sm-probe"></div>' +
       '<div class="sm-act"><button type="button" class="sm-go" data-k="clr">✅ এই লেভেলে ক্লিয়ার</button>' + (fo.pending ? '<button type="button" class="sm-b sm-b2" data-k="unable">🙅 Unable</button>' : '') + '</div></div>';
-    var sel = c.querySelector('#smFl'); sel.scrollTop = Math.max(0, sel.selectedIndex * 22 - 66); sel.onchange = updateProbe; updateProbe();
+    var sel = c.querySelector('#smFl'); sel.scrollTop = Math.max(0, sel.selectedIndex * 22 - 66); sel.onchange = updateProbe; updateProbe(); if(S.ctl === 'you') targetFlight(fo);
     try{ c.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
   }
   $('smCtl').addEventListener('click', function(e){
@@ -23805,6 +23841,7 @@ function mount(root){
       .replace(/(\d+)\.(\d+)/g, function(m, a, b){ return a + ' decimal ' + b; }).replace(/\d+/g, function(m){ return m.split('').map(function(d){ return DIGW[+d]; }).join(' '); }).replace(/\bkt\b/g, 'knots');
   }
   function sayLines(lines, done, onLine, fo){
+    lines.forEach(function(l){ if(l.r === 'P'){ lastPilotTx = normSpeech(l.t); lastPilotAt = Date.now(); } });
     var fin = false, started = false, chars = lines.reduce(function(n, l){ return n + l.t.length; }, 0), rate = +S.rate || 1;
     function end(){ if(fin) return; fin = true; speaking = Math.max(0, speaking - 1); muteUntil = Date.now() + 900; done(); }
     speaking++;
@@ -23842,6 +23879,7 @@ function mount(root){
 
   /* ---------- You Control: the user is the controller (voice recognition or typed) ---------- */
   var YST = {k:'sy', n:'R/T', en:'R/T'}, rec = null, micOn = false, youHL = null, youTm = 0, noteTm = 0;
+  var pttDown = false, micFor = null, lastPilotTx = '', lastPilotAt = 0;   /* pttDown: 🎙️ held · micFor: the flight whose level dialog is open · lastPilotTx: what the pilot just said (echo guard) */
   var DIGW2 = {zero:'0', oh:'0', one:'1', two:'2', three:'3', tree:'3', four:'4', fower:'4', five:'5', fife:'5', six:'6', seven:'7', eight:'8', nine:'9', niner:'9'};
   function youLive(t){ var e = $('smYouLive'); if(e) e.textContent = t; }
   function youNote(t, kind){
@@ -23853,9 +23891,9 @@ function mount(root){
   function setMicUi(){ var b = $('smMic'); if(b) b.classList.toggle('sm-mic-on', !!micOn); }
   function youInit(){
     var on = S.ctl === 'you', y = $('smYou'), mb = $('smMic');
-    y.hidden = !on; mb.hidden = !on; micOn = false; youHL = null; setMicUi(); youNote('');
+    y.hidden = !on; mb.hidden = !on; recStop(); youHL = null; setMicUi(); youNote('');
     if(!on) return;
-    if(SR){ youLive('🎙️ মাইক চালু হচ্ছে…'); startMic(); }
+    if(micSupported()){ wLoad(); youLive('🎙️ মাইক বোতাম চেপে ধরে কথা বলুন — অথবা একটা প্লেনে ক্লিক করুন'); }
     else youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করে কমান্ড দিন।');
   }
   /* spoken digits -> numbers: "one three two decimal seven five" -> 132.75 ; spelled letters -> code: "alpha alpha tango" / "a a t" -> AAT */
@@ -24145,10 +24183,12 @@ function mount(root){
   function youRelease(){ clearTimeout(youTm); if(youHL){ releaseFlight(youHL); youHL = null; } }
   function youInterim(t){ youLive('🎙️ ' + t); var fo = pickFlight(t); if(fo) youMark(fo); }
   function youSay(raw, fo){
-    raw = String(raw || '').trim(); if(!raw || !running || paused) return;
+    raw = String(raw || '').trim(); if(!raw) return;
+    if(!running){ youNote('সিমুলেশন এখনো চালু হয়নি — ▶ চাপুন, তারপর আবার বলুন।', 'info'); return; }
+    if(paused){ youNote('সিমুলেশন পজ-এ আছে — ▶ চাপুন, তারপর আবার বলুন।', 'info'); return; }
     var pn = pointsIn(normSpeech(raw)).map(function(p){ return p.name; });
     youLive('🎙️ ' + raw + (pn.length ? '   📍 ' + pn.join(', ') : ''));
-    fo = fo || pickFlight(raw) || ((ctlFo && !ctlFo.done) ? ctlFo : null);
+    fo = fo || pickFlight(raw) || (micFor && !micFor.done ? micFor : null) || ((ctlFo && !ctlFo.done) ? ctlFo : null);
     if(!fo){ youRelease(); youNote('কোন ফ্লাইটকে বলছেন বোঝা যায়নি। কলসাইন সহ বলুন (যেমন "Qatari 817, …") অথবা প্লেনে ট্যাপ করে সিলেক্ট করুন।', 'warn'); return; }
     clearTimeout(youTm); youHL = null;
     addLog('D', 'Dhaka (আপনি)', capFirst(raw));
@@ -24168,23 +24208,196 @@ function mount(root){
     var l = (DEF[st.k] || []).filter(function(x){ return x[0] === 'P'; })[0]; if(!l) return;
     speakLines(fo, st, [{r:'P', t:fill(sqText(fo, l[1]), varsOf(fo))}]);
   }
-  function startMic(){
-    if(!SR) return;
-    try{ rec = new SR(); }catch(e){ rec = null; return; }
-    micOn = true; setMicUi();
-    rec.lang = 'en-IN'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 3;
-    rec.onresult = function(e){
-      if(speaking > 0 || Date.now() < muteUntil) return;     /* the pilot is talking: his own voice must not be heard as the controller */
+  /* ============ OPEN-SOURCE VOICE ENGINE ============
+     OpenAI Whisper (MIT licence) running inside the browser through transformers.js (Apache-2.0).
+     Much more accurate than the browser's built-in recogniser, handles accents better, works offline after the first
+     download, and the audio never leaves the device. Silence detection cuts the speech into sentences, each is
+     transcribed as soon as it ends. The browser recogniser is kept only as a fallback if the model cannot load. */
+  var WH_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.0';
+  var WH_BIG = 'onnx-community/whisper-large-v3-turbo';   /* WebGPU (desktop with a GPU): most accurate */
+  var WH_SMALL = 'Xenova/whisper-small';                  /* WASM (phones / no GPU): good accuracy, smaller download */
+  var wh = {pipe:null, state:'idle'};
+  var WRATE = 16000, WSIL = .6, WMIN = .35, WMAX = 25;   /* sample rate, silence that ends a sentence, shortest / longest sentence (s) */
+  var wCtx = null, wStream = null, wProc = null, wSrc = null, wOn = false, wNoise = .004;
+  var wBuf = [], wPre = [], wLen = 0, wSpeech = false, wSilent = 0, wQueue = [], wBusy = false;
+  var WHALLU = /^(thank you\.?|thanks\.?|thanks for watching\.?|you|bye\.?|okay\.?|\.+|\[.*\]|\(.*\))$/i;   /* Whisper's usual phantom words on silence */
+  function micSupported(){ return !!SR || !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
+  function wLoad(){ if(wh.state !== 'idle') return; wh.state = 'loading'; wTry(!!navigator.gpu); }
+  function wTry(gpu){
+    youLive('⏳ ভয়েস মডেল লোড হচ্ছে… (প্রথমবার নামাতে কিছু সময় লাগবে, পরে ব্রাউজারে ক্যাশ থাকবে)');
+    import(WH_LIB).then(function(T){
+      T.env.allowLocalModels = false;
+      var opt = gpu ? {device:'webgpu', dtype:{encoder_model:'fp16', decoder_model_merged:'q4'}} : {device:'wasm', dtype:'q8'};
+      opt.progress_callback = function(p){ if(p && p.status === 'progress') youLive('⏳ ভয়েস মডেল নামছে… ' + Math.round(p.progress || 0) + '%'); };
+      return T.pipeline('automatic-speech-recognition', gpu ? WH_BIG : WH_SMALL, opt);
+    }).then(function(pipe){
+      wh.pipe = pipe; wh.state = 'ready';
+      youLive('🎙️ ভয়েস মডেল প্রস্তুত — মাইক বোতাম চেপে ধরে কথা বলুন');
+      wPump();
+    }).catch(function(){
+      if(gpu){ wTry(false); return; }                       /* no usable GPU: retry on the CPU build */
+      wh.state = 'failed';
+      youLive('⚠ ভয়েস মডেল লোড হয়নি (ইন্টারনেট দরকার) — ব্রাউজারের বিল্ট-ইন ভয়েস ব্যবহার হবে।');
+    });
+  }
+  function wDown(x, from){
+    if(!from || from === WRATE) return x;
+    var r = from / WRATE, n = Math.floor(x.length / r), o = new Float32Array(n);
+    for(var i = 0; i < n; i++){ var q = i * r, a = Math.floor(q), b = Math.min(a + 1, x.length - 1), f = q - a; o[i] = x[a] * (1 - f) + x[b] * f; }
+    return o;
+  }
+  function wCapture(){
+    if(wCtx) return Promise.resolve();
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('no mic api'));
+    return navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true}}).then(function(st){
+      wStream = st;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      wCtx = new AC({sampleRate: WRATE});
+      wSrc = wCtx.createMediaStreamSource(st);
+      wProc = wCtx.createScriptProcessor(4096, 1, 1);
+      wProc.onaudioprocess = function(ev){ if(wOn) wFrame(ev.inputBuffer.getChannelData(0)); };
+      wSrc.connect(wProc); wProc.connect(wCtx.destination);
+    });
+  }
+  function wFrame(raw){
+    var x = wDown(Float32Array.from(raw), wCtx.sampleRate), s2 = 0, i;
+    for(i = 0; i < x.length; i++) s2 += x[i] * x[i];
+    var rms = Math.sqrt(s2 / (x.length || 1)), dt = x.length / WRATE;
+    if(!wSpeech) wNoise = wNoise * .97 + rms * .03;      /* adapts to the room's background noise */
+    var thr = Math.max(.006, wNoise * 3.5);
+    if(rms > thr){
+      if(!wSpeech){ wSpeech = true; wBuf = wPre; wLen = 0; wBuf.forEach(function(p){ wLen += p.length; }); wPre = []; }
+      wSilent = 0; wBuf.push(x); wLen += x.length;
+    } else if(wSpeech){
+      wBuf.push(x); wLen += x.length; wSilent += dt;
+      if(wSilent >= WSIL) wCut();
+    } else { wPre.push(x); if(wPre.length > 4) wPre.shift(); }
+    if(wSpeech && wLen > WMAX * WRATE) wCut();
+  }
+  function wCut(){
+    var parts = wBuf, len = wLen;
+    wBuf = []; wLen = 0; wSpeech = false; wSilent = 0;
+    if(!parts.length || len / WRATE < WMIN) return;
+    var a = new Float32Array(len), o = 0;
+    parts.forEach(function(p){ a.set(p, o); o += p.length; });
+    wQueue.push(a); wPump();
+  }
+  function wPump(){
+    if(wBusy || !wh.pipe || !wQueue.length) return;
+    wBusy = true;
+    var a = wQueue.shift();
+    Promise.resolve().then(function(){ return wh.pipe(a, {language:'english', task:'transcribe'}); })
+      .then(function(out){
+        var t = String((out && out.text) || '').replace(/\s+/g, ' ').trim();
+        if(t.length >= 2 && !WHALLU.test(t)) wDeliver(t);
+      })
+      .catch(function(){})
+      .then(function(){ wBusy = false; wPump(); });
+  }
+  function wDeliver(t){
+    if(isEcho(t)) return;                 /* the pilot's own voice through the speakers */
+    youSay(t, null);                      /* identifies the flight (or the one whose dialog is open), then runs the command */
+  }
+  function wStart(){
+    if(wOn) return;
+    wCapture().then(function(){
+      if(!pttDown && !micFor) return;     /* the button was released before the mic was ready */
+      if(wCtx.state === 'suspended') wCtx.resume();
+      wOn = true; micOn = true; setMicUi();
+      wBuf = []; wPre = []; wLen = 0; wSpeech = false; wSilent = 0;
+    }).catch(function(){
+      pttDown = false; micFor = null; micOn = false; setMicUi();
+      youLive('⚠ মাইক পাওয়া যায়নি বা অনুমতি দেওয়া হয়নি। ব্রাউজারের সাইট সেটিংসে মাইক Allow করুন (HTTPS দরকার)।');
+    });
+  }
+  function wStop(){
+    if(!wOn) return;
+    wOn = false; micOn = false; setMicUi();
+    if(wSpeech) wCut(); else { wBuf = []; wLen = 0; }   /* release: the sentence being said is finished and sent */
+    wPre = []; wSpeech = false;
+  }
+  /* one entry point for the mic: open-source engine first, browser recogniser only if the model failed */
+  function recStart(){
+    if(wh.state === 'failed'){ if(SR) return webRecStart(); youLive('⚠ ভয়েস মডেল লোড হয়নি এবং এই ব্রাউজারে বিল্ট-ইন ভয়েস নেই।'); return; }
+    if(wh.state === 'idle') wLoad();
+    wStart();
+  }
+  function recStop(){ wStop(); webRecStop(); }
+
+  /* ---- microphone: two ways in ----------------------------------------------------
+     1) hold the 🎙️ button and talk: it listens only while held; release = the words are finalised at once
+     2) click / tap a plane: the level dialog opens AND the mic listens for that flight until the dialog closes
+     Anything said without one of these two is ignored (so the mic never picks up random talk). */
+  function webRecStart(){
+    if(!SR || rec) return;
+    var me = null;
+    try{ me = new SR(); }catch(e){ return; }
+    rec = me; micOn = true; setMicUi();
+    me.lang = 'en-IN'; me.continuous = true; me.interimResults = true; me.maxAlternatives = 5;
+    me.onresult = function(e){
       for(var i = e.resultIndex; i < e.results.length; i++){
         var r = e.results[i], alts = []; for(var j = 0; j < r.length; j++) alts.push(r[j].transcript);
+        if(isEcho(alts[0])) continue;                       /* the pilot's own voice coming back through the speakers */
         if(r.isFinal) youFinal(alts); else youInterim(alts[0]);
       }
     };
-    rec.onerror = function(e){ if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){ micOn = false; setMicUi(); youLive('⚠ মাইকের অনুমতি পাওয়া যায়নি। ব্রাউজারের সাইট সেটিংসে মাইক Allow করুন (HTTPS দরকার) — ততক্ষণ নিচে টাইপ করুন।'); } };
-    rec.onend = function(){ if(micOn && running && S.ctl === 'you'){ var r0 = rec; setTimeout(function(){ if(micOn && running && rec === r0){ try{ r0.start(); }catch(e){} } }, 250); } };
-    try{ rec.start(); youLive('🎙️ শুনছি… কলসাইন বলে নির্দেশ দিন'); }catch(e){}
+    me.onerror = function(e){
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+        pttDown = false; micFor = null;
+        youLive('⚠ মাইকের অনুমতি পাওয়া যায়নি। ব্রাউজারের সাইট সেটিংসে মাইক Allow করুন (HTTPS দরকার) — ততক্ষণ নিচে টাইপ করুন।');
+      }
+    };
+    me.onend = function(){
+      if(rec === me){ rec = null; micOn = false; }
+      setMicUi();
+      /* the browser ends a session after a silence: restart it while the mic is still wanted */
+      if((pttDown || micFor) && S.ctl === 'you' && running){ setTimeout(function(){ if((pttDown || micFor) && !rec) recStart(); }, 150); }
+    };
+    try{ me.start(); }catch(e){ rec = null; micOn = false; setMicUi(); }
   }
-  function stopMic(){ var r = rec; micOn = false; rec = null; try{ if(r){ r.onend = null; r.abort(); } }catch(e){} setMicUi(); youRelease(); if($('smYouLive') && S.ctl === 'you') youLive('🎙️ মাইক বন্ধ — 🎙️ বাটনে চাপ দিয়ে চালু করুন'); }
+  /* stop (not abort): whatever was already said is still delivered as a final result */
+  function webRecStop(){
+    pttDown = false; micFor = null;
+    var r = rec; rec = null; micOn = false; setMicUi();
+    try{ if(r) r.stop(); }catch(e){}
+  }
+  function stopMic(){ wStop();
+    pttDown = false; micFor = null; var r = rec; rec = null; micOn = false;
+    try{ if(r){ r.onend = null; r.abort(); } }catch(e){}
+    setMicUi(); youRelease();
+    if($('smYouLive') && S.ctl === 'you') youLive('🎙️ মাইক বোতাম চেপে ধরে কথা বলুন — অথবা একটা প্লেনে ক্লিক করুন');
+  }
+  /* a plane was clicked (level dialog opened): listen for that flight */
+  function targetFlight(fo){
+    if(S.ctl !== 'you') return;
+    if(!micSupported()){ youLive('⚠ এই ব্রাউজারে ভয়েস নেই — নিচের বক্সে টাইপ করুন।'); return; }
+    micFor = fo;
+    if(!running) youNote('সিমুলেশন চালু করুন (▶), তারপর বলুন।', 'info');
+    recStart();
+  }
+  function pttBegin(e){
+    if(!e.target || !e.target.closest || !e.target.closest('#smMic') || S.ctl !== 'you') return;
+    e.preventDefault();
+    if(!micSupported()){ youLive('⚠ এই ব্রাউজারে ভয়েস রেকগনিশন নেই (Chrome / Edge ব্যবহার করুন) — নিচের বক্সে টাইপ করুন।'); return; }
+    if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক চেপে কথা বলুন।', 'info'); return; }
+    pttDown = true; youNote(''); setMicUi(); recStart();
+  }
+  function pttEnd(){
+    if(!pttDown) return;
+    pttDown = false;
+    if(micFor) setMicUi(); else recStop();   /* a plane's dialog is still open: keep listening for it */
+  }
+  /* true when the mic just heard the pilot's own words (speaker echo) */
+  function isEcho(t){
+    if(!lastPilotTx || !(speaking > 0 || Date.now() - lastPilotAt < 3000)) return false;
+    var a = normSpeech(t).split(' ').filter(function(w){ return w.length > 1; });
+    if(a.length < 4) return false;
+    var b = {}; lastPilotTx.split(' ').forEach(function(w){ b[w] = 1; });
+    return a.filter(function(w){ return b[w]; }).length / a.length >= .9;
+  }
+  document.addEventListener('pointerdown', pttBegin, true);
+  document.addEventListener('pointerup', pttEnd, true);
+  document.addEventListener('pointercancel', pttEnd, true);
 
   /* conditional clearances, position reports and level reports: fired when the aircraft gets there */
   function youWatch(fo){
@@ -24355,7 +24568,8 @@ function mount(root){
   function draw(){
     var d = cv._d || 1, w = cv._w, h = cv._h; if(!w) return;
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#111'; ctx.fillRect(0, 0, w, h);
-    if(S.map === 'map1') drawMap1(ctx, view, w, h, d);
+    if(VIEW_OPT.clean){ drawCleanRoutes(ctx, view); drawFreqBoxes(ctx, view); }
+    else if(S.map === 'map1') drawMap1(ctx, view, w, h, d);
     else if(bgCv){ ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bgCv, view.x, view.y, PW * view.s, PH * view.s); }
     var X = function(x){ return view.x + x * view.s; }, Y = function(y){ return view.y + y * view.s; };
     /* planes */
