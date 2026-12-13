@@ -23651,6 +23651,14 @@ function mount(root){
   function tick(ts){ try{ tickIn(ts); }catch(e){ showErr(e); } }
   function tickIn(ts){
     if(!running) return;
+    if(!tickIn._d || ts - tickIn._d > 500){
+      tickIn._d = ts;
+      var ld = Object.keys(m1Cache).filter(function(k){ var e = m1Cache[k]; return e.im.complete && e.im.naturalWidth; }).length;
+      msg.style.display = 'block';
+      msg.textContent = 'ম্যাপ: ' + S.map + ' · ক্যানভাস ' + cv._w + '×' + cv._h + ' · স্কেল ' + (view.s || 0).toFixed(3) +
+        ' · info ' + (m1Info ? '✓' : '✗') + ' · টাইল লোড ' + ld + '/' + Object.keys(m1Cache).length +
+        ' · প্লেন ' + flights.filter(function(f){ return !f.done && f.live; }).length + ' · ভয়েস ' + VK.state;
+    }
     var pr = cv.parentNode.getBoundingClientRect();
     if(pr.width > 0 && pr.height > 0 && (Math.abs(Math.max(200, pr.width) - (cv._w || 0)) > 1 || Math.abs(Math.max(260, pr.height) - (cv._h || 0)) > 1)){ fit(); }
     raf = requestAnimationFrame(tick);
