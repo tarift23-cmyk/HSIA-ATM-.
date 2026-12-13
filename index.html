@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261212-235900';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261213-150000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -10443,6 +10443,13 @@ function clBalanceText(r){   /* "how many CL days does this person still have th
     return '🗓️ ' + r.who + ' — CL ' + used + '/' + CL_LIMIT + ' দিন নেওয়া · বাকি ' + left + ' দিন (' + year + ')';
   }catch(e){ return ''; }
 }
+function hsiaNotify(title, opts){
+  const plain = ()=>{ try{ new Notification(title, opts); }catch(e){} };
+  if(typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+    navigator.serviceWorker.getRegistration().then(reg=>{ if(reg && reg.showNotification) return reg.showNotification(title, opts); plain(); }).catch(plain);
+  } else plain();
+}
 function loadNotifiedSet(){
   try{ const a = JSON.parse(localStorage.getItem(AUTH_NOTIFIED_KEY)); if(Array.isArray(a)) return new Set(a); }catch(e){}
   return new Set();
@@ -10515,7 +10522,9 @@ function getGoogleAccessToken(clientId){
           } else {
             reject(new Error(resp && resp.error ? resp.error : 'no access token'));
           }
-        }
+        },
+        /* without this a blocked or closed Google window never answered, and the button stayed on "syncing" forever */
+        error_callback: (err)=>{ reject(new Error(err && err.type === 'popup_failed_to_open' ? 'Google-এর উইন্ডো ব্লক হয়েছে — আবার বাটনটা চাপুন।' : err && err.type === 'popup_closed' ? 'Google-এর উইন্ডো বন্ধ করা হয়েছে।' : (err && err.type) || 'Google sign-in failed')); }
       });
       // prompt:'' skips the account-chooser UI entirely once this browser
       // already has one authorized session for this app.
@@ -10579,97 +10588,151 @@ async function continueWithGoogle(){
    sign-in step. Only works for someone who logged in via Google
    (a manual identifier+password login never gets a calendar-scoped
    token, since Google never granted one). */
-function buildMyDutyEvents(daysAhead){
-  const now = Date.now();
-  const f = nowDhakaFields();
-  const events = [];
-
-  // 1) my own team's upcoming shifts (based on the "আমার টিম" picker)
-  for(let d=-1; d<=daysAhead; d++){
-    const cd = addDays(f.y, f.m, f.day, d);
-    const st = shiftFor(YOU_INDEX, cd.y, cd.m, cd.day);
-    if(st === 'Off') continue;
-    const win = windowFor(st, cd.y, cd.m, cd.day);
-    if(!win || win.end <= now) continue;
-    const dk = `${cd.y}${String(cd.m+1).padStart(2,'0')}${String(cd.day).padStart(2,'0')}`;
-    events.push({
-      uid: `duty-${TEAMS[YOU_INDEX]}-${dk}@hsia-atm-shift-tracker`,
-      start: win.start, end: win.end,
-      summary: `🛫 ডিউটি — Team ${TEAMS[YOU_INDEX]} (${st})`,
-      desc: 'HSIA ATM Live Shift Tracker থেকে অটো-জেনারেটেড রিমাইন্ডার।'
+/* remove duty events left by earlier syncs (the old one-per-day kind, or another team's) so nothing shows twice */
+async function removeOldDutyEvents(token, keep){
+  const base = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+  const head = { 'Authorization': 'Bearer ' + token };
+  const old = []; let page = '';
+  do{
+    const res = await fetch(base + '?maxResults=2500&singleEvents=false&timeMin=' + encodeURIComponent(new Date().toISOString()) + (page ? '&pageToken=' + encodeURIComponent(page) : ''), { headers: head });
+    if(!res.ok) return;
+    const j = await res.json();
+    (j.items || []).forEach(ev=>{ const u = ev.iCalUID || ''; if(u.startsWith('duty-') && u.endsWith('@hsia-atm-shift-tracker') && !keep.has(u)) old.push(ev.id); });
+    page = j.nextPageToken || '';
+  }while(page);
+  for(const id of old){ await fetch(base + '/' + encodeURIComponent(id), { method:'DELETE', headers: head }); }
+}
+/* The calendar mirrors the home screen "duty next N days" window (duty, CL, exchange, duty taken for someone).
+   After that window the plain team rotation continues as repeating events with no end. */
+const CAL_STATE_KEY = 'HSIA_CAL_SYNC_STATE_V1';
+function calState(){ try{ return JSON.parse(localStorage.getItem(CAL_STATE_KEY)) || null; }catch(e){ return null; } }
+function calLabelWindow(label, y, m, d){
+  if(/8:30PM-12AM/.test(label)){ const n = addDays(y,m,d,1); return { start:dhakaInstant(y,m,d,20,30), end:dhakaInstant(n.y,n.m,n.day,0,0) }; }
+  if(/12AM-7:30AM/.test(label)){ const n = addDays(y,m,d,1); return { start:dhakaInstant(n.y,n.m,n.day,0,0), end:dhakaInstant(n.y,n.m,n.day,7,30) }; }
+  const st = /^Night/i.test(label) ? 'Night' : /^Morning/i.test(label) ? 'Morning' : 'Afternoon';
+  return windowFor(st, y, m, d);
+}
+function buildMyDutyEvents(){
+  const f = nowDhakaFields(), events = [];
+  const mine = window.hsiaMeWeek ? window.hsiaMeWeek() : null;
+  let team = YOU_INDEX, table = '';
+  if(mine){ team = +mine.team; table = mine.table; }
+  const desc = 'HSIA ATM Live Shift Tracker থেকে অটো-জেনারেটেড রিমাইন্ডার।';
+  const add = (dk, kind, label, win, summary, quiet)=>{
+    if(!win || win.end <= Date.now()) return;
+    events.push({ uid:`duty-day-${dk}-${kind}-${String(label).replace(/[^a-zA-Z0-9]/g,'')}@hsia-atm-shift-tracker`, start:win.start, end:win.end, summary, desc, quiet });
+  };
+  for(let i=0; i<PREVIEW_DAYS; i++){
+    const cd = addDays(f.y,f.m,f.day,i), dk = `${cd.y}${String(cd.m+1).padStart(2,'0')}${String(cd.day).padStart(2,'0')}`;
+    let items;
+    if(mine){ const r = mine.up.find(x=> x.i === i); items = r ? r.items : []; }
+    else { const st = shiftFor(team, cd.y, cd.m, cd.day); items = st === 'Off' ? [] : [{ kind:'duty', label:st }]; }
+    items.forEach(it=>{
+      const win = calLabelWindow(it.label, cd.y, cd.m, cd.day);
+      if(it.kind === 'duty') add(dk, 'duty', it.label, win, `🛫 ডিউটি — ${it.label} (Team ${TEAMS[team]})`);
+      else if(it.kind === 'take') add(dk, 'take', it.label, win, `🔄 এক্সচেঞ্জ ডিউটি — ${it.label}${it.who ? ' (' + it.who + '-এর জায়গায়)' : ''}`);
+      else add(dk, 'gone', it.label, win, `${it.tp === 'CL' ? '🌴 CL' : it.tp === 'EL' ? '🌴 EL' : '🔄 Exchange'} — ${it.label}${it.sub ? ' (ডিউটি করবেন ' + it.sub + ')' : ''}`, true);
     });
   }
-
-  // 2) exchanges assigned to me by name (must be logged in)
-  const session = hsiaCalSession();
-  if(session && session.displayName){
-    const myName = session.displayName.trim().toLowerCase();
-    Object.keys(EXCHANGES).forEach(dateKey=>{
-      (EXCHANGES[dateKey] || []).forEach(ex=>{
-        if(ex.vacant || ex.ufn) return;
-        if((ex.subName||'').trim().toLowerCase() !== myName) return;
-        const win = exchangeShiftWindow(dateKey, +ex.team, ex.nightHalf);
-        if(!win || win.end <= now) return;
-        const halfTag = ex.nightHalf === '1' ? ' (1st Night)' : ex.nightHalf === '2' ? ' (2nd Night)' : '';
-        events.push({
-          uid: `exchange-${dateKey}-${ex.table}-${(ex.pos||'').replace(/[^a-zA-Z0-9]/g,'')}-${ex.team}-${ex.nightHalf||'full'}@hsia-atm-shift-tracker`,
-          start: win.start, end: win.end,
-          summary: `🔄 এক্সচেঞ্জ ডিউটি — ${ex.pos} (${exTeamLabel(ex)})${halfTag}`,
-          desc: 'আপনি অন্য কারো জায়গায় এই ডিউটিতে আছেন।'
-        });
-      });
-    });
+  if(table !== 'th' && table !== 'mr'){
+    for(let k=PREVIEW_DAYS; k<PREVIEW_DAYS+5; k++){
+      const cd = addDays(f.y,f.m,f.day,k), st = shiftFor(team, cd.y, cd.m, cd.day);
+      if(st === 'Off') continue;
+      const win = windowFor(st, cd.y, cd.m, cd.day);
+      events.push({ uid:`duty-cycle-${TEAMS[team]}-${st}@hsia-atm-shift-tracker`, start:win.start, end:win.end, recurrence:['RRULE:FREQ=DAILY;INTERVAL=5'],
+        summary:`🛫 ডিউটি — ${st} (Team ${TEAMS[team]})`, desc });
+    }
   }
   events.sort((a,b)=>a.start-b.start);
   return events;
 }
-async function syncDutyToGoogleCalendar(){
-  const session = hsiaCalSession();
-  if(!session){ alert('আগে লগইন করুন।'); return; }
-  const clientId = loadGoogleClientId();
-  if(!clientId){
-    alert('Google Client ID সেট করা নেই — অ্যাডমিন সেটআপ থেকে সেট করুন।');
-    return;
+const calSig = events=> JSON.stringify(events.map(e=>[e.uid, e.summary, e.recurrence ? 0 : e.start]));
+let calBusy = false;
+async function pushDutyEvents(token, leadMinutes){
+  const events = buildMyDutyEvents();
+  let ok = 0, failed = 0, why = '';
+  for(const e of events){
+    try{
+      const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/import', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          iCalUID: e.uid, status: 'confirmed', recurrence: e.recurrence, summary: e.summary, description: e.desc,
+          start: { dateTime: new Date(e.start).toISOString(), timeZone: 'Asia/Dhaka' },
+          end: { dateTime: new Date(e.end).toISOString(), timeZone: 'Asia/Dhaka' },
+          reminders: { useDefault: false, overrides: e.quiet ? [] : [{ method: 'popup', minutes: leadMinutes }] }
+        })
+      });
+      if(res.ok) ok++;
+      else{
+        failed++;
+        if(!why){ try{ const j = await res.json(); why = res.status + ' ' + ((j.error && j.error.message) || ''); }catch(e3){ why = String(res.status); } }
+        if(res.status === 401 || res.status === 403){ try{ localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY); }catch(e3){} }
+      }
+    }catch(e2){ failed++; if(!why) why = e2.message; }
   }
-  const hoursStr = prompt('শিফট শুরুর কত ঘণ্টা আগে রিমাইন্ডার চান?', '12');
+  if(!failed){
+    try{ await removeOldDutyEvents(token, new Set(events.map(e=>e.uid))); }catch(e4){}
+    try{ localStorage.setItem(CAL_STATE_KEY, JSON.stringify({ lead:leadMinutes, sig:calSig(events), who:(hsiaCalSession() || {}).identifier || '' })); }catch(e5){}
+  }
+  return { ok, failed, why };
+}
+async function syncDutyToGoogleCalendar(){
+  if(!hsiaCalSession()){ alert('আগে লগইন করুন।'); return; }
+  const clientId = loadGoogleClientId();
+  if(!clientId){ alert('Google Client ID সেট করা নেই — অ্যাডমিন সেটআপ থেকে সেট করুন।'); return; }
+  /* the Google window must open straight from the tap, so ask for permission BEFORE any question */
+  if(!(window.google && window.google.accounts && window.google.accounts.oauth2)){
+    try{ await ensureGoogleIdentityLoaded(); }catch(e){ alert('Google-এর সাথে যুক্ত হওয়া যায়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।'); return; }
+  }
+  let token;
+  try{ token = await getGoogleAccessToken(clientId); }
+  catch(err){ alert('সিঙ্ক করা যায়নি: ' + (err && err.message ? err.message : err)); return; }
+  const st = calState();
+  const hoursStr = prompt('শিফট শুরুর কত ঘণ্টা আগে রিমাইন্ডার চান?', String(st ? st.lead / 60 : 12));
   if(hoursStr === null) return;
-  const leadMinutes = Math.round(Math.max(0, parseFloat(hoursStr) || 12) * 60);
-
-  const events = buildMyDutyEvents(60);
-  if(!events.length){ alert('আগামী দিনগুলোতে আপনার কোনো ডিউটি বা এক্সচেঞ্জ পাওয়া যায়নি।'); return; }
-
+  const leadMinutes = Math.min(40320, Math.round(Math.max(0, parseFloat(hoursStr) || 12) * 60));
   const btn = document.getElementById('calendarSyncBtn');
   if(btn){ btn.disabled = true; btn.textContent = '⏳ সিঙ্ক হচ্ছে...'; }
+  calBusy = true;
   try{
-    await ensureGoogleIdentityLoaded();
-    const token = await getGoogleAccessToken(clientId);
-    let ok = 0, failed = 0;
-    for(const e of events){
-      try{
-        const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/import', {
-          method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            iCalUID: e.uid,
-            summary: e.summary,
-            description: e.desc,
-            start: { dateTime: new Date(e.start).toISOString(), timeZone: 'Asia/Dhaka' },
-            end: { dateTime: new Date(e.end).toISOString(), timeZone: 'Asia/Dhaka' },
-            reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: leadMinutes }] }
-          })
-        });
-        if(res.ok) ok++; else failed++;
-      }catch(e2){ failed++; }
-    }
-    alert(`✅ Google Calendar-এ ${ok}টা ইভেন্ট সিঙ্ক হয়েছে।` + (failed ? ` (${failed}টা ব্যর্থ)` : '') + '\nআবার সিঙ্ক করলে ডুপ্লিকেট হবে না, শুধু আপডেট হবে।');
-  }catch(err){
-    alert('সিঙ্ক করা যায়নি: ' + (err && err.message ? err.message : err));
+    const r = await pushDutyEvents(token, leadMinutes);
+    alert(`${r.failed ? '⚠️' : '✅'} Google Calendar-এ ${r.ok}টা ইভেন্ট সিঙ্ক হয়েছে।` + (r.failed ? ` (${r.failed}টা ব্যর্থ: ${r.why})` : ''));
   }finally{
+    calBusy = false;
     if(btn){ btn.disabled = false; btn.textContent = '🗓️ ক্যালেন্ডারে সিঙ্ক করুন'; }
   }
 }
-
+/* keep the calendar in step: silently while Google's permission is still valid (about an hour), otherwise a one-tap button */
+let calTimer = 0;
+function calBar(show){
+  let el = document.getElementById('calUpdBar');
+  if(!show){ if(el) el.remove(); return; }
+  if(el) return;
+  el = document.createElement('div'); el.id = 'calUpdBar';
+  el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;gap:8px';
+  el.innerHTML = '<button type="button" class="fr-dbimport" style="flex:1">📅 ডিউটি বদলেছে — ক্যালেন্ডার আপডেট করুন</button><button type="button" class="fr-dbimport">✕</button>';
+  el.children[0].onclick = ()=>{ el.remove(); calAuto(true); };
+  el.children[1].onclick = ()=> el.remove();
+  document.body.appendChild(el);
+}
+async function calAuto(fromTap){
+  const st = calState(), s = hsiaCalSession();
+  if(!st || !s || st.who !== s.identifier || calBusy || navigator.onLine === false) return;
+  if(calSig(buildMyDutyEvents()) === st.sig){ calBar(false); return; }
+  let cached = null; try{ cached = JSON.parse(localStorage.getItem(GOOGLE_TOKEN_CACHE_KEY)); }catch(e){}
+  const valid = cached && cached.expires_at > Date.now() + 60000;
+  if(!valid && !(fromTap && window.google && window.google.accounts)){ calBar(true); return; }
+  calBusy = true;
+  try{
+    const r = await pushDutyEvents(await getGoogleAccessToken(loadGoogleClientId()), st.lead);
+    calBar(r.failed > 0);
+  }catch(e){ calBar(true); }
+  finally{ calBusy = false; }
+}
+window.hsiaCalAuto = (fromTap)=>{ clearTimeout(calTimer); if(fromTap) calAuto(true); else calTimer = setTimeout(()=>calAuto(false), 10000); };
 window.hsiaCalSync = syncDutyToGoogleCalendar;
+window.addEventListener('load', ()=>{ setTimeout(()=>{ if(navigator.onLine !== false && hsiaCalSession()) ensureGoogleIdentityLoaded().catch(()=>{ const x = document.getElementById('gsiScript'); if(x) x.remove(); }); }, 4000); });
 window.hsiaEnableNotif = function(){
   if(typeof Notification === 'undefined'){ alert('⚠️ এই ব্রাউজারে নোটিফিকেশন সমর্থিত না।'); return; }
   if(Notification.permission === 'granted'){ alert('✅ নোটিফিকেশন আগে থেকেই চালু আছে।'); return; }
@@ -10815,7 +10878,7 @@ function checkMyExchangeNotifications(){
           const tableLabel = rosterLabelFor(ex.table);
           const body = tableLabel + ' — ' + ex.pos + ' (' + exTeamLabel(ex) + ') — ' + dateKey + (dateKey===today ? ' (Today)' : '');
           if(typeof Notification !== 'undefined' && Notification.permission === 'granted'){
-            try{ new Notification('🔄 You have been given a duty exchange', { body, tag: uniqueKey }); }catch(e){}
+            hsiaNotify('🔄 You have been given a duty exchange', { body, tag: uniqueKey });
           }
         }
       }
@@ -14805,7 +14868,7 @@ function exReqNotifyCheck(){
   const fire = (key, title, body)=>{
     if(notified.has(key)) return;
     notified.add(key); fresh = true;
-    if(typeof Notification !== 'undefined' && Notification.permission === 'granted'){ try{ new Notification(title, { body:body, tag:key }); }catch(e){} }
+    if(typeof Notification !== 'undefined' && Notification.permission === 'granted'){ hsiaNotify(title, { body:body, tag:key }); }
   };
   const mineId = s ? String(s.identifier) : '';
   Object.values(EX_REQUESTS).forEach(q=>{
@@ -15724,6 +15787,7 @@ function buildPicker(){
       YOU_INDEX = i;
       try{ localStorage.setItem(TEAM_KEY, String(i)); }catch(e){}
       refreshAll();
+      if(window.hsiaCalAuto) window.hsiaCalAuto(true);
     });
     row.appendChild(btn);
   });
@@ -15751,6 +15815,7 @@ function buildWeek(){
   document.getElementById('weekTitle').textContent = mine ? `Your duty next ${PREVIEW_DAYS} days` : `Your (Team ${TEAMS[YOU_INDEX]}) next ${PREVIEW_DAYS} days`;
   const row = document.getElementById('weekRow');
   row.innerHTML='';
+  if(window.hsiaCalAuto) window.hsiaCalAuto();
   for(let d=0; d<PREVIEW_DAYS; d++){
     const cd = addDays(f.y,f.m,f.day,d);
     const dt = new Date(Date.UTC(cd.y,cd.m,cd.day));
@@ -18332,7 +18397,7 @@ function openRosterWindow(){
     }catch(e){}
   }
   /* the home "next 15 days" strip: signed in + name chosen in Me -> my own duty (synced from the QBM data), otherwise the whole team */
-  window.hsiaMeWeek = function(){ try{ const me = resolveMe(); return me ? { name:me.name, up:dayList(me), colorOf:colorOf } : null; }catch(e){ return null; } };
+  window.hsiaMeWeek = function(){ try{ const me = resolveMe(); return me ? { name:me.name, team:me.team, table:me.table, up:dayList(me), colorOf:colorOf } : null; }catch(e){ return null; } };
   const redrawWeek = ()=>{ try{ buildWeek(); }catch(e){} };
   window.hsiaMeSnap = function(){ clearTimeout(snapT); snapT = setTimeout(function(){ snapRun(); try{ if(window._rosterMeOn) renderMe(); }catch(e){} redrawWeek(); }, 700); };
   function yearData(me, year){
