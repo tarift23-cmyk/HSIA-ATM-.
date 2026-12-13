@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261213-150000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261213-170000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -23269,6 +23269,49 @@ function loadBg(){
   return bgP;
 }
 
+/* ---- optional background: the Map 1 tiles (pdfs/info.json). Both charts share one projection, so Map 1 is simply placed under the same
+   route coordinates (Map 1 px = 4.75 x route units + offset); routes and the FIR entry / exit frequency boxes are drawn on top. ---- */
+var M1 = {kx:4.75149, ox:-297.84, ky:4.7497, oy:1116.06, w:8277}, m1Info = null, m1Cache = {}, m1Tick = 0;
+var M1_BOXES = [["BIKIK",26,605,100,43,"#ffd23e",["BIKIK"]],["TEBID",183,602,150,48,"#ffd23e",["TEBID","KOLKATA 133.75"]],["REDAP",232,529,150,48,"#b8f1a0",["REDAP","KOLKATA 133.75"]],["AVNAK",66,847,150,48,"#7bdef1",["AVNAK","KOLKATA 133.75"]],["AGODA",250,851,176,48,"#ff9f1c",["AGODA","KOLKATA 133.75"]],["ATOGA",560,380,160,67,"#ff9f1c",["ATOGA","KOLKATA 125.775","(FL255 or above)"]],["VANTU",347,134,160,67,"#dfdfff",["VANTU","KOLKATA 125.775","(FL255 or above)"]],["BIPUL",1024,458,215,67,"#ffb84c",["BIPUL","KOLKATA 125.775","AGARTALA 120.4/118.05"]],["AAT",1268,856,160,48,"#ffd23e",["AAT","KOLKATA 125.775"]],["CML",1281,1141,160,67,"#4cc8f0",["CML","KOLKATA 125.775","(FL255 or above)"]],["BEMAK",150,1170,266,67,"#c77cff",["BEMAK","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["NOKAT",141,1288,266,67,"#4cc8f0",["NOKAT","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["SUMAG",103,1420,266,67,"#06d6a0",["SUMAG","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["CHILA",1403,1363,262,67,"#f4f4f4",["CHILA","126.75","(East bound -> VYYY directly)"]],["APAGO",1486,1570,262,67,"#06d6a0",["APAGO","126.75","(East bound -> VYYY directly)"]],["AVPOP",129,1507,260,67,"#f78eb2",["AVPOP","KOLKATA 120.575/120.7","(relay position to Dhaka ACC)"]],["ESDOT",823,1862,260,67,"#f78eb2",["ESDOT","KOLKATA 120.575/120.7","(relay position to Dhaka ACC)"]],["AVLED",1599,1730,68,48,"#ff5d8e",["AVLED","126.75"]],["AUVIT",524,90,61,29,"#dfdfff",["AUVIT"]],["DHAKA (MHz)",952,729,169,116,"#ffffff",["DHAKA (MHz)","DAC TOWER = 118.3","APPROACH = 121.3","UPPER = 125.7","LOWER = 126.7"]]];
+function loadMap1(){
+  if(m1Info) return Promise.resolve();
+  return fetch('pdfs/info.json', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('missing'); return r.json(); })
+    .then(function(j){ if(!j || !j.levels || !j.levels.length) throw new Error('missing'); m1Info = j; });
+}
+function m1Level(ctx, n, view, w, h){
+  var lv = m1Info.levels[n], f = M1.w / lv.w, T = m1Info.tile, sx = f / M1.kx * view.s, sy = f / M1.ky * view.s;   /* screen px per tile-image px */
+  var x0 = view.x - M1.ox / M1.kx * view.s, y0 = view.y - M1.oy / M1.ky * view.s;
+  for(var ty = Math.max(0, Math.floor(-y0 / (T * sy))); ty < Math.ceil(lv.h / T) && y0 + ty * T * sy < h; ty++)
+    for(var tx = Math.max(0, Math.floor(-x0 / (T * sx))); tx < Math.ceil(lv.w / T) && x0 + tx * T * sx < w; tx++){
+      var key = n + '/' + tx + '_' + ty, e = m1Cache[key];
+      if(!e){ e = m1Cache[key] = {im:new Image(), used:0}; e.im.src = 'pdfs/' + key + '.' + m1Info.ext + '?v=' + m1Info.v; }
+      e.used = m1Tick;
+      if(e.im.complete && e.im.naturalWidth) ctx.drawImage(e.im, x0 + tx * T * sx, y0 + ty * T * sy, e.im.naturalWidth * sx + .5, e.im.naturalHeight * sy + .5);
+    }
+}
+function drawMap1(ctx, view, w, h, dpr){
+  if(!m1Info) return;
+  var last = m1Info.levels.length - 1, n = last; m1Tick++;
+  while(n > 0 && view.s * dpr / M1.kx * (M1.w / m1Info.levels[n].w) > 1) n--;
+  m1Level(ctx, last, view, w, h); if(n !== last) m1Level(ctx, n, view, w, h);
+  var keys = Object.keys(m1Cache); if(keys.length > 90) keys.forEach(function(k){ if(m1Cache[k].used < m1Tick - 30) delete m1Cache[k]; });
+  var X = function(x){ return view.x + x * view.s; }, Y = function(y){ return view.y + y * view.s; };
+  ctx.save(); ctx.lineJoin = 'round';
+  Object.keys(ROUTES).forEach(function(k){ var r = ROUTES[k]; ctx.beginPath(); r.pts.forEach(function(p, i){ if(i) ctx.lineTo(X(p[0]), Y(p[1])); else ctx.moveTo(X(p[0]), Y(p[1])); }); ctx.strokeStyle = r.col; ctx.lineWidth = 2; ctx.stroke(); });
+  var at = {}; Object.keys(ROUTES).forEach(function(k){ ROUTES[k].pts.forEach(function(p){ if(p[2]) at[p[2]] = p; }); });
+  var fs = Math.max(6, Math.min(15, 14 * view.s));
+  M1_BOXES.forEach(function(b){
+    var cx = X(b[1] + b[3] / 2), cy = Y(b[2] + b[4] / 2), p = at[b[0]];
+    if(p){ ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(cx, cy); ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 3.5, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
+    ctx.font = '700 ' + fs + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var bw = Math.max.apply(null, b[6].map(function(t){ return ctx.measureText(t).width; })) + fs, bh = b[6].length * fs * 1.2 + fs * .5;
+    ctx.fillStyle = 'rgba(11,11,11,.92)'; ctx.fillRect(cx - bw / 2, cy - bh / 2, bw, bh); ctx.strokeStyle = b[5]; ctx.lineWidth = 1.5; ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
+    ctx.fillStyle = '#fff'; b[6].forEach(function(t, i){ ctx.fillText(t, cx, cy - bh / 2 + fs * .85 + i * fs * 1.2); });
+  });
+  ctx.restore();
+}
+
 /* ---- the simulator UI ---- */
 function mount(root){
   var S = getSet(), lib = getLib();
@@ -23307,6 +23350,7 @@ function mount(root){
     h += '<div class="sm-row"><label class="sm-chk"><input type="checkbox" id="smVoiceS"' + (S.voice ? ' checked' : '') + '> 🔊 ভয়েস</label><label>ভয়েসের গতি</label><select id="smRate" class="sm-sel">' + [.8,.9,1,1.1,1.25,1.5].map(function(r){ return '<option value="' + r + '"' + (+S.rate === r ? ' selected' : '') + '>' + r + '×</option>'; }).join('') + '</select><label>কন্ট্রোলারের ভয়েস</label><select id="smCgen" class="sm-sel"><option value="m"' + (S.cgen !== 'f' ? ' selected' : '') + '>👨 পুরুষ</option><option value="f"' + (S.cgen === 'f' ? ' selected' : '') + '>👩 মহিলা</option></select><small id="smCvName" style="opacity:.75">' + esc(ctlVoiceName()) + '</small><label class="sm-chk"><input type="checkbox" id="smFreeze"' + (S.freeze ? ' checked' : '') + '> কথা চলাকালীন সিমুলেশন থামাও</label>' + (SS ? '' : '<small style="color:#f87171">এই ব্রাউজারে ভয়েস নেই</small>') + '</div>';
     h += '<div class="sm-row"><label class="sm-chk"><input type="checkbox" id="smReq"' + (S.req ? ' checked' : '') + '> ✋ পাইলট নিজে থেকে উঁচু লেভেল রিকোয়েস্ট করবে</label></div>';
     h += '<div class="sm-row" id="smNeedRow"><label>প্রতি ধাপে কয়টা ডায়লগ শেখাবেন</label><input type="number" id="smNeed" class="sm-num" min="1" max="30" step="1" value="' + S.need + '"></div>';
+    h += '<div class="sm-row"><label>ম্যাপ</label><select id="smMapSel" class="sm-sel"><option value="map2"' + (S.map !== 'map1' ? ' selected' : '') + '>Map 2 (ডিফল্ট)</option><option value="map1"' + (S.map === 'map1' ? ' selected' : '') + '>Map 1</option></select></div>';
     h += '<div class="sm-routes">';
     ORDER.forEach(function(k){
       var r = ROUTES[k], n = poolFor(k).length, on = !!S.on[k], c = cntOf(k), A = r.pts[r.a][2], B = r.pts[r.b][2];
@@ -23333,7 +23377,8 @@ function mount(root){
     if(t.id === 'smDur' || t.id === 'smSep' || t.id === 'smNeed') readSetup();
     else if(t.id === 'smMode'){ S.mode = t.value; S.modeUser = true; putSet(S); $('smNeedRow').style.display = S.mode === 'learn' ? '' : 'none'; }
     else if(t.id === 'smVoiceS'){ S.voice = t.checked; $('smVoice').checked = S.voice; if(!S.voice) cancelSpeech(); }
-    else if(t.id === 'smDiff'){ S.diff = t.value; var dd = $('smDiffD'); if(dd) dd.textContent = diffDesc(S.diff); }
+    else if(t.id === 'smMapSel') S.map = t.value;
+      else if(t.id === 'smDiff'){ S.diff = t.value; var dd = $('smDiffD'); if(dd) dd.textContent = diffDesc(S.diff); }
     else if(t.id === 'smReq') S.req = t.checked; else if(t.id === 'smRate') S.rate = +t.value; else if(t.id === 'smCgen'){ S.cgen = t.value; var cn = $('smCvName'); if(cn) cn.textContent = ctlVoiceName(); } else if(t.id === 'smFreeze') S.freeze = t.checked;
     else if(t.getAttribute('data-c')){ S.on[t.getAttribute('data-c')] = t.checked; t.closest('.sm-rt').classList.toggle('on', t.checked); }
     putSet(S);
@@ -23480,8 +23525,8 @@ function mount(root){
     addLog('', '', S.diff === 'hard' ? '— 🔴 চ্যালেঞ্জিং: আগাম সতর্কতা বন্ধ। রাডার দেখে নিজে কনফ্লিক্ট খুঁজে বের করো —' : '— ATC separation: ' + sepInfo.chg + 'টি লেভেল পরিবর্তন, ' + sepInfo.dly + 'বার ডিলে' + (sepInfo.left ? ', ' + sepInfo.left + 'টি বাকি (ট্রাফিক বেশি)' : '') + ' —', true);
     setup.hidden = true; run.hidden = false; running = true; setPP();
     sizeCv(); msg.textContent = 'Map লোড হচ্ছে…'; msg.style.display = '';
-    loadBg().then(function(){ msg.style.display = 'none'; fit(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); })
-    .catch(function(e){ msg.textContent = e && e.message === 'missing' ? 'pdfs/map2.pdf পাওয়া যায়নি।' : 'Map লোড করা যায়নি (ইন্টারনেট দরকার)।'; });
+    (S.map === 'map1' ? loadMap1() : loadBg()).then(function(){ msg.style.display = 'none'; fit(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); })
+    .catch(function(e){ msg.textContent = e && e.message === 'missing' ? (S.map === 'map1' ? 'Map 1 (pdfs/info.json) পাওয়া যায়নি।' : 'pdfs/map2.pdf পাওয়া যায়নি।') : 'Map লোড করা যায়নি (ইন্টারনেট দরকার)।'; });
   }
   function stop(){ running = false; cancelAnimationFrame(raf); closeModal(); cancelSpeech(); run.hidden = true; setup.hidden = false; drawSetup(); }
   function setPP(){ var b = run.querySelector('[data-a=pp]'); b.textContent = paused ? '▶' : '⏸'; }
@@ -23915,7 +23960,8 @@ function mount(root){
   function draw(){
     var d = cv._d || 1, w = cv._w, h = cv._h; if(!w) return;
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#111'; ctx.fillRect(0, 0, w, h);
-    if(bgCv){ ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bgCv, view.x, view.y, PW * view.s, PH * view.s); }
+    if(S.map === 'map1') drawMap1(ctx, view, w, h, d);
+    else if(bgCv){ ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bgCv, view.x, view.y, PW * view.s, PH * view.s); }
     var X = function(x){ return view.x + x * view.s; }, Y = function(y){ return view.y + y * view.s; };
     /* planes */
     var vis = [];
