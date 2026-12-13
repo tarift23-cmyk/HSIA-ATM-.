@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- DEV NOTE (tarif, 2026-12-14): পরের কাজ — Simulation-এর নিজস্ব "বোঝার ইঞ্জিন" (কোনো AI API / key ছাড়া, অফলাইনে চলবে)।
+     tarif বাস্তব controlling conversation (অডিও / তার লিখিত রূপ) দেবে; সেটা থেকে:
+     1) স্ক্রিপ্টের বাইরের স্বাভাবিক কথার উদ্দেশ্য চেনা (level, speed, turbulence, weather, position, ETA ইত্যাদি)
+     2) না বুঝলে "say again" না বলে পাইলট নির্দিষ্ট করে জিজ্ঞেস করবে
+     3) পাইলটের উত্তর বাস্তব কথোপকথনের মতো করা -->
 <html lang="en" style="--morning: #F6C84C; --afternoon: #00EB55; --night: #F54249; --bg: #030202; --text: #F0F1F3; --muted: #8B909B; --panel: #171616; --panel-2: #262525; --border: #454444; --bg-glow: #212020; --cal-night-text: #F0F1F3;"><head>
 <meta charset="UTF-8">
 <script>
@@ -22881,6 +22886,7 @@ window.hsiaFs = function(wrap, on, onExit){
         ctx.fillStyle = '#1b1b1d'; ctx.fillRect(0, 0, cv.width, cv.height);
         var L = levelFor();
         for(var l = maxL; l >= L; l--) drawLevel(l);       // coarse first, sharper tiles on top as they arrive
+        if(window.hsiaM1Freq) window.hsiaM1Freq(ctx, s, cx, cy, cw, ch, dpr, info.w / MAP1_REF.w);
         drawHL();
         zv.textContent = Math.round(s / fitS * 100) + '%';
         // ask for the sharp tiles of the visible area (nearest to the centre first) a little beyond the screen edge
@@ -23157,12 +23163,27 @@ window.hsiaFs = function(wrap, on, onExit){
       }
     };
   })();
-  window.hsiaPttPlace = window.hsiaPttPlace || function(btn, cv){
-    if(!btn || !cv || btn._placed) return; btn._placed = true;
-    var a = document.createElement('div'); a.style.cssText = 'position:relative;height:0;z-index:30';
-    cv.parentNode.insertBefore(a, cv.nextSibling); a.appendChild(btn);
-    btn.style.cssText += ';position:absolute;left:10px;bottom:10px;width:68px;height:68px;border-radius:50%;font-size:30px;background:#14323a;border:2px solid #22d3ee;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
-    btn.title = 'চেপে ধরে বলুন'; btn.oncontextmenu = function(e){ e.preventDefault(); };
+  window.hsiaPttPlace = window.hsiaPttPlace || function(src, cv){
+    if(!src || !cv || src._placed) return; src._placed = true;
+    if(!document.getElementById('hsiaPttCss')){
+      var st = document.createElement('style'); st.id = 'hsiaPttCss';
+      st.textContent = '.hsia-ptt{position:fixed;left:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:72px;height:72px;border-radius:50%;font-size:32px;background:#14323a;border:2px solid #22d3ee;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 14px rgba(0,0,0,.6)}'
+        + '.hsia-ptt.talk{background:#b91c1c;border-color:#fecaca;animation:hsiaPulse 1s ease-out infinite}'
+        + '@keyframes hsiaPulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.8);transform:scale(1.05)}100%{box-shadow:0 0 0 28px rgba(239,68,68,0);transform:scale(1.15)}}';
+      document.head.appendChild(st);
+    }
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'hsia-ptt'; b.textContent = '🎙️'; b.title = 'চেপে ধরে বলুন';
+    b.setAttribute('data-ptt', src.id === 'smMic' ? 'area' : 'app'); b.hidden = true; document.body.appendChild(b);
+    b.oncontextmenu = function(e){ e.preventDefault(); };
+    b.addEventListener('pointerdown', function(e){ try{ b.setPointerCapture(e.pointerId); }catch(x){} b.classList.add('talk'); });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(n){ b.addEventListener(n, function(){ b.classList.remove('talk'); }); });
+    /* shown only while that simulation's map is on screen */
+    setInterval(function(){
+      src.style.display = 'none';
+      var r = cv.getClientRects().length ? cv.getBoundingClientRect() : null;
+      var show = !!r && !src.hidden && r.bottom > 80 && r.top < window.innerHeight - 80;
+      if(b.hidden === show) b.hidden = !show;
+    }, 300);
   };
   window.hsiaVoiceEng = window.hsiaVoiceEng || function(){ try{ var v = localStorage.getItem('hsiaVoiceEng2'); return /^(vosk|whisper|phone)$/.test(v) ? v : 'phone'; }catch(e){ return 'phone'; } };
   window.hsiaVoiceEngSet = window.hsiaVoiceEngSet || function(v){ try{ localStorage.setItem('hsiaVoiceEng2', v); }catch(e){} };
@@ -23381,6 +23402,12 @@ function loadBg(){
 
 /* ---- optional background: the Map 1 tiles (pdfs/info.json). Both charts share one projection, so Map 1 is simply placed under the same
    route coordinates (Map 1 px = 4.75 x route units + offset); routes and the FIR entry / exit frequency boxes are drawn on top. ---- */
+/* the same frequency boxes on the Map 1 tab (Maps window): s, cx, cy = that viewer's zoom and centre, f = its pixels per full-size Map 1 pixel */
+window.hsiaM1Freq = function(ctx, s, cx, cy, cw, ch, dpr, f){
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawFreqBoxes(ctx, { s: M1.kx * f * s, x: (M1.ox * f - cx) * s + cw / 2, y: (M1.oy * f - cy) * s + ch / 2 });
+  ctx.restore();
+};
 var M1 = {kx:4.75149, ox:-297.84, ky:4.7497, oy:1116.06, w:8277}, m1Info = null, m1Cache = {}, m1Tick = 0;
 var M1_BOXES = [["BIKIK",26,605,100,43,"#ffd23e",["BIKIK"]],["TEBID",183,602,150,48,"#ffd23e",["TEBID","KOLKATA 133.75"]],["REDAP",232,529,150,48,"#b8f1a0",["REDAP","KOLKATA 133.75"]],["AVNAK",66,847,150,48,"#7bdef1",["AVNAK","KOLKATA 133.75"]],["AGODA",250,851,176,48,"#ff9f1c",["AGODA","KOLKATA 133.75"]],["ATOGA",560,380,160,67,"#ff9f1c",["ATOGA","KOLKATA 125.775","(FL255 or above)"]],["VANTU",347,134,160,67,"#dfdfff",["VANTU","KOLKATA 125.775","(FL255 or above)"]],["BIPUL",1024,458,215,67,"#ffb84c",["BIPUL","KOLKATA 125.775","AGARTALA 120.4/118.05"]],["AAT",1268,856,160,48,"#ffd23e",["AAT","KOLKATA 125.775"]],["CML",1281,1141,160,67,"#4cc8f0",["CML","KOLKATA 125.775","(FL255 or above)"]],["BEMAK",150,1170,266,67,"#c77cff",["BEMAK","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["NOKAT",141,1288,266,67,"#4cc8f0",["NOKAT","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["SUMAG",103,1420,266,67,"#06d6a0",["SUMAG","KOLKATA 132.25 (Over Flying)","127.9/127.3 (Landing)"]],["CHILA",1403,1363,262,67,"#f4f4f4",["CHILA","126.75","(East bound -> VYYY directly)"]],["APAGO",1486,1570,262,67,"#06d6a0",["APAGO","126.75","(East bound -> VYYY directly)"]],["AVPOP",129,1507,260,67,"#f78eb2",["AVPOP","KOLKATA 120.575/120.7","(relay position to Dhaka ACC)"]],["ESDOT",823,1862,260,67,"#f78eb2",["ESDOT","KOLKATA 120.575/120.7","(relay position to Dhaka ACC)"]],["AVLED",1599,1730,68,48,"#ff5d8e",["AVLED","126.75"]],["AUVIT",524,90,61,29,"#dfdfff",["AUVIT"]],["DHAKA (MHz)",952,729,169,116,"#ffffff",["DHAKA (MHz)","DAC TOWER = 118.3","APPROACH = 121.3","UPPER = 125.7","LOWER = 126.7"]]];
 /* outward direction (x, y) and leader length of each frequency box, and the exit point's position on Map 1 */
@@ -24697,7 +24724,7 @@ function mount(root){
     recStart();
   }
   function pttBegin(e){
-    if(!e.target || !e.target.closest || !e.target.closest('#smMic') || S.ctl !== 'you') return;
+    if(!e.target || !e.target.closest || !e.target.closest('[data-ptt="area"]') || S.ctl !== 'you') return;
     e.preventDefault();
     if(!micSupported()){ youLive('⚠ এই ব্রাউজারে মাইক নেই — নিচের বক্সে টাইপ করুন।'); return; }
     if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক ধরুন।', 'info'); return; }
@@ -25615,7 +25642,7 @@ function mount(pane){
   function micToggle(){}
   var held = false;
   document.addEventListener('pointerdown', function(e){
-    if(!e.target.closest || !e.target.closest('[data-mic]') || !pane.contains(e.target) || S.ctl !== 'you') return;
+    if(!e.target.closest || !e.target.closest('[data-ptt="app"]') || S.ctl !== 'you') return;
     e.preventDefault();
     if(!running){ youNote('সিমুলেশন চালু করুন (▶), তারপর মাইক ধরুন।', 'info'); return; }
     held = pttDown = true; recStart(); youLive('🎙️ শুনছি… বলা শেষ হলে ছেড়ে দিন'); setMicUi();
