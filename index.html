@@ -23720,7 +23720,7 @@ function mount(root){
       '<select id="smFl" size="7" class="sm-fl">' + opts + '</select><div id="smProbe" class="sm-probe"></div>' +
       '<div class="sm-act"><button type="button" class="sm-go" data-k="clr">✅ এই লেভেলে ক্লিয়ার</button>' + (fo.pending ? '<button type="button" class="sm-b sm-b2" data-k="unable">🙅 Unable</button>' : '') + '</div></div>';
     var sel = c.querySelector('#smFl'); sel.scrollTop = Math.max(0, sel.selectedIndex * 22 - 66); sel.onchange = updateProbe; updateProbe(); if(S.ctl === 'you') targetFlight(fo);
-    try{ c.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+
   }
   $('smCtl').addEventListener('click', function(e){
     var b = e.target.closest('[data-k]'); if(!b || !ctlFo) return; var k = b.getAttribute('data-k'), fo = ctlFo;
@@ -24229,28 +24229,63 @@ function mount(root){
      Phones get the small model (a big one crashes the phone's memory); PCs get the more accurate one. */
   var WH_LOCAL = 'models/';
   function isPhone(){ return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 900); }
+  /* the speech model lives in a Web Worker: its work never blocks the map or the buttons */
+  var wWorker = null, wStage = 0;
+  function wWorkerSrc(){
+    return [
+      "import { pipeline, env } from '" + WH_LIB + "';",
+      "env.useBrowserCache = true;",
+      "var pipe = null;",
+      "self.onmessage = async function(e){",
+      "  var m = e.data;",
+      "  try{",
+      "    if(m.type === 'load'){",
+      "      env.localModelPath = m.base; env.allowLocalModels = !m.remote; env.allowRemoteModels = !!m.remote;",
+      "      pipe = await pipeline('automatic-speech-recognition', m.remote ? 'Xenova/' + m.name : m.name, {",
+      "        device: 'wasm', dtype: 'q8',",
+      "        progress_callback: function(p){ if(p && p.status === 'progress') self.postMessage({type:'progress', p: p.progress || 0}); } });",
+      "      self.postMessage({type:'ready'});",
+      "    } else if(m.type === 'run'){",
+      "      var out = await pipe(m.audio, {language:'english', task:'transcribe'});",
+      "      self.postMessage({type:'text', id:m.id, text: (out && out.text) || ''});",
+      "    }",
+      "  }catch(err){ self.postMessage({type:'error', id: m.type === 'load' ? 0 : m.id, msg: String(err && err.message || err)}); }",
+      "};"
+    ].join('\n');
+  }
+  function wEnsureWorker(){
+    if(wWorker) return;
+    var url = URL.createObjectURL(new Blob([wWorkerSrc()], {type:'text/javascript'}));
+    wWorker = new Worker(url, {type:'module'});
+    wWorker.onmessage = function(e){
+      var m = e.data;
+      if(m.type === 'ready'){
+        wh.state = 'ready';
+        youLive('🎙️ ভয়েস মডেল প্রস্তুত — সবসময় শুনছি, কথা বললে ধরবে');
+        if(wantMic()) wStart();
+        wPump();
+      }
+      else if(m.type === 'progress'){ youLive('⏳ ভয়েস মডেল নামছে… ' + Math.round(m.p || 0) + '%'); }
+      else if(m.type === 'text'){
+        var t = String(m.text || '').replace(/\s+/g, ' ').trim();
+        if(t.length >= 2 && !WHALLU.test(t)) wDeliver(t);
+        wBusy = false; wPump();
+      }
+      else if(m.type === 'error'){
+        if(m.id === 0){ if(wStage === 0) wTry(1); else failModel(); }
+        else { wBusy = false; wPump(); }
+      }
+    };
+    wWorker.onerror = function(){ failModel(); };
+  }
+  function failModel(){
+    wh.state = 'failed';
+    youLive('⚠ ভয়েস মডেল পাওয়া যায়নি। models/ ফোল্ডার সাইটে আছে কিনা দেখো — এখন ব্রাউজারের বিল্ট-ইন ভয়েস ব্যবহার হবে।');
+  }
   function wTry(stage){
-    /* stage 0: the copy shipped with the site   stage 1: the same model from the internet (only if stage 0 is missing) */
-    var name = 'whisper-base';   /* one model for every device: only this folder needs to be uploaded */
+    wStage = stage; wEnsureWorker();
     youLive(stage === 0 ? '⏳ ভয়েস মডেল লোড হচ্ছে…' : '⏳ ভয়েস মডেল ইন্টারনেট থেকে নামছে… (একবারই)');
-    import(WH_LIB).then(function(T){
-      T.env.localModelPath = WH_LOCAL;
-      T.env.allowLocalModels = stage === 0;
-      T.env.allowRemoteModels = stage === 1;
-      T.env.useBrowserCache = true;
-      var opt = {device:'wasm', dtype:'q8'};
-      opt.progress_callback = function(p){ if(p && p.status === 'progress') youLive('⏳ ভয়েস মডেল নামছে… ' + Math.round(p.progress || 0) + '%'); };
-      return T.pipeline('automatic-speech-recognition', stage === 0 ? name : 'Xenova/' + name, opt);
-    }).then(function(pipe){
-      wh.pipe = pipe; wh.state = 'ready';
-      youLive('🎙️ ভয়েস মডেল প্রস্তুত — সবসময় শুনছি, কথা বললে ধরবে');
-      wPump();
-      if(wantMic()) wStart();
-    }).catch(function(){
-      if(stage === 0){ wTry(1); return; }
-      wh.state = 'failed';
-      youLive('⚠ ভয়েস মডেল পাওয়া যায়নি। models/ ফোল্ডার সাইটে আপলোড করুন (ইন্টারনেট ছাড়া চলতে হলে) — এখন ব্রাউজারের বিল্ট-ইন ভয়েস ব্যবহার হবে।');
-    });
+    wWorker.postMessage({type:'load', base: new URL(WH_LOCAL, location.href).href, name: 'whisper-base', remote: stage === 1});
   }
   function wDown(x, from){
     if(!from || from === WRATE) return x;
@@ -24293,19 +24328,14 @@ function mount(root){
     if(!parts.length || len / WRATE < WMIN) return;
     var a = new Float32Array(len), o = 0;
     parts.forEach(function(p){ a.set(p, o); o += p.length; });
+    while(wQueue.length >= 2) wQueue.shift();   /* a slow device skips old sentences instead of falling behind */
     wQueue.push(a); wPump();
   }
   function wPump(){
-    if(wBusy || !wh.pipe || !wQueue.length) return;
+    if(wBusy || wh.state !== 'ready' || !wWorker || !wQueue.length) return;
     wBusy = true;
     var a = wQueue.shift();
-    Promise.resolve().then(function(){ return wh.pipe(a, {language:'english', task:'transcribe'}); })
-      .then(function(out){
-        var t = String((out && out.text) || '').replace(/\s+/g, ' ').trim();
-        if(t.length >= 2 && !WHALLU.test(t)) wDeliver(t);
-      })
-      .catch(function(){})
-      .then(function(){ wBusy = false; wPump(); });
+    wWorker.postMessage({type:'run', id:1, audio:a}, [a.buffer]);
   }
   function wDeliver(t){
     if(isEcho(t)) return;                 /* the pilot's own voice through the speakers */
