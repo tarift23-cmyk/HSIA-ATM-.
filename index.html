@@ -66,7 +66,7 @@
   /* Auto-update: when a newer index.html has been uploaded, drop the browser's cached copy and reload once.
      Cheap check first (ETag / Last-Modified of the page, body not downloaded); only if that differs is the whole page
      fetched and compared by content, so a changed header alone never causes a reload. Same version -> nothing happens. */
-  window.HSIA_BUILD='20261213-230000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
+  window.HSIA_BUILD='20261214-013000';   /* changes with every delivered index.html: the refresh button compares it with the uploaded one */
   var KEY = 'HSIA_BUILD_V1', GUARD = 'HSIA_UPD_AT', busy = false, lastCheck = 0;
   if(!/^https?:$/.test(location.protocol) || !window.fetch) return;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
@@ -23099,6 +23099,58 @@ window.hsiaFs = function(wrap, on, onExit){
 </script>
 
 <script>
+/* shared voice helpers (Vosk model, limited vocabulary, status line, engine choice) - defined once at page load, used by Simulation AREA and APP */
+(function(){
+  function loadScriptOnce(src){ return new Promise(function(res, rej){ var sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  /* one Vosk model for the whole app: Simulation (AREA) and Simulation (APP) share it, so the phone loads it only once */
+  window.hsiaVoskModel = window.hsiaVoskModel || function(){
+    if(window.__hsiaVoskP) return window.__hsiaVoskP;
+    var p = loadScriptOnce('https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js').then(function(){
+      var V = window.Vosk || window.vosk;
+      if(!V) throw new Error('vosk library not found');
+      return V.createModel(new URL('models/vosk-en-in.tar.gz', location.href).href);
+    });
+    window.__hsiaVoskP = p; p.catch(function(){ window.__hsiaVoskP = null; });
+    return p;
+  };
+  /* Vosk limited-vocabulary mode: R/T uses a small fixed set of words, so the recogniser may only choose from those (digits, NATO, command words, airline names). Far fewer wrong words. */
+  window.hsiaVoskGramOn = window.hsiaVoskGramOn || function(){ try{ return localStorage.getItem('hsiaVoskGram') !== '0'; }catch(e){ return true; } };
+  window.hsiaVoskGramSet = window.hsiaVoskGramSet || function(on){ try{ localStorage.setItem('hsiaVoskGram', on ? '1' : '0'); }catch(e){} };
+  window.hsiaVoskMake = window.hsiaVoskMake || function(model, extra, onBad){
+    var rec = null;
+    if(window.hsiaVoskGramOn()){
+      var seen = {}, w = [];
+      var add = function(x){ String(x || '').toLowerCase().split(/[^a-z]+/).forEach(function(t){ if(t && !seen[t]){ seen[t] = 1; w.push(t); } }); };
+      add('zero one two three tree four fower five fife six seven eight nine niner oh decimal point dot ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand ' +
+          'alpha alfa bravo charlie delta echo foxtrot golf hotel india juliet juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray x ray yankee zulu ' +
+          'climb climbing descend descending maintain flight level contact squawk heading speed knots reduce increase unable approved approve affirm negative standby stand by radar identified expedite stop traffic confirm report direct cross mach cleared runway tower approach control departure ' +
+          'altitude feet takeoff take off land landing line up wait roger again say radio check resume normal present offset passing reaching expect disregard monitor frequency ident ils qnh left right turn proceed good day ' +
+          'dhaka kolkata yangon centre center to and at the for of on via over after by until no restrictions maximum when ready continue hold position vectors own navigation information request thank you i fly');
+      (extra || []).forEach(add);
+      try{ rec = new model.KaldiRecognizer(16000, JSON.stringify(w.concat(['[unk]']))); if(rec && rec.on) rec.on('error', function(){ window.hsiaVoskGramSet(false); if(onBad) onBad(); }); }catch(e){ rec = null; }
+    }
+    return rec || new model.KaldiRecognizer(16000);
+  };
+  /* small status line under the mic: shows whether Vosk is loaded, whether the mic hears you (level bar) and how many phrases were caught */
+  window.hsiaVoiceEng = window.hsiaVoiceEng || function(){ try{ var v = localStorage.getItem('hsiaVoiceEng'); return /^(vosk|whisper|phone)$/.test(v) ? v : 'vosk'; }catch(e){ return 'vosk'; } };
+  window.hsiaVoiceEngSet = window.hsiaVoiceEngSet || function(v){ try{ localStorage.setItem('hsiaVoiceEng', v); }catch(e){} };
+  window.hsiaVoskUi = window.hsiaVoskUi || function(box, onGram, onEng){
+    if(!box._vkb){
+      box.innerHTML = '<label style="white-space:nowrap">🧠 ইঞ্জিন: <select class="vk-e sm-sel" style="padding:3px 6px;font-size:11.5px"><option value="vosk">1) Vosk (ডিফল্ট)</option><option value="whisper">2) Whisper</option><option value="phone">3) ফোনের নিজস্ব</option></select></label> <span class="vk-t"></span> <label class="vk-gl" style="white-space:nowrap;cursor:pointer"><input type="checkbox" class="vk-g"> 🎯 সীমিত শব্দ (বেশি নির্ভুল)</label>';
+      var g = box.querySelector('.vk-g'), e = box.querySelector('.vk-e'); g.checked = window.hsiaVoskGramOn();
+      g.addEventListener('change', function(){ window.hsiaVoskGramSet(g.checked); onGram(g.checked); });
+      e.addEventListener('change', function(){ onEng(e.value); });
+      box._vkb = box.querySelector('.vk-t'); box._vke = e; box._vkg = box.querySelector('.vk-gl');
+    }
+    return function(t, eng){
+      if(box._vkb.textContent !== t) box._vkb.textContent = t;
+      if(eng && box._vke.value !== eng) box._vke.value = eng;
+      box._vkg.style.display = eng === 'vosk' ? '' : 'none';
+    };
+  };
+})();
+</script>
+<script>
 /* ===== Maps > Simulation : Dhaka FIR traffic + R/T dialogue simulator (uses pdfs/map2.pdf as its map) ===== */
 (function(){
 'use strict';
@@ -23396,7 +23448,7 @@ function mount(root){
      '<span class="sm-clock" id="smClock">00:00 / 10:00</span><span class="sm-sp"></span>' +
      '<input type="range" id="smSpd" class="sm-rng" min="1" max="10" step="1" value="1" title="Playback speed"><b id="smSpdL" class="sm-spl">1×</b>' +
      '<button type="button" class="sm-b" data-a="zo" title="Zoom out">−</button><button type="button" class="sm-b" data-a="zi" title="Zoom in">+</button><button type="button" class="sm-b" data-a="fit" title="Fit">⤢</button></div>' +
-     '<div class="sm-vw"><label class="sm-chk"><input type="checkbox" id="smClean"> 🧹 ক্লিন ভিউ (শুধু রুট + FIR-এর বাইরের ফ্রিকোয়েন্সি)</label><label class="sm-chk" id="smLblW"><input type="checkbox" id="smLbl" checked> 🏷️ জেলার লেখা</label><label class="sm-chk"><input type="checkbox" id="smLow"> ⚡ হালকা মোড</label></div>' +
+     '<div class="sm-vw"><label class="sm-chk"><input type="checkbox" id="smClean"> 🧹 ক্লিন ভিউ (শুধু রুট + FIR-এর বাইরের ফ্রিকোয়েন্সি)</label><label class="sm-chk" id="smLblW"><input type="checkbox" id="smLbl" checked> 🏷️ জেলার লেখা</label><label class="sm-chk"><input type="checkbox" id="smLow"> ⚡ হালকা মোড</label><label class="sm-chk">🧠 ইঞ্জিন <select id="smEngR" class="sm-sel" style="padding:3px 6px;font-size:11.5px"><option value="vosk">1) Vosk (ডিফল্ট)</option><option value="whisper">2) Whisper</option><option value="phone">3) ফোনের নিজস্ব</option></select></label></div>' +
      '<div class="sm-prog"><i id="smProg"></i></div>' +
      '<div class="sm-cv"><canvas id="smCv"></canvas><div class="sm-msg" id="smMsg"></div></div>' +
      '<div id="smYou" class="sm-dock sm-you" hidden><div class="sm-yl" id="smYouLive"></div><div class="sm-yn" id="smYouNote" hidden></div><div class="sm-vk" id="smVk"></div><div class="sm-yi"><input type="text" id="smYouTxt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="টাইপ করেও দেওয়া যায়: Qatari 817 climb flight level 350"><button type="button" class="sm-b" data-a="ysend" title="Send">➤</button></div></div>' +
@@ -23412,7 +23464,7 @@ function mount(root){
 
   /* ---------- setup screen ---------- */
   function ctlDesc(c){ return c === 'you' ? 'আপনি কন্ট্রোলার। 🎙️ মাইকে কলসাইন সহ বলুন (যেমন "Qatari 817, climb flight level 350") — ওই ফ্লাইট হাইলাইট হবে এবং পাইলট আপনার নির্দেশ মেনে readback দেবে। পাইলটের কল ও রিকোয়েস্টেও উত্তর আপনি দেবেন। মাইক না চললে নিচের বক্সে টাইপ করেও দেওয়া যায়। হেডফোন ব্যবহার করলে ভালো (স্পিকারের আওয়াজ মাইকে ঢুকে যায়)।' : 'কন্ট্রোলারের সব কথা (ভয়েস, ক্লিয়ারেন্স, হ্যান্ডওভার) সিমুলেশন নিজেই জেনারেট করে।'; }
-  function ctlRowHtml(){ return '<div class="sm-row"><label>কন্ট্রোল</label><select id="smCtlMode" class="sm-sel"><option value="ai"' + (S.ctl !== 'you' ? ' selected' : '') + '>🤖 AI Generated</option><option value="you"' + (S.ctl === 'you' ? ' selected' : '') + '>🎙️ You Control</option></select></div><div class="sm-s" id="smCtlD">' + ctlDesc(S.ctl) + '</div>'; }
+  function ctlRowHtml(){ return '<div class="sm-row"><label>কন্ট্রোল</label><select id="smCtlMode" class="sm-sel"><option value="ai"' + (S.ctl !== 'you' ? ' selected' : '') + '>🤖 AI Generated</option><option value="you"' + (S.ctl === 'you' ? ' selected' : '') + '>🎙️ You Control</option></select></div><div class="sm-s" id="smCtlD">' + ctlDesc(S.ctl) + '</div>' + '<div class="sm-row"><label>🧠 ভয়েস ইঞ্জিন</label><select id="smEng" class="sm-sel"><option value="vosk"' + (window.hsiaVoiceEng() === 'vosk' ? ' selected' : '') + '>1) Vosk (ডিফল্ট)</option><option value="whisper"' + (window.hsiaVoiceEng() === 'whisper' ? ' selected' : '') + '>2) Whisper</option><option value="phone"' + (window.hsiaVoiceEng() === 'phone' ? ' selected' : '') + '>3) ফোনের নিজস্ব</option></select></div>'; }
   function applyCtlUi(){ var m = setup.querySelector('#smMode'), nr = setup.querySelector('#smNeedRow'); if(m) m.disabled = S.ctl === 'you'; if(nr) nr.style.display = (S.mode === 'learn' && S.ctl !== 'you') ? '' : 'none'; }
   function diffDesc(d){ return d === 'easy' ? 'পাইলট শুধু নিরাপদ হলেই লেভেল চায় (কম), conflict probe ও ১৫ NM আগাম সতর্কতা চালু, শুরুতে ট্রাফিক আলাদা করা থাকে।' : (d === 'hard' ? 'কিছু প্লেন শুরু থেকেই কনফ্লিক্টে থাকে, পাইলট বেশি রিকোয়েস্ট করে (নামা ও ঝুঁকিপূর্ণ লেভেলসহ)। probe ও আগাম সতর্কতা বন্ধ — শুধু রাডার দেখে নিজেকে মনিটর করতে হবে।' : 'পাইলট মাঝে মাঝে এলোমেলো রিকোয়েস্ট করে। conflict probe ও ১০ NM আগাম সতর্কতা আছে।'); }
   function cntOf(k){ var c = S.cnt[k]; if(typeof c === 'number') c = {f:Math.ceil(c / 2), r:Math.floor(c / 2)}; if(!c || typeof c !== 'object') c = {f:0, r:0}; S.cnt[k] = c; return c; }
@@ -23456,6 +23508,7 @@ function mount(root){
     else if(t.id === 'smMode'){ S.mode = t.value; S.modeUser = true; putSet(S); $('smNeedRow').style.display = S.mode === 'learn' ? '' : 'none'; }
     else if(t.id === 'smVoiceS'){ S.voice = t.checked; $('smVoice').checked = S.voice; if(!S.voice) cancelSpeech(); }
     else if(t.id === 'smMapSel') S.map = t.value;
+    else if(t.id === 'smEng'){ setEng(t.value); }
     else if(t.id === 'smCtlMode'){ S.ctl = t.value === 'you' ? 'you' : 'ai'; var cd = $('smCtlD'); if(cd) cd.textContent = ctlDesc(S.ctl); applyCtlUi(); }
       else if(t.id === 'smDiff'){ S.diff = t.value; var dd = $('smDiffD'); if(dd) dd.textContent = diffDesc(S.diff); }
     else if(t.id === 'smReq') S.req = t.checked; else if(t.id === 'smRate') S.rate = +t.value; else if(t.id === 'smCgen'){ S.cgen = t.value; var cn = $('smCvName'); if(cn) cn.textContent = ctlVoiceName(); } else if(t.id === 'smFreeze') S.freeze = t.checked;
@@ -23631,6 +23684,7 @@ function mount(root){
     if(t.id === 'smClean') VIEW_OPT.clean = t.checked;
     else if(t.id === 'smLbl') VIEW_OPT.lbl = t.checked;
     else if(t.id === 'smLow') setLow(t.checked);
+    else if(t.id === 'smEngR') setEng(t.value);
     vwUi();
   });
   window.addEventListener('m1ready', vwUi);
@@ -24314,52 +24368,6 @@ function mount(root){
   var ENGN = {vosk:'Vosk', whisper:'Whisper', phone:'ফোনের নিজস্ব ভয়েস'};
   var VOSK_LIB = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
   function loadScriptOnce(src){ return new Promise(function(res, rej){ var sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
-  /* one Vosk model for the whole app: Simulation (AREA) and Simulation (APP) share it, so the phone loads it only once */
-  window.hsiaVoskModel = window.hsiaVoskModel || function(){
-    if(window.__hsiaVoskP) return window.__hsiaVoskP;
-    var p = loadScriptOnce(VOSK_LIB).then(function(){
-      var V = window.Vosk || window.vosk;
-      if(!V) throw new Error('vosk library not found');
-      return V.createModel(new URL('models/vosk-en-in.tar.gz', location.href).href);
-    });
-    window.__hsiaVoskP = p; p.catch(function(){ window.__hsiaVoskP = null; });
-    return p;
-  };
-  /* Vosk limited-vocabulary mode: R/T uses a small fixed set of words, so the recogniser may only choose from those (digits, NATO, command words, airline names). Far fewer wrong words. */
-  window.hsiaVoskGramOn = window.hsiaVoskGramOn || function(){ try{ return localStorage.getItem('hsiaVoskGram') !== '0'; }catch(e){ return true; } };
-  window.hsiaVoskGramSet = window.hsiaVoskGramSet || function(on){ try{ localStorage.setItem('hsiaVoskGram', on ? '1' : '0'); }catch(e){} };
-  window.hsiaVoskMake = window.hsiaVoskMake || function(model, extra, onBad){
-    var rec = null;
-    if(window.hsiaVoskGramOn()){
-      var seen = {}, w = [];
-      var add = function(x){ String(x || '').toLowerCase().split(/[^a-z]+/).forEach(function(t){ if(t && !seen[t]){ seen[t] = 1; w.push(t); } }); };
-      add('zero one two three tree four fower five fife six seven eight nine niner oh decimal point dot ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand ' +
-          'alpha alfa bravo charlie delta echo foxtrot golf hotel india juliet juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray x ray yankee zulu ' +
-          'climb climbing descend descending maintain flight level contact squawk heading speed knots reduce increase unable approved approve affirm negative standby stand by radar identified expedite stop traffic confirm report direct cross mach cleared runway tower approach control departure ' +
-          'altitude feet takeoff take off land landing line up wait roger again say radio check resume normal present offset passing reaching expect disregard monitor frequency ident ils qnh left right turn proceed good day ' +
-          'dhaka kolkata yangon centre center to and at the for of on via over after by until no restrictions maximum when ready continue hold position vectors own navigation information request thank you i fly');
-      (extra || []).forEach(add);
-      try{ rec = new model.KaldiRecognizer(16000, JSON.stringify(w.concat(['[unk]']))); if(rec && rec.on) rec.on('error', function(){ window.hsiaVoskGramSet(false); if(onBad) onBad(); }); }catch(e){ rec = null; }
-    }
-    return rec || new model.KaldiRecognizer(16000);
-  };
-  /* small status line under the mic: shows whether Vosk is loaded, whether the mic hears you (level bar) and how many phrases were caught */
-  window.hsiaVoiceEng = window.hsiaVoiceEng || function(){ try{ var v = localStorage.getItem('hsiaVoiceEng'); return /^(vosk|whisper|phone)$/.test(v) ? v : 'vosk'; }catch(e){ return 'vosk'; } };
-  window.hsiaVoiceEngSet = window.hsiaVoiceEngSet || function(v){ try{ localStorage.setItem('hsiaVoiceEng', v); }catch(e){} };
-  window.hsiaVoskUi = window.hsiaVoskUi || function(box, onGram, onEng){
-    if(!box._vkb){
-      box.innerHTML = '<label style="white-space:nowrap">🧠 ইঞ্জিন: <select class="vk-e sm-sel" style="padding:3px 6px;font-size:11.5px"><option value="vosk">1) Vosk (ডিফল্ট)</option><option value="whisper">2) Whisper</option><option value="phone">3) ফোনের নিজস্ব</option></select></label> <span class="vk-t"></span> <label class="vk-gl" style="white-space:nowrap;cursor:pointer"><input type="checkbox" class="vk-g"> 🎯 সীমিত শব্দ (বেশি নির্ভুল)</label>';
-      var g = box.querySelector('.vk-g'), e = box.querySelector('.vk-e'); g.checked = window.hsiaVoskGramOn();
-      g.addEventListener('change', function(){ window.hsiaVoskGramSet(g.checked); onGram(g.checked); });
-      e.addEventListener('change', function(){ onEng(e.value); });
-      box._vkb = box.querySelector('.vk-t'); box._vke = e; box._vkg = box.querySelector('.vk-gl');
-    }
-    return function(t, eng){
-      if(box._vkb.textContent !== t) box._vkb.textContent = t;
-      if(eng && box._vke.value !== eng) box._vke.value = eng;
-      box._vkg.style.display = eng === 'vosk' ? '' : 'none';
-    };
-  };
   function vLoad(){
     if(VK.state !== 'idle') return;
     VK.state = 'loading';
@@ -24387,6 +24395,7 @@ function mount(root){
   }
   var vkLv = 0, vkLvT = 0, vkN = 0, vkAt = 0, vkSet = null;
   function vkRender(){
+    var er0 = $('smEngR'); if(er0 && er0.value !== ENG) er0.value = ENG;
     var box = $('smVk'); if(!box || !box.getClientRects().length) return;
     if(!vkSet) vkSet = window.hsiaVoskUi(box, function(){ vReset(); }, function(v){ setEng(v); });
     var ST = {idle:'অপেক্ষায়', loading:'⏳ লোড হচ্ছে…', ready:'✅ চালু', failed:'❌ চালু হয়নি'};
@@ -24998,6 +25007,7 @@ function mount(pane){
       '<label>কন্ট্রোলারের ভয়েস</label><select data-set="cgen" class="sm-sel"><option value="m">👨 পুরুষ</option><option value="f">👩 মহিলা</option></select>' +
       '<label>ভয়েসের গতি</label><select data-set="rate" class="sm-sel">' + [.8,.9,1,1.1,1.25,1.5].map(function(r){ return '<option value="' + r + '"' + (r === 1 ? ' selected' : '') + '>' + r + '×</option>'; }).join('') + '</select></div>' +
       '<div class="sm-row"><label>কন্ট্রোল</label><select data-set="ctl" class="sm-sel"><option value="ai" selected>🤖 AI Generated</option><option value="you">🎙️ You (আপনি কন্ট্রোলার)</option></select></div><div class="sm-s" data-ctld="1">' + ctlDesc('ai') + '</div>' +
+      '<div class="sm-row"><label>🧠 ভয়েস ইঞ্জিন</label><select data-set="eng" class="sm-sel"><option value="vosk"' + (window.hsiaVoiceEng() === 'vosk' ? ' selected' : '') + '>1) Vosk (ডিফল্ট)</option><option value="whisper"' + (window.hsiaVoiceEng() === 'whisper' ? ' selected' : '') + '>2) Whisper</option><option value="phone"' + (window.hsiaVoiceEng() === 'phone' ? ' selected' : '') + '>3) ফোনের নিজস্ব</option></select></div>' +
       '<div data-sel="1" class="sm-routes" style="margin-top:8px;"></div>' +
       '<div class="sm-act" style="margin-top:8px;"><button type="button" class="sm-go" data-a="start">▶ সিমুলেশন শুরু</button><span data-q="1" class="sm-s"></span></div>' +
     '</div>' +
@@ -25010,6 +25020,7 @@ function mount(pane){
         '<button type="button" class="sm-b" data-a="zo" title="Zoom out">−</button><button type="button" class="sm-b" data-a="zi" title="Zoom in">+</button><button type="button" class="sm-b" data-a="area">Area</button><button type="button" class="sm-b" data-a="full">Full FIR</button></div>' +
       '<div class="sm-prog"><i data-prog="1"></i></div>' +
       '<div data-st="1" class="sm-s" style="margin-top:4px;"></div>' +
+      '<div class="sm-row" style="margin:4px 0;"><label>🧠 ভয়েস ইঞ্জিন</label><select data-engr="1" class="sm-sel"><option value="vosk">1) Vosk (ডিফল্ট)</option><option value="whisper">2) Whisper</option><option value="phone">3) ফোনের নিজস্ব</option></select></div>' +
       '<canvas data-c="1" style="width:100%;height:420px;background:#1b1b1d;border-radius:8px;margin-top:6px;touch-action:none;"></canvas>' +
       '<div data-you="1" class="sm-dock sm-you" hidden><div class="sm-yl" data-yl="1"></div><div class="sm-yn" data-yn="1" hidden></div><div class="sm-vk" data-vk="1"></div><div class="sm-yi"><input type="text" data-yt="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="টাইপ করেও দেওয়া যায়: Bangla Star 123 descend flight level 100"><button type="button" class="sm-b" data-a="ysend" title="Send">➤</button></div></div>' +
       '<div data-talk="1" class="sm-tk" style="margin-top:6px;min-height:40px;"></div>' +
@@ -25429,6 +25440,7 @@ function mount(pane){
   }
   var vkLv = 0, vkLvT = 0, vkN = 0, vkAt = 0, vkSet = null;
   function vkRender(){
+    var er0 = q$('[data-engr]'); if(er0 && er0.value !== ENG) er0.value = ENG;
     var box = q$('[data-vk]'); if(!box || !box.getClientRects().length) return;
     if(!vkSet) vkSet = window.hsiaVoskUi(box, function(){ vReset(); }, function(v){ setEng(v); });
     var ST = {idle:'অপেক্ষায়', loading:'⏳ লোড হচ্ছে…', ready:'✅ চালু', failed:'❌ চালু হয়নি'};
@@ -25988,6 +26000,8 @@ function mount(pane){
     if(sk === 'dur') S.dur = Math.max(1, Math.min(120, +t.value || 10));
     else if(sk === 'voice'){ S.voice = t.checked; pane.querySelectorAll('[data-v]').forEach(function(x){ x.checked = S.voice; }); if(!S.voice && SS){ SS.cancel(); speaking = 0; } }
     else if(sk === 'cgen') S.cgen = t.value;
+    else if(sk === 'eng'){ setEng(t.value); }
+    else if(t.getAttribute('data-engr') !== null){ setEng(t.value); }
     else if(sk === 'ctl'){ S.ctl = t.value === 'you' ? 'you' : 'ai'; var cd = pane.querySelector('[data-ctld]'); if(cd) cd.textContent = ctlDesc(S.ctl); }
     else if(sk === 'rate') S.rate = +t.value || 1;
     if(t.getAttribute('data-v') !== null){ S.voice = t.checked; pane.querySelectorAll('[data-set=voice]').forEach(function(x){ x.checked = S.voice; }); if(!S.voice && SS){ SS.cancel(); speaking = 0; } }
