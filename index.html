@@ -22742,6 +22742,7 @@ window.hsiaFs = function(wrap, on, onExit){
   /* Map 1 search: red-ink point names and their position on the full-size Map 1 image (8277 x 13778 px). Positions are scaled automatically to whatever size the tiles were made at. */
   var MAP1_REF = { w:8277, h:13778 };
   var MAP1_POINTS = [["AAT",5326,5640],["ABMJR",2384,6914],["ADMIL",5023,6777],["AGODA",1507,4944],["AGOKO",4544,5919],["AGOTI",3710,6165],["AGSIB",4460,5633],["AGUNO",4212,6715],["AKEVO",3627,6107],["APAGO",7339,8344],["ATEMI",3295,5592],["ATOGA",3461,3412],["AUVIT",2783,1675],["AVDAX",6898,8306],["AVKAS",3768,5204],["AVLED",7020,9190],["AVNAK",1319,4879],["AVNUL",6363,8914],["AVPOP",2111,8187],["BASEX",2313,3410],["BAVAN",3526,6922],["BELKU",2991,4921],["BEMAK",1943,7185],["BIKIK",301,4200],["BIPUL",6222,3573],["BL",3944,7394],["BOGEP",4168,5350],["BOGOP",2931,1440],["BONSI",3825,5610],["BUXIL",4413,5840],["CHILA",7604,8051],["CML",5252,6368],["CTG",6192,8249],["CXB",6406,9514],["DAKID",5593,8173],["DOXAG",5459,5510],["EKVIN",3413,5232],["ELBOM",4506,6434],["ENKUB",4034,6206],["ESDOT",4379,9701],["FIRSI",3965,5497],["FOMING",4313,5630],["GGT",5849,1974],["GIVOX",3587,5830],["GOLIX",4722,6753],["GURKI",4419,5772],["GURSO",4104,6413],["GUSBA",5599,8425],["HORIN",3871,5347],["HS009",3425,6587],["HS015",3321,6400],["HS025",3444,5717],["IBANU",2980,6380],["IBAPA",5675,3548],["IDALO",3849,5782],["IDLOX",2895,5271],["IDRUM",3570,5567],["IGLIP",3888,6277],["IGPEN",3533,6033],["IKIPI",5520,4566],["IKOGU",3033,6464],["IS",2065,5216],["ISGAL",3963,5934],["JSR",2247,6743],["KAKBO",4036,7083],["KANDI",4584,6265],["KAWLA",4259,5577],["KIMUX",3872,6071],["LAGEL",3278,5240],["LALMT",2721,2399],["LATIM",4670,5316],["LOTMI",4324,6831],["LUBNO",4710,6285],["MEGHA",4239,5860],["MEPAR",6305,5460],["MEXIV",3611,5362],["MIGOP",1774,3507],["MUNEM",3877,5837],["NAGAR",6387,4820],["NIKLI",4845,5149],["NIVEL",4490,5224],["NOKAT",2001,7405],["NUPUR",4846,6909],["OBLUX",3225,6240],["OKVEN",3317,5858],["OLROK",4319,6504],["ONEKA",5830,7744],["ONIVU",4811,6531],["OPEXI",4080,6092],["OPLAS",3531,5518],["OPORA",3573,6064],["ORUMI",4022,5232],["PABNA",6656,8872],["PADMA",4175,6034],["PALKI",4290,5939],["PAPLI",5785,4863],["POLOT",5770,2867],["PORUN",6052,4383],["RAJ",1456,4749],["RAJEN",4124,5388],["REDAP",885,4006],["RIDMO",3724,5456],["SDP",1945,2596],["SEKVU",3705,5939],["SETAR",4493,6327],["SUMAG",1872,7724],["SYT",6246,3904],["TANAP",6672,8758],["TEBID",653,4352],["TEGAK",3202,5149],["THAKN",1076,2185],["TUMPA",4395,6067],["TUPLO",5881,4258],["TURAG",4043,5574],["UDIRO",2600,4046],["VANTU",2447,2064],["VINAD",1700,3242],["VINET",5623,8014]];
+window.hsiaMap1Pts = MAP1_POINTS;
 
   /* image viewer (png / jpg / webp): zoom buttons, pinch, Ctrl+wheel, full screen; scroll to move around */
   var IC = {
@@ -23173,7 +23174,7 @@ window.hsiaFs = function(wrap, on, onExit){
     if(!src || !cv || src._placed) return; src._placed = true;
     if(!document.getElementById('hsiaPttCss')){
       var st = document.createElement('style'); st.id = 'hsiaPttCss';
-      st.textContent = '.hsia-ptt{position:fixed;left:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:72px;height:72px;border-radius:50%;font-size:32px;background:#14323a;border:2px solid #22d3ee;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 14px rgba(0,0,0,.6)}'
+      st.textContent = '.hsia-ptt{position:fixed;left:50%;margin-left:-36px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:72px;height:72px;border-radius:50%;font-size:32px;background:#14323a;border:2px solid #22d3ee;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 14px rgba(0,0,0,.6)}'
         + '.hsia-ptt.talk{background:#b91c1c;border-color:#fecaca;animation:hsiaPulse 1s ease-out infinite}'
         + '@keyframes hsiaPulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.8);transform:scale(1.05)}100%{box-shadow:0 0 0 28px rgba(239,68,68,0);transform:scale(1.15)}}';
       document.head.appendChild(st);
@@ -24195,6 +24196,10 @@ function mount(root){
     var c = {}, m, n2 = n.replace(/\bradar contact(?:ed)?\b/g, ' RADARC ');
     if(/ RADARC /.test(n2)) c.radar = true;
     c.pts = pointsIn(n);
+    var sd = /\b(left|right)\b/.exec(n), dq = /(\d{1,3})\s*(degrees?\b|°|miles?\b|nm\b|nautical miles?\b)/.exec(n);
+    if(sd && dq && +dq[1] > 0 && !/\b(traffic|report|heading \d{3})\b/.test(n)) c.dev = {v:+dq[1], deg:/degree|°/.test(dq[2]), side:sd[1]};
+    c.presentLvl = /\bmaintain (?:your )?(?:current|present) (?:flight )?level\b/.test(n);
+    c.noLevel = c.presentLvl || /\b(?:not available|not possible|no (?:higher|lower)(?: flight)?(?: level)?(?: is)? available|unable (?:higher|lower)|(?:higher|lower|level|request) not approved)\b/.test(n);
     c.pts.forEach(function(p){ if(p.rep && !c.report) c.report = p.name; else if(p.dir && !c.direct) c.direct = p.name; else if(!p.rep && !p.dir && !c.at) c.at = p; });
     var n3 = n;
     /* level reports / level conditions ("report passing FL 80", "when passing FL 80 contact ...") are not level changes */
@@ -24245,7 +24250,7 @@ function mount(root){
     /* position reporting */
     if((m = /\breport\s+(\d{1,3})\s+(?:miles?|nm)\s+(?:gnss\s+|dme\s+)?from\b/.exec(n))) c.reportDistN = +m[1];
     if(/\breport (?:gnss |dme )?distance from\b/.test(n)) c.reportDistNow = true;
-    if(/\breport (?:your )?position\b/.test(n)) c.reportPos = true;
+    if(/\bposition\b/.test(n) && !/\b(?:omit|resume) position\b|\bposition report|\b(?:traffic|radar contact)\b/.test(n)) c.reportPos = true;
     if(/\bomit position reports\b/.test(n)) c.omitPos = true; if(/\bresume position reporting\b/.test(n)) c.resumePos = true;
     /* others */
     if(/\btraffic\b/.test(n) && !/\bclear of traffic\b/.test(n)){ c.traffic = true; if(!/\b(climb|descend|maintain|stop|expedite)\b/.test(n)){ c.fl = null; c.badFl = null; } }
@@ -24277,6 +24282,55 @@ function mount(root){
   function speedText(fo){ return fo.perf.m ? 'Mach point ' + String(Math.round((fo.perf.m + fo.mj) * 100)) : Math.round(fo.gs / 5 / (fo.wind || 1)) * 5 + ' knots'; }
   function machWords(M){ return 'Mach point ' + String(Math.round(M * 100)); }
   /* carry out what the controller said and let the pilot read it back */
+  /* ---- off-route flying: direct to any point, deviation by miles / degrees, resume own navigation ---- */
+  function ptXY(name){
+    var k, i, r; for(k in ROUTES){ r = ROUTES[k].pts; for(i = 0; i < r.length; i++) if(r[i][2] === name) return [r[i][0], r[i][1], name]; }
+    var m = window.hsiaMap1Pts || []; for(i = 0; i < m.length; i++) if(m[i][0] === name) return [(m[i][1] - M1.ox) / M1.kx, (m[i][2] - M1.oy) / M1.ky, name];
+    return null;
+  }
+  function keepOrig(fo){ if(!fo.orig) fo.orig = {pts:fo.pts.slice(), segV:fo.segV.slice()}; return fo.orig; }
+  /* keep what is already flown (so fo.d stays valid), then fly: present position -> mid -> tail */
+  function reroute(fo, mid, tail){
+    keepOrig(fo);
+    var s0 = segOf(fo, fo.d), here = posAt(fo, fo.d), exit = fo.orig.pts.filter(function(q){ return q[2] === fo.outName; })[0];
+    var pts = fo.pts.slice(0, s0 + 1).concat([[here.x, here.y]], mid, tail), sv = fo.segV[s0], segV = fo.segV.slice(0, s0 + 1);
+    while(segV.length < pts.length - 1) segV.push(sv);
+    var cum = [0]; for(var j = 1; j < pts.length; j++) cum.push(cum[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+    var x = -1; pts.forEach(function(q, n){ if(q[2] === fo.outName) x = n; });
+    var dX = x >= 0 && cum[x] > fo.d ? cum[x] : cum[cum.length - 1], shift = dX - fo.dX;
+    fo.pts = pts; fo.cum = cum; fo.segV = segV; fo.L = cum[cum.length - 1]; fo.dX = dX;
+    ['s3','s4','s5'].forEach(function(k){ fo.trig[k] += shift; });
+  }
+  /* index of the first original point still ahead of the aircraft */
+  function aheadIdx(fo){
+    var o = keepOrig(fo).pts, h = posAt(fo, fo.d), best = 1, bd = 1e12;
+    for(var i = 1; i < o.length; i++){
+      var a = o[i - 1], b = o[i], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((h.x - a[0]) * dx + (h.y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      var d = Math.hypot(a[0] + dx * t - h.x, a[1] + dy * t - h.y); if(d < bd){ bd = d; best = i; }
+    }
+    return best;
+  }
+  function goDirect(fo, name){
+    var t = ptXY(name); if(!t) return false;
+    var o = keepOrig(fo).pts, from = aheadIdx(fo), j = -1, bd = 1e12;
+    for(var i = from; i < o.length; i++){
+      if(o[i][2] === name){ j = i; break; }
+      var d = Math.hypot(o[i][0] - t[0], o[i][1] - t[1]); if(d < bd){ bd = d; j = i; }
+    }
+    reroute(fo, o[j] && o[j][2] === name ? [] : [t], o.slice(j)); fo.vec = false; fo.hdg = null; return true;
+  }
+  function deviate(fo, dv){
+    var o = keepOrig(fo).pts, from = aheadIdx(fo), h = posAt(fo, fo.d), sg = dv.side === 'right' ? 1 : -1;
+    var ux = Math.cos(h.h), uy = Math.sin(h.h);
+    if(dv.deg){
+      var a = h.h + sg * dv.v * Math.PI / 180, len = 90 * PXNM;
+      reroute(fo, [[h.x + Math.cos(a) * len, h.y + Math.sin(a) * len]], o.slice(from));
+    } else {
+      var D = dv.v * PXNM, ox = -uy * sg * D, oy = ux * sg * D;
+      reroute(fo, [[h.x + ux * D + ox, h.y + uy * D + oy]], o.slice(from).map(function(q){ return [q[0] + ox, q[1] + oy, q[2]]; }));
+    }
+  }
+  function resumeNav(fo){ if(!fo.orig) return; var o = fo.orig.pts; reroute(fo, [], o.slice(aheadIdx(fo))); }
   function execCmd(fo, c){
     var parts = [], cur = Math.round(fo.alt / 100), cs = spoken(fo.cs), lvl = null;
     function add(t){ parts.push(t); }
@@ -24305,6 +24359,10 @@ function mount(root){
         else add((c.expedite ? 'expediting ' + (cl === 'climb' ? 'climb' : 'descent') : (c.stop ? 'stopping ' + (cl === 'climb' ? 'climb' : 'descent') + ' at' : (c.verb === 'maintain' ? 'maintaining' : cl + (c.reach ? ' to reach' : '')))) + ' flight level ' + lvl + (c.reach && c.at ? ' ' + (c.at.prep === 'by' ? 'by ' : 'at ') + c.at.name : '') + (c.until && c.at ? ' until passing ' + c.at.name : ''));
         parityNote(fo, lvl);
       }
+    } else if(c.noLevel && c.badFl == null){
+      fo.pending = null;
+      if(c.presentLvl && fo.tgt !== cur) fo.tgt = Math.round(fo.alt / 1000) * 10;
+      add('roger, maintaining flight level ' + (c.presentLvl ? Math.round(fo.alt / 1000) * 10 : cur));
     } else if(c.unable && fo.pending){ fo.pending = null; add('roger, maintaining flight level ' + cur); }
     else if(c.badFl != null && !c.mach){ add('say again flight level'); }
     if(c.expectClimb){ add('expecting ' + (c.verb === 'descend' ? 'descent' : 'climb') + (c.at ? ' at ' + c.at.name : '')); }
@@ -24329,11 +24387,12 @@ function mount(root){
     if(c.contHdg) add('continuing ' + (fo.hdg ? 'heading ' + fo.hdg : 'present heading'));
     if(c.hdgGood) add('roger');
     if(c.orbit != null && (c.orbit || /\b(three sixty|orbit)\b/.test(''))) add((c.orbit ? 'orbiting ' + c.orbit : 'orbiting'));
-    if(c.offset){ add('offset ' + c.offset.d + ' miles ' + c.offset.s); fo.offset = c.offset; }
-    if(c.cancelOffset){ add('cancelling offset'); fo.offset = null; }
-    if(c.resume){ fo.vec = false; fo.hdg = null; var pr3 = c.direct ? onRoute(fo, c.direct) : null; add('resuming own navigation' + (c.direct ? (pr3 && fo.d < pr3.d ? ' direct ' + c.direct : ', ' + c.direct + ' not on our route') : '')); }
-    else if(c.direct && !c.contact){ var pr2 = onRoute(fo, c.direct); add(!pr2 ? 'unable direct ' + c.direct + ', not on our route' : (fo.d >= pr2.d ? 'we have already passed ' + c.direct : 'direct ' + c.direct)); }
-    if(c.hdg || c.contHdg || c.orbit != null || c.offset){ if(!vecNoted){ vecNoted = true; youNote('ℹ হেডিং / অরবিট / অফসেট এখন শুধু পাইলটের readback-এ বোঝা যায়; ম্যাপে প্লেন রুটেই চলে।', 'info'); } }
+    if(c.dev){ deviate(fo, c.dev); add('deviating ' + c.dev.v + (c.dev.deg ? ' degrees ' : ' miles ') + c.dev.side); }
+    else if(c.offset){ if(c.offset.s) deviate(fo, {v:+c.offset.d, deg:false, side:c.offset.s}); add('offset ' + c.offset.d + ' miles ' + c.offset.s); fo.offset = c.offset; }
+    if(c.cancelOffset){ resumeNav(fo); add('cancelling offset'); fo.offset = null; }
+    if(c.resume){ fo.vec = false; fo.hdg = null; if(!(c.direct && goDirect(fo, c.direct))) resumeNav(fo); add('resuming own navigation' + (c.direct ? ' direct ' + c.direct : '')); }
+    else if(c.direct && !c.contact){ add(goDirect(fo, c.direct) ? 'direct ' + c.direct : 'say again the point'); }
+    if(c.hdg || c.contHdg || c.orbit != null){ if(!vecNoted){ vecNoted = true; youNote('ℹ হেডিং / অরবিট এখন শুধু পাইলটের readback-এ বোঝা যায়; ম্যাপে প্লেন রুটেই চলে।', 'info'); } }
     /* ---- SSR ---- */
     if(c.sq){ fo.sq = c.sq; add((c.confirmSq ? 'squawking ' : 'squawk ') + c.sq); }
     else if(c.confirmSq) add('squawking ' + fo.sq);
@@ -24390,6 +24449,7 @@ function mount(root){
   /* the route is known, so a badly heard point name is matched against that flight's own points */
   function rskel(w){ return String(w).toLowerCase().replace(/ph/g,'f').replace(/[cqg]/g,'k').replace(/d/g,'t').replace(/b/g,'p').replace(/v/g,'f').replace(/z/g,'s').replace(/(.)[aeiouyhw]+/g,'$1').replace(/(.)\1+/g,'$1'); }
   function fixRoutePoint(fo, n){
+    n = n.replace(/\b(?:fly|proceed|route|go|track) (?:direct(?:ly)? )?to\b/g, 'direct to').replace(/\bdirectly\b/g, 'direct');
     var tk = n.split(' '), pts = fo.pts.map(function(p, i){ return {nm:p[2], d:fo.cum[i]}; }).filter(function(p){ return /^[A-Z0-9]{2,6}$/.test(p.nm || ''); });
     var ahead = pts.filter(function(p){ return p.d > fo.d; });
     for(var i = 0; i < tk.length - 1; i++){
@@ -24403,6 +24463,10 @@ function mount(root){
         if(sc < bs){ bs = sc; best = p; two = s2 < s1; }
       });
       /* a position report may fall back to the next point; a direct-to must really sound like it */
+      if(tk[i] === 'direct' && bs > .34){   /* not clearly a route point: try every known point */
+        var all = Object.keys(ptVocab().names).map(function(nm){ var k2 = rskel(nm); return {nm:nm, sc:lev(rskel(w), k2) / Math.max(2, k2.length)}; }).sort(function(a, b){ return a.sc - b.sc; });
+        if(all[0] && all[0].sc < bs && all[0].sc <= .34 && !(all[1] && all[1].sc === all[0].sc)){ best = all[0]; bs = best.sc; two = false; }
+      }
       if(bs > .5) best = tk[i] === 'direct' ? null : ahead[0];
       if(best){ if(two && bs <= .5) tk.splice(k + 1, 1); tk[k] = best.nm; youLive('🎙️ ' + n + '  →  📍 ' + best.nm); }
     }
