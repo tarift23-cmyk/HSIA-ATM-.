@@ -9897,6 +9897,8 @@ function exHistDayEntries(dk){
   }catch(e){}
   return out;
 }
+/* read-only copy of the shared history for everyone who is not admin (kept apart from EX_HISTORY, never saved or pushed) */
+let VIEW_HISTORY = {};
 function exDayEntriesForView(dk){
   if(exHistIsAdmin()) return exHistDayEntries(dk);
   const out = [];
@@ -9906,6 +9908,11 @@ function exDayEntriesForView(dk){
       out.push({ table:x.table, pos:x.pos, team:+x.team, subName:String(x.subName || '').trim(), nightHalf:x.nightHalf ? String(x.nightHalf) : '', base:exHistBaseName(x), cl:!!x.cl, special:!!x.special, spType:String(x.spType || ''), via:String(x.via || '') });
     });
   }catch(e){}
+  /* past days (and today): finished CL / exchanges are no longer in EXCHANGES, take them from the history */
+  if(dk <= todayDateKey()){
+    const have = new Set(out.map(exHistKey));
+    exHistList(VIEW_HISTORY[dk]).forEach(h=>{ if(!have.has(exHistKey(h))) out.push(h); });
+  }
   return out;
 }
 function exHistDateKey(y, m0, d){ return y + '-' + String(m0+1).padStart(2,'0') + '-' + String(d).padStart(2,'0'); }
@@ -12669,6 +12676,11 @@ function connectFirebaseSync(config, roomId){
     listen(_fbDb.ref('hsia_sync/' + roomId + '/rearrange'), snap=>{ try{ rearrApplyRemote(snap.val()); }catch(e){ console.error(e); } });
     listen(clLogRef, snap=>{ let val = snap.val(); if(val === null) val = {}; if(val && typeof val === 'object') clApplyRemote(val); });
     listen(_fbDb.ref('hsia_sync/' + roomId + '/exreq'), snap=>{ try{ exReqRemote(snap.val()); }catch(e){ console.error(e); } });
+    _fbDb.ref('hsia_sync/' + roomId + '/exchangeHistory').on('value', snap=>{
+      VIEW_HISTORY = snap.val() || {};
+      if(exHistIsAdmin()) return;
+      try{ renderRoster(); renderRosterCtrl(); renderRosterComm(); buildCalendar(); }catch(e){}
+    }, ()=>{ /* Rules do not allow reading yet: live exchanges still show */ });
     let _exHistAttached = false;
     window._attachExHistory = function(){
       if(_exHistAttached || !exHistIsAdmin()) return;
