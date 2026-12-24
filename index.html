@@ -1023,11 +1023,11 @@
   }
   .lang-title{font-size:11px; color:var(--muted); font-weight:600;}
   .lang-toggle{display:flex; gap:6px;}
-  .lang-btn{
+  .lang-btn, .n2-btn{
     padding:6px 13px; border-radius:20px; border:1px solid var(--border); background:var(--panel-2);
     color:var(--muted); font-size:12px; font-weight:600; cursor:pointer; transition:all .2s ease;
   }
-  .lang-btn.active{
+  .lang-btn.active, .n2-btn.active{
     background:linear-gradient(135deg, var(--gold), var(--gold-soft)); color:#1B2130; border-color:var(--gold);
   }
   .reset-link{
@@ -3184,7 +3184,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
 
 
   <div class="picker">
-    <div class="picker-title">Which team are you on?</div>
+    <div class="picker-title">Select your team</div>
     <div class="picker-row" id="pickerRow"></div>
   </div>
 
@@ -3206,7 +3206,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
     var T = ['A','B','C','D','E'], BASE = ['Night','Off','Off','Afternoon','Morning'], REF = Date.UTC(2026,7,1), OFF = 6*3600*1000;
     var you = 0; try{ var sv = localStorage.getItem('dutyBoardMyTeamIndex'); if(sv !== null && !isNaN(parseInt(sv))) you = parseInt(sv); }catch(e){}
     var pr = document.getElementById('pickerRow'), lr = document.getElementById('lamps');
-    if(pr && !pr.children.length) pr.innerHTML = T.map(function(t,i){ return '<div class="picker-btn' + (i === you ? ' active' : '') + '">' + t + '</div>'; }).join('');
+    if(pr && !pr.children.length) pr.innerHTML = T.map(function(t,i){ return '<div class="picker-btn' + (i === you ? ' active' : '') + '">' + t + '</div>'; }).join('') + '<div class="picker-btn' + (you >= 5 ? ' active' : '') + '" style="flex:1.7">Other</div>';
     if(lr && !lr.children.length) lr.innerHTML = T.map(function(t,i){ return '<div class="lamp">' + (i === you ? '<div class="you">YOU</div>' : '') + '<div class="bulb" id="bulb-' + i + '">' + t + '</div><div class="lamp-label">Team ' + t + '</div><div class="lamp-shift" id="lampshift-' + i + '"></div></div>'; }).join('');
     function ms(y,m,d,h,mi){ return Date.UTC(y,m,d,h,mi) - OFF; }
     function shiftFor(i,y,m,d){ return BASE[((Math.round((Date.UTC(y,m,d) - REF) / 864e5) - i) % 5 + 5) % 5]; }
@@ -3262,6 +3262,10 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
   <div class="allcal" id="allcalCard">
     <div class="collapse-head" id="allcalHead">
       <div class="allcal-title">All teams — <span id="allCalMonthLabel"></span></div>
+      <div id="allcalNav" style="display:none;gap:6px;margin-left:auto;margin-right:6px;" onclick="event.stopPropagation()">
+        <div class="cal-nav" onclick="document.getElementById('prevMonth').click()">‹</div>
+        <div class="cal-nav" onclick="document.getElementById('nextMonth').click()">›</div>
+      </div>
       <div class="collapse-toggle" id="allcalToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
     </div>
     <div class="collapse-body" id="allcalBody">
@@ -3324,7 +3328,12 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
 
     /* 2) Your next 15 days */
     var wr = $('weekRow');
-    if(wr && !wr.children.length){
+    var other = you >= T.length;
+    var n2 = true; try{ n2 = localStorage.getItem('dutyBoardNight2Days') !== '0'; }catch(e){}
+    function calSt(i,y,m,d){ var st = shiftFor(i,y,m,d); return n2 && st === 'Off' && shiftFor(i,y,m,d - 1) === 'Night' ? 'Night' : st; }
+    if(other && wr) wr.parentNode.style.display = 'none';
+    if(other && $('calGrid')) $('calGrid').parentNode.style.display = 'none';
+    if(!other && wr && !wr.children.length){
       var wt = $('weekTitle'); if(wt) wt.textContent = 'Your (Team ' + T[you] + ') next ' + PREV + ' days';
       var wh = '';
       for(var d = 0; d < PREV; d++){
@@ -3339,12 +3348,12 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
     function cellDate(i){ return new Date(Date.UTC(fy,fm,i - first + 1)); }
     var cg = $('calGrid');
     if(cg && !cg.children.length){
-      var cb = $('calBadge'); if(cb) cb.textContent = T[you];
+      var cb = $('calBadge'); if(cb){ cb.textContent = T[you] || ''; cb.style.display = other ? 'none' : ''; }
       var cl = $('calMonthLabel'); if(cl) cl.textContent = MO[fm] + ' ' + fy;
       var gh = WD.map(function(w){ return '<div class="cal-wd">' + w + '</div>'; }).join('');
       for(var i = 0; i < cells; i++){
-        var dt = cellDate(i), inM = i - first + 1 >= 1 && i - first + 1 <= dim, s2 = shiftFor(you, dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()), isT = inM && dt.getUTCDate() === fd;
-        gh += '<div class="cal-cell ' + (inM ? CLS[s2] : 'muted') + (isT ? ' today' : '') + '"><div class="cnum">' + dt.getUTCDate() + '</div><div class="cshift">' + (inM ? lab(s2) : '') + '</div></div>';
+        var dt = cellDate(i), inM = i - first + 1 >= 1 && i - first + 1 <= dim, s2 = other ? 'Off' : calSt(you, dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()), isT = inM && dt.getUTCDate() === fd;
+        gh += '<div class="cal-cell ' + (inM ? CLS[s2] : 'muted') + (isT ? ' today' : '') + '"><div class="cnum">' + dt.getUTCDate() + '</div><div class="cshift">' + (inM && !other ? lab(s2) : '') + '</div></div>';
       }
       cg.innerHTML = gh;
     }
@@ -3355,7 +3364,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
       T.forEach(function(t, ti){
         ah += '<div class="mini' + (ti === T.length - 1 && T.length % 2 === 1 ? ' wide' : '') + '"><div class="mini-head"><div class="mini-badge">' + t + '</div><div class="mini-title">Team ' + t + '</div></div><div class="mini-grid">' + WD.map(function(w){ return '<div class="mini-wd">' + w[0] + '</div>'; }).join('');
         for(var i = 0; i < cells; i++){
-          var dt = cellDate(i), inM = i - first + 1 >= 1 && i - first + 1 <= dim, s3 = shiftFor(ti, dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()), isT = inM && dt.getUTCDate() === fd;
+          var dt = cellDate(i), inM = i - first + 1 >= 1 && i - first + 1 <= dim, s3 = calSt(ti, dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()), isT = inM && dt.getUTCDate() === fd;
           ah += '<div class="mini-cell ' + (inM ? CLS[s3] : 'muted') + (isT ? ' today' : '') + '"><div class="mnum">' + dt.getUTCDate() + '</div><div class="mshift">' + (inM ? lab(s3) : '') + '</div></div>';
         }
         ah += '</div></div>';
@@ -4730,6 +4739,13 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
         <div class="lang-toggle" id="langToggle">
           <div class="lang-btn active" data-lang="bn">বাংলা</div>
           <div class="lang-btn" data-lang="en">English</div>
+        </div>
+      </div>
+      <div class="settings-subrow">
+        <div class="lang-title">ক্যালেন্ডারে রাতের ডিউটি</div>
+        <div class="lang-toggle" id="night2Toggle">
+          <div class="n2-btn active" data-n2="1">২ দিন</div>
+          <div class="n2-btn" data-n2="0">১ দিন</div>
         </div>
       </div>
       <div class="reset-link" id="resetColors">ডিফল্ট কালারে ফিরে যান</div>
@@ -9897,7 +9913,7 @@ function openDayLog(dk, team){
   const ov = document.getElementById('dayLogModalOverlay');
   const body = document.getElementById('dayLogBody');
   if(!ov || !body) return;
-  team = +team; if(isNaN(team) || team < 0 || team >= TEAMS.length) team = YOU_INDEX;
+  team = +team; if(isNaN(team) || team < 0 || team >= TEAMS.length) team = YOU_INDEX < TEAMS.length ? YOU_INDEX : 0;
   ov.setAttribute('data-date', dk);
   const [y,m,d] = dk.split('-').map(Number);
   const wd = WEEKDAYS[new Date(Date.UTC(y, m-1, d)).getUTCDay()];
@@ -10651,6 +10667,7 @@ function buildMyDutyEvents(){
   const mine = window.hsiaMeWeek ? window.hsiaMeWeek() : null;
   let team = YOU_INDEX, table = '';
   if(mine){ team = +mine.team; table = mine.table; }
+  if(!mine && team >= TEAMS.length) return events;   /* "Other": no rotation duty to remind about */
   const desc = 'HSIA ATM Live Shift Tracker থেকে অটো-জেনারেটেড রিমাইন্ডার।';
   const add = (dk, kind, label, win, summary, quiet)=>{
     if(!win || win.end <= Date.now()) return;
@@ -15825,7 +15842,36 @@ function buildPicker(){
     });
     row.appendChild(btn);
   });
+  /* "Other" = people outside the shift rotation (index TEAMS.length; not a roster team) */
+  const ob = document.createElement('div');
+  ob.className = 'picker-btn' + (YOU_INDEX >= TEAMS.length ? ' active' : '');
+  ob.textContent = 'Other';
+  ob.style.flex = '1.7';
+  ob.addEventListener('click', ()=>{
+    YOU_INDEX = TEAMS.length;
+    try{ localStorage.setItem(TEAM_KEY, String(YOU_INDEX)); }catch(e){}
+    refreshAll();
+    if(window.hsiaCalAuto) window.hsiaCalAuto(true);
+  });
+  row.appendChild(ob);
 }
+
+/* calendar colour only: with the "2 days" night setting the day after a Night is shown as Night too */
+const NIGHT2_KEY = 'dutyBoardNight2Days';
+function night2On(){ try{ return localStorage.getItem(NIGHT2_KEY) !== '0'; }catch(e){ return true; } }
+function calShiftFor(t,y,m,day){
+  const st = shiftFor(t,y,m,day);
+  return night2On() && st === 'Off' && shiftFor(t,y,m,day-1) === 'Night' ? 'Night' : st;
+}
+(function initNight2Setting(){
+  const box = document.getElementById('night2Toggle'); if(!box) return;
+  const paint = ()=> box.querySelectorAll('.n2-btn').forEach(b=> b.classList.toggle('active', (b.dataset.n2 === '1') === night2On()));
+  box.querySelectorAll('.n2-btn').forEach(b=> b.addEventListener('click', ()=>{
+    try{ localStorage.setItem(NIGHT2_KEY, b.dataset.n2); }catch(e){}
+    paint(); buildCalendar();
+  }));
+  paint();
+})();
 
 function buildLamps(){
   const row = document.getElementById('lamps');
@@ -15845,6 +15891,9 @@ function buildLamps(){
 
 function buildWeek(){
   const f = nowDhakaFields();
+  const other = YOU_INDEX >= TEAMS.length;
+  document.getElementById('weekRow').parentNode.style.display = other ? 'none' : '';
+  if(other){ if(window.hsiaCalAuto) window.hsiaCalAuto(); return; }
   const mine = window.hsiaMeWeek ? window.hsiaMeWeek() : null;
   document.getElementById('weekTitle').textContent = mine ? `Your duty next ${PREVIEW_DAYS} days` : `Your (Team ${TEAMS[YOU_INDEX]}) next ${PREVIEW_DAYS} days`;
   const row = document.getElementById('weekRow');
@@ -15889,7 +15938,11 @@ let viewedY, viewedM;
 
 function buildCalendar(){
   buildAllTeamsCalendars();
-  document.getElementById('calBadge').textContent = TEAMS[YOU_INDEX];
+  const other = YOU_INDEX >= TEAMS.length;
+  document.getElementById('calBadge').textContent = TEAMS[YOU_INDEX] || '';
+  document.getElementById('calBadge').style.display = other ? 'none' : '';
+  document.getElementById('calGrid').parentNode.style.display = other ? 'none' : '';
+  document.getElementById('allcalNav').style.display = other ? 'flex' : 'none';   /* month arrows move here when the personal calendar is hidden */
   document.getElementById('calMonthLabel').textContent = `${MONTHS[viewedM]} ${viewedY}`;
 
   const f = nowDhakaFields();
@@ -15921,12 +15974,12 @@ function buildCalendar(){
     } else {
       cy=viewedY; cm=viewedM; cd=dateNum; inMonth=true;
     }
-    const st = shiftFor(YOU_INDEX, cy, cm, cd);
+    const st = other ? 'Off' : calShiftFor(YOU_INDEX, cy, cm, cd);
     const cell = document.createElement('div');
     const isToday = inMonth && cy===f.y && cm===f.m && cd===f.day;
     cell.className = 'cal-cell ' + (inMonth ? CAL_CLASS[st] : 'muted') + (isToday ? ' today' : '');
-    cell.innerHTML = `<div class="cnum">${cd}</div><div class="cshift">${inMonth ? shiftLabel(st) : ''}</div>`;
-    { const dk = exHistDateKey(cy, cm, cd); cell.setAttribute('data-date', dk); cell.setAttribute('data-team', YOU_INDEX); if(inMonth && exHistDayEntries(dk).filter(h=>+h.team===YOU_INDEX).length) cell.classList.add('has-log'); }
+    cell.innerHTML = `<div class="cnum">${cd}</div><div class="cshift">${inMonth && !other ? shiftLabel(st) : ''}</div>`;
+    if(!other){ const dk = exHistDateKey(cy, cm, cd); cell.setAttribute('data-date', dk); cell.setAttribute('data-team', YOU_INDEX); if(inMonth && exHistDayEntries(dk).filter(h=>+h.team===YOU_INDEX).length) cell.classList.add('has-log'); }
     grid.appendChild(cell);
   }
 }
@@ -15970,7 +16023,7 @@ function buildAllTeamsCalendars(){
       } else {
         cy=viewedY; cm=viewedM; cd=dateNum; inMonth=true;
       }
-      const st = shiftFor(ti, cy, cm, cd);
+      const st = calShiftFor(ti, cy, cm, cd);
       const isToday = inMonth && cy===f.y && cm===f.m && cd===f.day;
       const cell = document.createElement('div');
       cell.className = 'mini-cell ' + (inMonth ? CAL_CLASS[st] : 'muted') + (isToday ? ' today' : '');
@@ -18854,15 +18907,16 @@ function openRosterWindow(){
   }
   /* Who may look at which day (UI rule for the roster table with its CL / Exchange changes):
        admin / moderator  -> any day
-       logged-in account  -> 5 days back .. 7 days ahead
+       logged-in account  -> 3 months back .. 3 months ahead
        not logged in      -> today only */
   function rangeInfo(){
     let priv = false; try{ priv = !!rosterUnlocked; }catch(e){}
-    let s = null; try{ s = loadAuthSession(); }catch(e){}
+    let s = null; try{ s = hsiaCalSession(); }catch(e){}   /* old session or any signed-in account (incl. 24h trial) */
     /* moderator access is still undecided: a moderator is treated like a normal logged-in account here (only admin sees every day) */
     if(priv) return null;
     const t = todayDateKey();
-    return s ? { min:addDays(t, -5), max:addDays(t, 7), who:'user' } : { min:t, max:t, who:'guest' };
+    const addMonths = n=>{ const [y,m,d] = t.split('-').map(Number), last = new Date(Date.UTC(y, m+n, 0)).getUTCDate(); return new Date(Date.UTC(y, m-1+n, Math.min(d, last))).toISOString().slice(0,10); };
+    return s ? { min:addMonths(-3), max:addMonths(3), who:'user' } : { min:t, max:t, who:'guest' };
   }
   window.hsiaRosterRange = rangeInfo;
   function rangeToast(lim){
@@ -18874,7 +18928,7 @@ function openRosterWindow(){
     }
     t.textContent = lim.who === 'guest'
       ? '🔒 লগইন ছাড়া শুধু আজকের রোস্টার দেখা যাবে। আগের/পরের দিন দেখতে লগইন করুন।'
-      : '🔒 লগইন করা অ্যাকাউন্ট আগের ৫ দিন ও পরের ৭ দিন পর্যন্ত দেখতে পারে।';
+      : '🔒 লগইন করা অ্যাকাউন্ট আগের ৩ মাস ও পরের ৩ মাস পর্যন্ত দেখতে পারে।';
     t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(()=>{ t.style.opacity = '0'; }, 3000);
   }
   function render(){
@@ -24198,6 +24252,8 @@ function mount(root){
     c.pts = pointsIn(n);
     var sd = /\b(left|right)\b/.exec(n), dq = /(\d{1,3})\s*(degrees?\b|°|miles?\b|nm\b|nautical miles?\b)/.exec(n);
     if(sd && dq && +dq[1] > 0 && !/\b(traffic|report|heading \d{3})\b/.test(n)) c.dev = {v:+dq[1], deg:/degree|°/.test(dq[2]), side:sd[1]};
+    c.estimate = /\b(?:estimate|estimating|eta|time)\b/.test(n);
+    c.lvlOk = /\b(?:level|climb|descent|request) (?:is )?approved\b|\bapproved (?:the )?(?:level|climb|descent)\b/.test(n) && !/\bnot approved\b/.test(n);
     c.presentLvl = /\bmaintain (?:your )?(?:current|present) (?:flight )?level\b/.test(n);
     c.noLevel = c.presentLvl || /\b(?:not available|not possible|no (?:higher|lower)(?: flight)?(?: level)?(?: is)? available|unable (?:higher|lower)|(?:higher|lower|level|request) not approved)\b/.test(n);
     c.pts.forEach(function(p){ if(p.rep && !c.report) c.report = p.name; else if(p.dir && !c.direct) c.direct = p.name; else if(!p.rep && !p.dir && !c.at) c.at = p; });
@@ -24342,6 +24398,7 @@ function mount(root){
     if(c.askLevel) add((fo.tgt !== cur ? 'passing flight level ' + cur + ' ' + (fo.tgt > cur ? 'climbing' : 'descending') + ' to flight level ' + fo.tgt : 'maintaining flight level ' + cur));
     if(c.block && c.fl == null){ c.fl = Math.abs(c.block[0] - cur) <= Math.abs(c.block[1] - cur) ? c.block[0] : c.block[1]; }
     if(c.fl != null) lvl = c.fl; else if(c.approve && fo.pending) lvl = fo.pending.nfl;
+    else if(c.lvlOk){ if(fo.reqDone && fo.nfl && fo.nfl !== fo.tgt) lvl = fo.nfl; else add('confirm which level approved'); }   /* approval after the request timed out */
     if(c.stop && lvl == null){ var lv0 = Math.round(fo.alt / 1000) * 10; if(lv0 !== fo.tgt || Math.abs(fo.alt - fo.tgt * 100) > 50){ fo.tgt = lv0; add('stopping ' + (fo.alt / 100 > cur - 1 ? 'climb' : 'descent') + ' at flight level ' + lv0); } else add('maintaining flight level ' + cur); }
     else if(lvl != null){
       var pr0 = c.at ? onRoute(fo, c.at.name) : null, vb = lvl > cur ? 'climb' : 'descend', cond = c.at && /^(over|at|after|passing|reaching|abeam|overhead|upon)$/.test(c.at.prep) && !c.reach && !c.cross && !c.until && lvl !== cur;
@@ -24435,6 +24492,9 @@ function mount(root){
     if(c.hold) add('holding at ' + c.hold + (onRoute(fo, c.hold) ? '' : ', request routing')) ;
     if(c.slower) add('wilco');
     if(c.standby && !parts.length) add('standing by');
+    if(!parts.length && c.pts.length){ var pn = c.pts[0].name, pe = onRoute(fo, pn);
+      if(c.estimate && pe && fo.d < pe.d) add('estimating ' + pn + ' at ' + minsOf(simT + (pe.d - fo.d) / (fo.v || .1)));
+      else add('confirm direct ' + pn + '?'); }
     if(!parts.length && c.radar) add('roger');
     if(!parts.length) add('say again');
     youSpeak(fo, capFirst(parts.join(', ')) + ', ' + cs + '.');
@@ -24447,6 +24507,21 @@ function mount(root){
   function youRelease(){ clearTimeout(youTm); if(youHL){ releaseFlight(youHL); youHL = null; } }
   function youInterim(t){ youLive('🎙️ ' + t); var fo = pickFlight(t); if(fo) youMark(fo); }
   /* the route is known, so a badly heard point name is matched against that flight's own points */
+  /* point codes spelled phonetically, also when the recogniser mangles or glues some letters ("aa tango", "charlie my lima") */
+  function joinSpelled(n){
+    var MIS = {elfa:'A', alpa:'A', alfha:'A', my:'M', mic:'M', mike:'M', lema:'L', leema:'L', lima:'L', gol:'G', goal:'G', gold:'G', tengo:'T', charles:'C'};
+    var names = ptVocab().names, tk = String(n).split(' '), out = [];
+    for(var i = 0; i < tk.length; i++){
+      var code = '', sure = false, hit = null, end = i;
+      for(var j = i; j < tk.length && j < i + 5; j++){
+        var w = tk[j].toLowerCase(), l = NW[w] || MIS[w];
+        if(l) sure = true; else if(/^[a-z]{1,3}$/.test(w) && !/^(to|at|on|of|is|in|the|and|we|you|fly|for)$/.test(w)) l = w.toUpperCase(); else break;
+        code += l; if(sure && code.length >= 3 && code.length <= 5 && names[code]){ hit = code; end = j; }
+      }
+      if(hit){ out.push(hit); i = end; } else out.push(tk[i]);
+    }
+    return out.join(' ');
+  }
   function rskel(w){ return String(w).toLowerCase().replace(/ph/g,'f').replace(/[cqg]/g,'k').replace(/d/g,'t').replace(/b/g,'p').replace(/v/g,'f').replace(/z/g,'s').replace(/(.)[aeiouyhw]+/g,'$1').replace(/(.)\1+/g,'$1'); }
   function fixRoutePoint(fo, n){
     n = n.replace(/\b(?:fly|proceed|route|go|track) (?:direct(?:ly)? )?to\b/g, 'direct to').replace(/\bdirectly\b/g, 'direct');
@@ -24482,7 +24557,7 @@ function mount(root){
     if(!fo){ youRelease(); youNote('কোন ফ্লাইটকে বলছেন বোঝা যায়নি। কলসাইন সহ বলুন (যেমন "Qatari 817, …") অথবা প্লেনে ট্যাপ করে সিলেক্ট করুন।', 'warn'); return; }
     clearTimeout(youTm); youHL = null;
     addLog('D', 'Dhaka (আপনি)', capFirst(raw));
-    var said = fixRoutePoint(fo, fixWords(normSpeech(raw)));
+    var said = fixRoutePoint(fo, joinSpelled(fixWords(normSpeech(raw)).replace(/\blevel (?:proved|improved|approve)\b/g, 'level approved')));
     execCmd(fo, parseCmd(said));
   }
   function youFinal(alts){
