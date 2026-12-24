@@ -360,14 +360,16 @@ function acct(){
   if(o.querySelector('#ag')) o.querySelector('#ag').onclick=function(){ close(); barEl.onclick({target:{id:'rgLink'}}); };
   if(o.querySelector('#ap2')) o.querySelector('#ap2').onclick=function(){ o.remove(); pwAsk(); };
 }
-function statusHtml(){ var o=((U&&!U.isAnonymous&&!(U.providerData||[]).some(function(p){return p.providerId==='google.com';}))?'<a id="rgLink">Link Google</a>':'')+((U&&!U.isAnonymous&&P&&P.ein&&hasP('google.com')&&!hasP('password'))?'<a id="rgPw">Set password</a>':'')+'<a id="rgOut">Logout</a>'; return !P?'':P.st==='approved'?'Welcome '+esc(P.en)+o:P.st==='rejected'?'REJECTED - '+esc(P.note)+'<a id="rgEdit">Edit</a>'+o:'ID PENDING - waiting for admin approval'+o; }
+function statusHtml(){ var o=((U&&!U.isAnonymous&&!(U.providerData||[]).some(function(p){return p.providerId==='google.com';}))?'<a id="rgLink">Link Google</a>':'')+((U&&!U.isAnonymous&&P&&P.ein&&hasP('google.com')&&!hasP('password'))?'<a id="rgPw">Set password</a>':'')+'<a id="rgOut">Logout</a>'; return !P?'':P.st==='approved'?'Welcome '+esc(P.en)+(window.__hsiaRegRole==='moderator'?' (Moderator)':window.__hsiaRegRole==='submoderator'?' (Sub-moderator)':window.__hsiaRoleErr?' (role পড়া যায়নি - Rules)':'')+o:P.st==='rejected'?'REJECTED - '+esc(P.note)+'<a id="rgEdit">Edit</a>'+o:'ID PENDING - waiting for admin approval'+o; }
 function setRole(x){ window.__hsiaRegRole=x||''; try{ if(window.hsiaUpdatePrivUI) window.hsiaUpdatePrivUI(); }catch(e){} try{ tick(); }catch(e){} }
 var roleOff=null;
 function loadRole(u){
   if(roleOff){ try{ roleOff(); }catch(e){} roleOff=null; }
   if(!u||u.isAnonymous){ setRole(''); return; }
-  var a=ref('hsia_private/mods/'+u.uid), b=ref('hsia_private/submods/'+u.uid), m=null, s=null, er=function(){};
-  var up=function(){ if(m===null||s===null) return; setRole(m?'moderator':s?'submoderator':''); };
+  var a=ref('hsia_private/mods/'+u.uid), b=ref('hsia_private/submods/'+u.uid), m=false, s=false, er=function(){ window.__hsiaRoleErr=true; try{ updateAcct(); }catch(e){} };
+  /* each role node is handled on its own: one that cannot be read must not block the other */
+  window.__hsiaRoleErr=false;
+  var up=function(){ setRole(m?'moderator':s?'submoderator':''); };
   var ha=function(x){ m=x.val()===true; up(); }, hb=function(x){ s=x.val()===true; up(); };
   a.on('value',ha,er); b.on('value',hb,er);
   roleOff=function(){ a.off('value',ha); b.off('value',hb); };
@@ -406,7 +408,8 @@ function acctInfo(){
   if(u){
     var nm=(P&&(P.en||P.bn))||u.displayName||u.email||'';
     var pic=(pics[u.uid]||{}).p||'';
-    return {name:String(nm),pic:pic};
+    var rl=window.__hsiaRegRole==='moderator'?' (Moderator)':window.__hsiaRegRole==='submoderator'?' (Sub-moderator)':window.__hsiaRoleErr?' (role পড়া যায়নি)':'';
+    return {name:String(nm)+rl,pic:pic};
   }
   try{ if(typeof loadAuthSession==='function'){ var x=loadAuthSession(); if(x&&x.identifier) return {name:String(x.displayName||x.identifier),pic:''}; } }catch(e){}
   return null;
@@ -456,6 +459,8 @@ function updateAcct(){
     if(dot) btn.appendChild(dot);
   }
 }
+/* true while a not-logged-in visitor is inside the 24-hour trial */
+window.hsiaTrialActive=function(){ try{ return !(U&&!U.isAnonymous)&&!!ts&&left()>0; }catch(e){ return false; } };
 function tick(){
   try{ updateAcct(); }catch(e){}
   if(chipEl) chipEl.style.display=(U&&!U.isAnonymous&&P&&on()&&barEl.style.display==='none'&&R.style.display==='none')?'block':'none';

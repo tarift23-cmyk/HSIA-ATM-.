@@ -18916,7 +18916,8 @@ function openRosterWindow(){
     if(priv) return null;
     const t = todayDateKey();
     const addMonths = n=>{ const [y,m,d] = t.split('-').map(Number), last = new Date(Date.UTC(y, m+n, 0)).getUTCDate(); return new Date(Date.UTC(y, m-1+n, Math.min(d, last))).toISOString().slice(0,10); };
-    return s ? { min:addMonths(-3), max:addMonths(3), who:'user' } : { min:t, max:t, who:'guest' };
+    let trial = false; try{ trial = !!(window.hsiaTrialActive && window.hsiaTrialActive()); }catch(e){}
+    return (s || trial) ? { min:addMonths(-3), max:addMonths(3), who:'user' } : { min:t, max:t, who:'guest' };
   }
   window.hsiaRosterRange = rangeInfo;
   function rangeToast(lim){
