@@ -3125,6 +3125,19 @@ html:not(.hsia-ready) #calGrid:empty{ min-height:190px; }
 html:not(.hsia-ready) #allCalWrap:empty{ min-height:120px; }
 html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
 </style>
+<style>
+.duty-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.duty-head .duty-ticker-title{margin:0;text-align:left;font-size:10px;letter-spacing:.08em}
+#myTeamChip{flex:none;background:none;border:1px solid var(--border);border-radius:99px;color:var(--text);font:600 11px 'Space Grotesk',sans-serif;padding:6px 11px;cursor:pointer}
+.board .week{background:none;border:0;box-shadow:none;border-radius:0;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--border)}
+/* "Select shift": a light running round the border */
+@property --chipa{syntax:"<angle>";inherits:false;initial-value:0deg}
+#myTeamChip{position:relative;z-index:0;border:0}
+#myTeamChip::before{content:"";position:absolute;inset:-2px;border-radius:99px;z-index:-2;background:conic-gradient(from var(--chipa),var(--border) 0 70%,var(--text),var(--border));animation:chiprun 5s linear infinite}
+#myTeamChip::after{content:"";position:absolute;inset:0;border-radius:99px;background:var(--panel-2);z-index:-1}
+@keyframes chiprun{to{--chipa:360deg}}
+#myTeamPanel{border:1px solid var(--border);border-radius:14px;padding:10px 8px;margin-bottom:12px}
+</style>
 </head>
 <body>
 <div class="viewToggle" id="viewToggle">
@@ -3197,6 +3210,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
       <div class="duty-head">
         <div class="duty-ticker-title">WHO'S ON DUTY RIGHT NOW</div>
         <button type="button" id="myTeamChip" aria-expanded="false">Select shift ✎</button>
+        <script>try{var v=localStorage.getItem('dutyBoardMyTeamIndex');if(v!==null)document.getElementById('myTeamChip').textContent='Select shift: '+(['A','B','C','D','E'][+v]||'Other')+' ✎';}catch(e){}</script>
       </div>
       <div id="myTeamPanel" style="display:none">
         <div class="picker-title">Select your team</div>
@@ -3278,10 +3292,10 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
       </div>
       <div class="collapse-toggle" id="allcalToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
     </div>
-      <div class="cal-jump" id="allcalJump" style="display:none;" onclick="document.getElementById('calJump').click()">Jump back to this month</div>
     <div class="collapse-body" id="allcalBody">
       <div class="mini-wrap" id="allCalWrap"></div>
     </div>
+      <div class="cal-jump" id="allcalJump" style="display:none;" onclick="document.getElementById('calJump').click()">Jump back to this month</div>
   </div>
 <script>
 /* Instant board: "Who's on duty" strip, your next-15-days strip, your month calendar and the all-teams calendars are drawn straight from the device clock
@@ -4126,6 +4140,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
         <button type="button" class="twr-pg on" data-fl="flPaneFlow">Flow chart</button>
         <button type="button" class="twr-pg" data-fl="flPaneRcc">RCC</button>
         <button type="button" class="twr-pg" data-fl="flPaneAcc">ACC</button>
+        <button type="button" class="twr-pg" data-fl="flPaneBomb">BOMB</button>
       </div>
       <div class="fl-pane fl-on" id="flPaneFlow">
       <div class="iflow-title">
@@ -4328,6 +4343,14 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
           <span class="iflow-saved-chip" id="iflowRccSavedChip"></span>
         </div>
             </div>
+      <div class="fl-pane" id="flPaneBomb">
+        <div id="bmDesk"><div id="bmPaper"><h3>SABOTAGE OF BOMB THREAT</h3>
+          <table><colgroup><col style="width:36%"><col style="width:31%"><col style="width:15%"><col style="width:18%"></colgroup>
+          <thead><tr><th>Person Informed</th><th>Contact NO.</th><th>Time to Inform</th><th>Remarks</th></tr></thead><tbody id="bmBody"></tbody></table>
+        </div></div>
+        <div class="bm-bar"><button type="button" id="bmPdf">PDF</button><button type="button" id="bmEdit">Admin edit</button><button type="button" id="bmAdd" hidden>+ Row</button><label id="bmImp" hidden>Import numbers<input type="file" accept=".json" hidden></label></div>
+        <dialog id="bmDlg"><b></b><p><textarea></textarea></p><a>📞 Call</a> <button type="button">Close</button></dialog>
+      </div>
       <div class="fl-pane" id="flPaneAcc">
         <div class="iflow-title">
           <div class="iflow-name">Search and Rescue Flow chart for ACC</div>
@@ -11371,6 +11394,7 @@ function initAuthPanel(){
       twr:       { label:'Tower action flow chart', c:[240,110,110] },
       flowc:     { label:'Flow Chart · Contact', c:[170,130,240] },
       flow:      { label:'Flow Chart',           c:[170,130,240] },
+      bomb:      { label:'Bomb threat',          c:[230,90,90] },
       others:    { label:'Others',               c:[130,170,220] },
       notepad:   { label:'Notepad',              c:[200,170,120] },
       freq:      { label:'Frequency',            c:[80,190,150] },
@@ -11505,6 +11529,14 @@ function initAuthPanel(){
           else return;
           if(!pos && !tel) return;
           add('adj', [city, pos].filter(Boolean).join(' · '), tel, goInfoflow('iflowAdjColumn', tr));
+        });
+      });
+
+      // Bomb threat call list
+      safe(()=>{
+        document.querySelectorAll('#bmBody tr').forEach(tr=>{
+          const v = tr.querySelectorAll('input');
+          add('bomb', v[0].value, 'Bomb threat \u00B7 ' + v[1].value, goFlowPane('flPaneBomb', tr));
         });
       });
 
@@ -12740,7 +12772,7 @@ function connectFirebaseSync(config, roomId){
       const val = snap.val();
       if(val && typeof window.twrApplyRemote === 'function') window.twrApplyRemote(val);
     });
-    ['sarRcc','sarAcc','adjTable','freqTable'].forEach(n=>{
+    ['sarRcc','sarAcc','adjTable','freqTable','bombForm'].forEach(n=>{
       listen(_fbDb.ref('hsia_sync/' + roomId + '/' + n), snap=>{
         const v = snap.val();
         if(v && typeof v.html === 'string' && window.sarSyncApply && typeof window.sarSyncApply[n] === 'function') window.sarSyncApply[n](v.html);
@@ -13473,7 +13505,7 @@ function pickExchangePos(b){
   document.head.appendChild(st);
 })();
 const _xdc = { y:0, m:0, ctx:null, pend:null, warnT:0, sel:new Set(), multi:false };
-function _xdcMulti(){ return (window._qbmEdit && window._qbmEdit.field === 'date' && window._qbmEdit.multi) || window._xMode === 'sp' && window._spPreType === 'Festival' && exIsAdmin() || (_xdc.multi && (window._xMode === 'ex' || window._xMode === 'cl') && !window._qbmEdit); }   /* several days at once: Festival, admin */
+function _xdcMulti(){ return (window._qbmEdit && window._qbmEdit.field === 'date' && window._qbmEdit.multi) || (_xdc.multi && (window._xMode === 'ex' || window._xMode === 'cl' || (window._xMode === 'sp' && window._spPreType !== 'UFN')) && !window._qbmEdit); }   /* several days at once: Festival, admin */
 function _xdcKey(y, m, d){ return y + '-' + String(m + 1).padStart(2,'0') + '-' + String(d).padStart(2,'0'); }
 function _xdcNorm(x){ return String(x == null ? '' : x).trim().toLowerCase(); }
 function xdcContext(){
@@ -13564,9 +13596,9 @@ function renderXDutyCal(){
     g += '<div class="xdc-d' + (off ? ' off' : '') + (tk ? ' taken' : '') + (past ? ' past' : '') + (info.dk === today ? ' today' : '') + (multi && _xdc.sel.has(info.dk) ? ' sel' : '') + '" data-d="' + d + '"' + bg + '>' + d + '<small>' + _xEsc(tk ? tk + ' \u2713' : info.text) + '</small></div>';
   }
   box.innerHTML =
-    '<div class="xdc-top"><div class="xdc-ttl"><b>' + (window._qbmEdit ? 'QBM' : window._xMode === 'cl' ? 'CL' : (window._xMode === 'sp' && window._spPreType === 'UFN') ? 'UFN' : (window._xMode === 'sp' && window._spPreType === 'Festival') ? 'Festival' : 'Exchange') + ' \u00B7 ' + (multi ? 'Select days' : 'Select date') + '</b><span>' + _xEsc(ctx.head) + '</span></div><button type="button" class="xdc-x" id="xdcClose">\u2715</button></div>' +
+    '<div class="xdc-top"><div class="xdc-ttl"><b>' + (window._qbmEdit ? 'QBM' : window._xMode === 'cl' ? 'CL' : (window._xMode === 'sp' && window._spPreType === 'UFN') ? 'UFN' : (window._xMode === 'sp' && window._spPreType) ? window._spPreType : 'Exchange') + ' \u00B7 ' + (multi ? 'Select days' : 'Select date') + '</b><span>' + _xEsc(ctx.head) + '</span></div><button type="button" class="xdc-x" id="xdcClose">\u2715</button></div>' +
     '<div class="xdc-nav"><button type="button" id="xdcPrev"' + (monthsFromNow <= 0 && !window._qbmEdit ? ' disabled' : '') + '>\u2039</button><div class="xdc-mon">' + MN[m] + ' ' + y + '</div><button type="button" id="xdcNext"' + (monthsFromNow >= 11 ? ' disabled' : '') + '>\u203A</button></div>' +
-    ((window._xMode === 'ex' || window._xMode === 'cl') && !window._qbmEdit ? '<div class="xdc-seg"><button type="button" data-m="1"' + (!multi ? ' class="on"' : '') + '>Single day</button><button type="button" data-m="2"' + (multi ? ' class="on"' : '') + '>Multiple days</button></div>' : '') +
+    ((window._xMode === 'ex' || window._xMode === 'cl' || (window._xMode === 'sp' && window._spPreType !== 'UFN')) && !window._qbmEdit ? '<div class="xdc-seg"><button type="button" data-m="1"' + (!multi ? ' class="on"' : '') + '>Single day</button><button type="button" data-m="2"' + (multi ? ' class="on"' : '') + '>Multiple days</button></div>' : '') +
     '<div class="xdc-grid">' + g + '</div><div class="xdc-warn" id="xdcWarn"></div><div id="xdcHalf"></div>' +
     (multi ? '<div class="xdc-hint">Tap the duty days to select / unselect (you can go to other months too).</div><div class="xdc-multi"><span id="xdcCnt">' + _xdc.sel.size + ' day' + (_xdc.sel.size === 1 ? '' : 's') + ' selected</span><button type="button" id="xdcClear">Clear</button><button type="button" id="xdcDone">Done \u2714</button></div>' : '');
   box.querySelector('#xdcClose').addEventListener('click', closeXDutyCal);
@@ -15104,7 +15136,7 @@ function initExchangePanel(){
       window._xMode = m;
       form.classList.toggle('xmode-off', !m);
       form.classList.toggle('xmode-nosub', m === 'cl' || m === 'sp');
-      const _ufnFlow = (m === 'sp' && (window._spPreType === 'UFN' || window._spPreType === 'Festival'));   /* UFN: position -> date popup -> substitute (like CL / Exchange) */
+      const _ufnFlow = (m === 'sp' && !!window._spPreType);   /* UFN: position -> date popup -> substitute (like CL / Exchange) */
       form.classList.toggle('xmode-flow', m === 'ex' || m === 'cl' || _ufnFlow);
       { const tw = document.getElementById('exchangeDateToWrap'), ti = document.getElementById('exchangeDateTo'); const showTo = (m === 'sp' && !_ufnFlow); if(tw) tw.style.display = showTo ? 'flex' : 'none'; if(ti && !showTo) ti.value = ''; }
       Object.keys(modeBtn).forEach(k=>{ if(modeBtn[k]) modeBtn[k].classList.toggle('on', k === m); });
@@ -15118,7 +15150,7 @@ function initExchangePanel(){
     window._xSetMode = setMode;
     /* flow helpers: position first, then the duty calendar, then the substitute table */
     window._xFlowHasPos = ()=>{ const tS = document.getElementById('exchangeTable'), pS = document.getElementById('exchangePos'), tmS = document.getElementById('exchangeTeam'); return !!(tS && pS && tS.value && pS.value && (isThMrTable(tS.value) || (tmS && tmS.value !== '') || !!sbParse(pS.value))); };
-    window._xIsUfnFlow = ()=> window._xMode === 'sp' && (window._spPreType === 'UFN' || window._spPreType === 'Festival');   /* UFN + Festival: position -> duty calendar -> substitute */
+    window._xIsUfnFlow = ()=> window._xMode === 'sp' && !!window._spPreType;   /* UFN + Festival: position -> duty calendar -> substitute */
     window._xFlowLabel = ()=>{ if(confirmBtn && (window._xMode === 'ex' || window._xMode === 'cl' || window._xIsUfnFlow())) confirmBtn.textContent = window._xFlowHasPos() ? '\uD83D\uDCC5 Select date' : '\uD83D\uDCCD Select position'; };
     window._xRunMode = ()=>{ const b = modeBtn[window._xMode]; if(!b) return; window._xConfirm = true; try{ b.click(); } finally { window._xConfirm = false; } };
     window._xFlowStart = ()=>{
@@ -15325,7 +15357,7 @@ function initExchangePanel(){
       }
       if(special){
         { /* Festival: several separately picked days (calendar multi-select) */
-          const fd = (window._spType === 'Festival' && window._festDays) ? window._festDays.slice() : [];
+          const fd = (window._spType !== 'UFN' && window._festDays) ? window._festDays.slice() : [];
           if(fd.length > 1){
             let n = 0, skip = 0;
             window._exBatch = true;
@@ -15334,15 +15366,15 @@ function initExchangePanel(){
                 const rr = exchangeResolve(k);
                 if(!rr || (!rr.thmr && rr.shift === 'Off') || !rr.who || rr.who === '-'){ skip++; return; }
                 if(k === today){ const w = exchangeShiftWindow(k, rr.team, ''); if(w && w.end <= Date.now()){ skip++; return; } }
-                const pe = { table:rr.table, pos:rr.pos, team:rr.team, subName:sub, nightHalf:'', special:true, spType:'Festival', vacant:!sub, who:rr.who };
+                const pe = { table:rr.table, pos:rr.pos, team:rr.team, subName:sub, nightHalf:'', special:true, spType:window._spType, vacant:!sub, who:rr.who };
                 exPutEntry(k, pe); exVacateMovedCell(k, pe); n++;
               });
             } finally { window._exBatch = false; }
             window._festDays = [];
             if(!n){ alert('No duty day left to add for the selected position.'); return; }
             saveExchangesData(EXCHANGES);
-            try{ auditLog('el-add', 'Festival ' + fd.join(', ') + ' (' + n + ' duty days) \u00B7 ' + r.pos + ' \u00B7 ' + (r.who || '') + (sub ? ' \u2192 ' + sub : ' \u00B7 vacant')); }catch(e){}
-            window._spRangeMsg = 'Festival added: ' + n + ' duty day' + (n > 1 ? 's' : '') + (skip ? ' (' + skip + ' skipped)' : '');
+            try{ auditLog('el-add', window._spType + ' ' + fd.join(', ') + ' (' + n + ' duty days) \u00B7 ' + r.pos + ' \u00B7 ' + (r.who || '') + (sub ? ' \u2192 ' + sub : ' \u00B7 vacant')); }catch(e){}
+            window._spRangeMsg = window._spType + ' added: ' + n + ' duty day' + (n > 1 ? 's' : '') + (skip ? ' (' + skip + ' skipped)' : '');
             subInput.value = '';
             afterChange();
             return;
@@ -15459,15 +15491,17 @@ function initExchangePanel(){
               if(r.dateKey < today){ alert('A past date cannot be used.'); return; }
             } else if(!dateChecks()) return;
           }
-          const _nFd = (type === 'Festival' && window._festDays) ? window._festDays.length : 0;
-          const lab = _nFd > 1 ? ('Festival \u00D7 ' + _nFd + ' days') : type;
+          const _nFd = (type !== 'UFN' && window._festDays) ? window._festDays.length : 0;
+          const lab = _nFd > 1 ? (type + ' \u00D7 ' + _nFd + ' days') : type;
           document.getElementById('clChooseSub').textContent = lab + ' + Substitute';
           document.getElementById('clChooseVacant').textContent = lab + ' + Position left vacant';
           if(_m === 'request'){
             const _to = ((document.getElementById('exchangeDateTo') || {}).value || '');
             const _dTo = (_to && _to > r.dateKey) ? _to : '';
             if(confirm('Send a ' + lab + ' request for ' + r.dateKey + (_dTo ? ' \u2192 ' + _dTo : '') + ' (' + r.pos + ') to the admin?\n\nThe admin decides whether somebody covers it or the position stays vacant.')){
-              if(exReqSubmit({ kind:'special', spType:type, r:r, subName:'', vacant:true, dateTo:_dTo }) && window._xDone) window._xDone('Request sent');
+              const _list = (window._festDays && window._festDays.length > 1) ? window._festDays.slice() : null;
+              if(_list){ window._festDays = []; let _n = 0; _list.forEach(k=>{ const rr = exchangeResolve(k); if(rr && exReqSubmit({ kind:'special', spType:type, r:rr, subName:'', vacant:true })) _n++; }); if(window._xDone) window._xDone(_n + ' request(s) sent'); }
+              else if(exReqSubmit({ kind:'special', spType:type, r:r, subName:'', vacant:true, dateTo:_dTo }) && window._xDone) window._xDone('Request sent');
             }
             return;
           }
@@ -15505,7 +15539,7 @@ function initExchangePanel(){
           window._spPicking = false;
           window._spPreType = b.getAttribute('data-sp');
           if(window._xSetMode) window._xSetMode('sp');   /* type chosen -> date / position fields appear */
-          if((window._spPreType === 'UFN' || window._spPreType === 'Festival') && window._xFlowStart) window._xFlowStart();   /* UFN: position -> date popup -> substitute */
+          if(window._xFlowStart) window._xFlowStart();   /* UFN: position -> date popup -> substitute */
           return;
         }
         if(window._spAfterType) window._spAfterType(b.getAttribute('data-sp'));
@@ -19803,7 +19837,7 @@ initAdminNotepad();
     const pills = document.getElementById('flowPills'); if(!pills) return;
     window.flowPillShow = function(id){
       pills.querySelectorAll('[data-fl]').forEach(b=> b.classList.toggle('on', b.getAttribute('data-fl') === id));
-      ['flPaneFlow','flPaneRcc','flPaneAcc'].forEach(pid=>{ const el = document.getElementById(pid); if(el) el.classList.toggle('fl-on', pid === id); });
+      ['flPaneFlow','flPaneRcc','flPaneAcc','flPaneBomb'].forEach(pid=>{ const el = document.getElementById(pid); if(el) el.classList.toggle('fl-on', pid === id); });
     };
     pills.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-fl]'); if(b) window.flowPillShow(b.getAttribute('data-fl')); });
   })();
@@ -27093,6 +27127,140 @@ window.HSIA_APP_SIM = { mount: mount };
   chip.addEventListener('click',function(){ show(panel.style.display==='none'); });
   row.addEventListener('click',function(e){ if(e.target.closest('.picker-btn')){ label(); show(false); } });
   label(); show(saved()===null);
+})();
+</script>
+<style>
+#bmDesk{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),#8d897f;padding:10px 7px;border-radius:8px}
+#bmPaper{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(172deg,transparent 62%,rgba(0,0,0,.07) 70%,rgba(255,255,255,.5) 73%,transparent 82%),linear-gradient(115deg,#d9d8d6,#f4f3f0 35%,#eeede9 70%,#d6d5d2);color:#222;aspect-ratio:210/297;padding:9% 5% 4%;box-shadow:2px 5px 14px rgba(0,0,0,.55);transform:rotate(-.35deg);font-family:"Times New Roman",Tinos,serif}
+#bmPaper h3{text-align:center;text-decoration:underline;font-size:clamp(14px,4.4vw,22px);margin:0 0 6%;color:#222}
+#bmPaper table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(10.5px,2.8vw,16px)}
+#bmPaper td,#bmPaper th{border:1px solid #555;padding:0 2px;height:25px;font-weight:400;color:#222;background:none;text-align:left;text-transform:none;letter-spacing:0}
+#bmPaper th{text-align:center}
+#bmPaper input{all:unset;box-sizing:border-box;width:100%;min-width:0;text-align:center;font:inherit}
+#bmPaper input.bm-ink{font:700 1.25em Caveat,"Segoe Print",cursive;color:#1b2a6b}
+#bmPaper input.bm-name{touch-action:manipulation;user-select:none;cursor:pointer}
+#bmPaper input:focus{background:#fff3a0}
+#bmPaper .bm-f{display:flex;align-items:center;gap:2px}
+#bmPaper .bm-b{cursor:pointer;flex:none;font-size:.85em}
+#bmPaper .bm-tick{display:inline-block;width:13px;cursor:pointer;color:#1b2a6b;font-weight:700}
+.bm-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.bm-bar button,.bm-bar label,#bmDlg button,#bmDlg a{border:0;border-radius:99px;padding:8px 14px;background:#d8dade;color:#111;font:700 13px system-ui;cursor:pointer;text-decoration:none}
+.bm-bar [hidden]{display:none}
+#bmDlg{border-radius:14px;max-width:88vw}#bmDlg textarea{width:72vw;max-width:420px;height:130px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap">
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, body=$('bmBody'); if(!body) return;
+  var TK='hsia_bombFormV1', FK='hsia_bombFillV1', editing=false;
+  var MSG="This is Area Control, HSIA. We have received a bomb threat / sabotage information regarding [flight / location] at [time]. My name is [name]. Please take necessary action.";
+  function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+  function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  var DEF=[["Fire", "8111"], ["PIC", ""], ["ACC", "601121 / 601114"], ["M/OPS", "01894902000"], ["Chairman", "01894900000"], ["D/ATM", "01894903100"], ["M/FSR", "01894901000"], ["M/ATM", "01894903000"], ["M/S", "01894904000"], ["D/FSR", "41091012"], ["D/CNS-1", "01894903200"], ["NSI", "8901160"], ["DD(F)", "01894902311"], ["Exchange", "8901904-18 / 4002"], ["PCR", "01320020504"], ["BIMAN (OPS)", "01777715570"], ["Concerned A/R", ""], ["Army", "01769012084"], ["BAF", "01769905275"], ["SRB", "01777720029"], ["Health", "01799430033"], ["DSO", "01894904426"], ["D/AVSEC, HQ", "01894904100"], ["D/ATM: SATO", "01894908900"], ["ED, HSIA", "01894908010"], ["Army HQ (DMO)", "01769012100"], ["GSO-2", "01769012090"]];
+  /* rows saved earlier with a blank number get the number from the printed sheet */
+  function withNumbers(t){ return t.map(function(r){ var d=DEF.filter(function(x){return x[0]===r[0]})[0]; return [r[0], r[1]||(d?d[1]:'')] }) }
+  var T=withNumbers(load(TK,DEF)), F=load(FK,{});
+  if(!F._t || Date.now()-F._t>432e5) F={};
+  function saveF(){F._t=Date.now(); store(FK,F)}
+  function saveT(){store(TK,T); if(typeof pushSarToFirebaseDebounced==='function') pushSarToFirebaseDebounced('bombForm');}
+  function fill(n){return F[n]||(F[n]={})}
+  function inp(v,ink,ro,fn){var x=document.createElement('input'); x.value=v||''; if(ink)x.className='bm-ink'; x.readOnly=ro; x.oninput=function(){fn(x.value)}; return x}
+  function btn(t,fn){var b=document.createElement('span'); b.className='bm-b'; b.textContent=t; b.onclick=fn; return b}
+  function draw(){
+    body.innerHTML='';
+    T.forEach(function(r,i){
+      var tr=body.insertRow(), c=[0,1,2,3].map(function(){return tr.insertCell()}), f=F[r[0]]||{};
+      var tick=btn(f.k?'✓':'',function(){ if(editing) return;var o=fill(r[0]); o.k=!o.k; saveF(); draw()}); tick.className='bm-tick';
+      var a=document.createElement('div'); a.className='bm-f';
+      var nm=inp(r[0],false,!editing,function(v){r[0]=v}); nm.style.textAlign='left';
+      if(!editing){ var n=0, tm; nm.classList.add('bm-name'); nm.onclick=function(){ n++; clearTimeout(tm); tm=setTimeout(function(){ var k=n; n=0; if(k===2) call(r); else if(k>=3) tick.onclick(); },350); }; }
+      a.append(tick,nm); c[0].append(a);
+      var b=document.createElement('div'); b.className='bm-f';
+      b.append(inp(r[1],false,!editing,function(v){r[1]=v}), editing?btn('✕',function(){if(confirm('Delete '+r[0]+'?')){T.splice(i,1);draw()}}):'');
+      c[1].append(b);
+      var t=inp(f.t,true,false,function(v){fill(r[0]).t=v;saveF()}); t.inputMode='numeric';
+      t.ondblclick=function(){t.value=new Date().toTimeString().slice(0,5).replace(':',''); t.oninput()};
+      c[2].append(t); c[3].append(inp(f.r,true,false,function(v){fill(r[0]).r=v;saveF()}));
+    });
+  }
+  function call(r){
+    var d=$('bmDlg'), a=d.querySelector('a'), num=r[1].split(/\/|-/)[0].trim();
+    d.querySelector('b').textContent=r[0]+' কে বলবেন:'; d.querySelector('textarea').value=MSG;
+    a.href='tel:'+num; a.style.display=num?'':'none'; d.showModal();
+  }
+  $('bmDlg').querySelector('button').onclick=function(){$('bmDlg').close()};
+  $('bmEdit').onclick=function(){
+    if(!editing && !requireRosterAuth()) return;
+    if(editing) saveT();
+    editing=!editing; this.textContent=editing?'Save':'Admin edit';
+    $('bmAdd').hidden=$('bmImp').hidden=!editing; draw();
+  };
+  $('bmAdd').onclick=function(){T.push(['','']);draw()};
+  $('bmImp').querySelector('input').onchange=function(){
+    var f=this.files[0]; if(!f) return;
+    f.text().then(function(x){var d=JSON.parse(x); if(!Array.isArray(d.rows)) throw 0; T=d.rows.map(function(r){return [String(r[0]||''),String(r[1]||'')]}); saveT(); draw()}).catch(function(){alert('This file could not be read.')});
+    this.value='';
+  };
+  function makePdf(cv){
+    var jpg=atob(cv.toDataURL('image/jpeg',0.95).split(',')[1]), W=595, H=842;
+    var k=Math.min(W/cv.width,H/cv.height), w=(cv.width*k).toFixed(2), h=(cv.height*k).toFixed(2);
+    var draw='q '+w+' 0 0 '+h+' '+((W-w)/2).toFixed(2)+' '+(H-h).toFixed(2)+' cm /I Do Q';
+    var obj=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',
+      '<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+W+' '+H+']/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>',
+      '<</Type/XObject/Subtype/Image/Width '+cv.width+'/Height '+cv.height+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>\nstream\n'+jpg+'\nendstream',
+      '<</Length '+draw.length+'>>\nstream\n'+draw+'\nendstream'];
+    var out='%PDF-1.4\n', at=[];
+    obj.forEach(function(o,i){at.push(out.length); out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+    var x=out.length; out+='xref\n0 6\n0000000000 65535 f \n'+at.map(function(a){return ('000000000'+a).slice(-10)+' 00000 n \n'}).join('')+'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF';
+    var u=new Uint8Array(out.length); for(var i=0;i<out.length;i++) u[i]=out.charCodeAt(i)&255;
+    return new Blob([u],{type:'application/pdf'});
+  }
+  /* SutonnyMJ: the font and the Unicode->Bijoy converter stay in forms/blank.js (loaded only when BOMB is used) */
+  var smjP=null;
+  function loadSmj(){
+    if(!smjP) smjP=new Promise(function(res){
+      if(window.hsiaSMJ) return res();
+      var sc=document.createElement('script'); sc.src='forms/blank.js?v=smj1';
+      sc.onload=res; sc.onerror=function(){sc.remove(); smjP=null; res()}; document.head.appendChild(sc);
+    }).then(function(){
+      var m=window.hsiaSMJ; if(!m) return false;
+      if(!$('xfSmjFace')){var st=document.createElement('style'); st.id='xfSmjFace'; st.textContent=m.faceCss; document.head.appendChild(st)}
+      return Promise.race([document.fonts.load('12pt SutonnyMJ','Avwg'), new Promise(function(r){setTimeout(r,2500)})]).then(function(){return true},function(){return true});
+    });
+    return smjP;
+  }
+  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('[data-fl="flPaneBomb"]')) loadSmj(); });
+  /* Bangla runs go to Bijoy + SutonnyMJ; English and digits keep the Times font */
+  function drawText(g,text,cx,y,max){
+    var m=window.hsiaSMJ;
+    var parts=String(text).split(/([\u0980-\u09FF\u200c\u200d]+(?: +[\u0980-\u09FF\u200c\u200d]+)*)/).map(function(t,i){
+      if(i%2 && m) return {t:m.toBijoy(t.replace(/([^\u09a1\u09a2\u09af])\u09bc/g,'$1')).replace(/\u203a\u0062/g,'\u0161'), f:'18px SutonnyMJ'};
+      return {t:t, f:'17px "Times New Roman", serif'};
+    }).filter(function(q){return q.t});
+    var w=parts.reduce(function(a,q){g.font=q.f; q.w=g.measureText(q.t).width; return a+q.w},0), k=Math.min(1,max/(w||1));
+    g.save(); g.translate(cx-w*k/2,y); g.scale(k,1); g.textAlign='left'; var x=0;
+    parts.forEach(function(q){g.font=q.f; g.fillText(q.t,x,0); x+=q.w}); g.restore();
+  }
+  $('bmPdf').onclick=function(){
+    loadSmj().then(function(ok){
+      if(!ok) alert('forms/blank.js did not load, so Bangla text is not in SutonnyMJ. Check your internet and try again.');
+      exportPdf();
+    });
+  };
+  function exportPdf(){
+    var cv=document.createElement('canvas'), h=Math.max(1170,170+T.length*30); cv.width=1654; cv.height=h*2;
+    var g=cv.getContext('2d'); g.scale(2,2); g.fillStyle='#fff'; g.fillRect(0,0,827,h); g.fillStyle=g.strokeStyle='#111'; g.textAlign='center';
+    g.font='bold 22px serif'; g.fillText('SABOTAGE OF BOMB THREAT',413,70); g.fillRect(260,76,307,1.5);
+    var X=[60,240,510,635,767];
+    function row(a,y,ink){a.forEach(function(v,k){g.strokeRect(X[k],y,X[k+1]-X[k],30); g.fillStyle=ink&&k>1?'#1b2a6b':'#111'; drawText(g,v||'',(X[k]+X[k+1])/2,y+21,X[k+1]-X[k]-8)})}
+    row(['Person Informed','Contact NO.','Time to Inform','Remarks'],100);
+    T.forEach(function(r,i){var f=F[r[0]]||{}; row([(f.k?'✓ ':'')+r[0],r[1],f.t,f.r],130+i*30,true)});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(makePdf(cv)); a.download='bomb_threat.pdf'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  window.sarSyncGet=window.sarSyncGet||{}; window.sarSyncApply=window.sarSyncApply||{};
+  window.sarSyncGet.bombForm=function(){return JSON.stringify(T)};
+  window.sarSyncApply.bombForm=function(j){if(editing) return; try{var d=JSON.parse(j); if(Array.isArray(d)){T=withNumbers(d);store(TK,T);draw()}}catch(e){}};
+  draw();
 })();
 </script>
 </body></html>
