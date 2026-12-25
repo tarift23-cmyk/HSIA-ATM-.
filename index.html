@@ -687,6 +687,13 @@
     background:linear-gradient(135deg, var(--gold), var(--gold-soft)); color:#1B2130; border-color:var(--gold);
   }
 
+  /* round team buttons */
+  .picker-row{justify-content:space-between; align-items:center; gap:4px; padding:5px 2px;}
+  .picker-row .picker-btn{flex:0 0 44px; height:44px; padding:0; border-radius:50%; display:flex; align-items:center; justify-content:center; box-sizing:border-box; font-size:16px;}
+  .picker-row .picker-btn.pk-other{font-size:10px;}
+  .picker-row .picker-btn.active{border-color:transparent; box-shadow:0 0 0 3px var(--panel), 0 0 0 5px var(--gold-soft);}
+  .picker-row .picker-btn.pk-other.active{background:transparent; color:var(--text); box-shadow:0 0 0 3px var(--panel), 0 0 0 5px var(--muted);}
+
   .board{
     background:linear-gradient(180deg, var(--panel-2), var(--panel));
     border:1px solid var(--border);
@@ -3183,19 +3190,25 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
 </script>
 
 
-  <div class="picker">
-    <div class="picker-title">Select your team</div>
-    <div class="picker-row" id="pickerRow"></div>
-  </div>
-
   <div class="board">
     <div class="lamps" id="lamps"></div>
 
     <div class="duty-ticker nested" id="dutyTicker">
-      <div class="duty-ticker-title">WHO'S ON DUTY RIGHT NOW</div>
+      <div class="duty-head">
+        <div class="duty-ticker-title">WHO'S ON DUTY RIGHT NOW</div>
+        <button type="button" id="myTeamChip" aria-expanded="false">Select shift ✎</button>
+      </div>
+      <div id="myTeamPanel" style="display:none">
+        <div class="picker-title">Select your team</div>
+        <div class="picker-row" id="pickerRow"></div>
+      </div>
       <div class="duty-ticker-row" id="dutyTickerRow"></div>
       <button class="duty-ticker-recenter show" id="dutyTickerRecenter" type="button"><span class="rdot"></span>Now</button>
     </div>
+    <div class="week">
+    <div class="week-title" id="weekTitle"></div>
+    <div class="week-row" id="weekRow"></div>
+  </div>
   </div>
 
 <script>
@@ -3206,7 +3219,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
     var T = ['A','B','C','D','E'], BASE = ['Night','Off','Off','Afternoon','Morning'], REF = Date.UTC(2026,7,1), OFF = 6*3600*1000;
     var you = 0; try{ var sv = localStorage.getItem('dutyBoardMyTeamIndex'); if(sv !== null && !isNaN(parseInt(sv))) you = parseInt(sv); }catch(e){}
     var pr = document.getElementById('pickerRow'), lr = document.getElementById('lamps');
-    if(pr && !pr.children.length) pr.innerHTML = T.map(function(t,i){ return '<div class="picker-btn' + (i === you ? ' active' : '') + '">' + t + '</div>'; }).join('') + '<div class="picker-btn' + (you >= 5 ? ' active' : '') + '" style="flex:1.7">Other</div>';
+    if(pr && !pr.children.length) pr.innerHTML = T.map(function(t,i){ return '<div class="picker-btn' + (i === you ? ' active' : '') + '">' + t + '</div>'; }).join('') + '<div class="picker-btn pk-other' + (you >= 5 ? ' active' : '') + '">Other</div>';
     if(lr && !lr.children.length) lr.innerHTML = T.map(function(t,i){ return '<div class="lamp">' + (i === you ? '<div class="you">YOU</div>' : '') + '<div class="bulb" id="bulb-' + i + '">' + t + '</div><div class="lamp-label">Team ' + t + '</div><div class="lamp-shift" id="lampshift-' + i + '"></div></div>'; }).join('');
     function ms(y,m,d,h,mi){ return Date.UTC(y,m,d,h,mi) - OFF; }
     function shiftFor(i,y,m,d){ return BASE[((Math.round((Date.UTC(y,m,d) - REF) / 864e5) - i) % 5 + 5) % 5]; }
@@ -3244,10 +3257,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
 })();
 </script>
 
-  <div class="week">
-    <div class="week-title" id="weekTitle"></div>
-    <div class="week-row" id="weekRow"></div>
-  </div>
+  
 
   <div class="cal">
     <div class="cal-head">
@@ -3261,13 +3271,14 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
 
   <div class="allcal" id="allcalCard">
     <div class="collapse-head" id="allcalHead">
-      <div class="allcal-title">All teams — <span id="allCalMonthLabel"></span></div>
-      <div id="allcalNav" style="display:none;gap:6px;margin-left:auto;margin-right:6px;" onclick="event.stopPropagation()">
+      <div class="allcal-title">All Shift — <span id="allCalMonthLabel"></span></div>
+      <div id="allcalNav" style="display:flex;flex:none;gap:6px;margin-left:auto;margin-right:6px;" onclick="event.stopPropagation()">
         <div class="cal-nav" onclick="document.getElementById('prevMonth').click()">‹</div>
         <div class="cal-nav" onclick="document.getElementById('nextMonth').click()">›</div>
       </div>
       <div class="collapse-toggle" id="allcalToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
     </div>
+      <div class="cal-jump" id="allcalJump" style="display:none;" onclick="document.getElementById('calJump').click()">Jump back to this month</div>
     <div class="collapse-body" id="allcalBody">
       <div class="mini-wrap" id="allCalWrap"></div>
     </div>
@@ -4726,6 +4737,9 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
         <button class="target-btn" data-target="afternoon"><span class="target-dot" id="dotAfternoon" style="background: rgb(0, 235, 85);"></span><span id="labelAfternoon">বিকাল</span></button>
         <button class="target-btn" data-target="night"><span class="target-dot" id="dotNight" style="background: rgb(245, 66, 73);"></span><span id="labelNight">রাত</span></button>
       </div>
+      <button type="button" id="moreColorsBtn" class="fr-dbimport" style="width:100%;margin-top:10px;" aria-expanded="false">＋ More color settings</button>
+      <div id="moreColorsBox" style="display:none;margin-top:8px;"></div>
+      <div class="reset-link" id="resetColors">ডিফল্ট কালারে ফিরে যান</div>
       <div class="wheel-area">
         <div class="wheel" id="colorWheel"><div class="wheel-knob" id="wheelKnob" style="left: 90px; top: 75px;"></div></div>
         <div class="wheel-side">
@@ -4748,7 +4762,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
           <div class="n2-btn" data-n2="0">১ দিন</div>
         </div>
       </div>
-      <div class="reset-link" id="resetColors">ডিফল্ট কালারে ফিরে যান</div>
+      
 
       <div id="dkScaleBox">
         <div class="fr-ocrsection-head" style="margin-bottom:8px; margin-top:14px;">🖥️ ডেক্সটপ মোড স্কেল</div>
@@ -12011,7 +12025,8 @@ function renderRosterTable(tbodyId, data, onChange, onRemove, tableKey){
       const _subTxt = ex ? String(ex.subName || '').trim() : '';
       const _half = (ex && ex.nightHalf) ? String(ex.nightHalf) : '';
       const _split = !!(ex && _half && (ex.special || ex.vacant || ex.cl || _subTxt));
-      const cellClassName = !ex ? '' : ex.special ? 'roster-sp-cell'
+      const _trn = !!(ex && ex.special && ex.spType === 'Training');
+    const cellClassName = !ex ? '' : ex.special ? (_trn ? 'roster-sp-cell roster-sp-cell-training' : 'roster-sp-cell')
         : ex.vacant ? (ex.moved ? 'roster-vacant-cell roster-moved-cell' : 'roster-vacant-cell')
         : ex.cl ? 'roster-vacant-cell'
         : _subTxt ? 'roster-exchange-cell'
@@ -12023,7 +12038,7 @@ function renderRosterTable(tbodyId, data, onChange, onRemove, tableKey){
       const tagHtml = (!ex || ex.vacant || ex.special || ex.nightHalf) ? '' : ex.cl ? '<span class="roster-name-tag roster-tag-cl">CL</span>' : ((ex.subName || '').trim() ? '<span class="roster-name-tag roster-tag-xch">🔄</span>' : '');
       const cellClass = cellClassName ? ` class="${cellClassName}${noSub ? ' roster-nosub' : ''}${tagHtml ? ' roster-has-tag' : ''}"` : '';
       const halfTag = ex && ex.nightHalf === '1' ? ' (1st Night)' : ex && ex.nightHalf === '2' ? ' (2nd Night)' : '';
-      const badgeClassName = !ex ? '' : ex.special ? 'roster-sp-badge'
+      const badgeClassName = !ex ? '' : ex.special ? (_trn ? 'roster-sp-badge roster-sp-training' : 'roster-sp-badge')
         : ex.vacant ? (ex.moved ? 'roster-vacant-badge roster-moved-badge' : 'roster-vacant-badge')
         : ex.nightHalf === '1' ? 'roster-exchange-badge-night1'
         : ex.nightHalf === '2' ? 'roster-exchange-badge-night2'
@@ -12038,7 +12053,7 @@ function renderRosterTable(tbodyId, data, onChange, onRemove, tableKey){
           : ex.special ? subEsc + ' · ' + exSpShort(ex.spType)
           : ex.cl ? 'CL · ' + subEsc
           : '🔄 ' + subEsc;
-        const _mainCls = ex.special ? 'rsp-sp' : (ex.vacant && ex.moved) ? 'rsp-cl rsp-mv' : (ex.vacant || ex.cl) ? 'rsp-cl' : 'rsp-ex';
+        const _mainCls = ex.special ? (_trn ? 'rsp-sp rsp-training' : 'rsp-sp') : (ex.vacant && ex.moved) ? 'rsp-cl rsp-mv' : (ex.vacant || ex.cl) ? 'rsp-cl' : 'rsp-ex';
         _pill = `<div class="roster-split-pill" title="Original: ${origTitle}${halfTag} → ${_mainTxt.replace(/"/g,'&quot;')}"><span class="rsp-main ${_mainCls}">${_mainTxt}</span><span class="rsp-half ${_half === '1' ? 'rsp-h1' : 'rsp-h2'}">${_half === '1' ? '1st' : '2nd'}</span></div>`;
       }
       const badge = !ex ? '' : (viaEsc ? `<div class="roster-chain-old">${viaEsc}</div>` : '') + (_split ? _pill : `<div class="${badgeClassName}" title="Original: ${origTitle}${halfTag}">${badgeText}</div>`);
@@ -15856,9 +15871,8 @@ function buildPicker(){
   });
   /* "Other" = people outside the shift rotation (index TEAMS.length; not a roster team) */
   const ob = document.createElement('div');
-  ob.className = 'picker-btn' + (YOU_INDEX >= TEAMS.length ? ' active' : '');
+  ob.className = 'picker-btn pk-other' + (YOU_INDEX >= TEAMS.length ? ' active' : '');
   ob.textContent = 'Other';
-  ob.style.flex = '1.7';
   ob.addEventListener('click', ()=>{
     YOU_INDEX = TEAMS.length;
     try{ localStorage.setItem(TEAM_KEY, String(YOU_INDEX)); }catch(e){}
@@ -15954,12 +15968,13 @@ function buildCalendar(){
   document.getElementById('calBadge').textContent = TEAMS[YOU_INDEX] || '';
   document.getElementById('calBadge').style.display = other ? 'none' : '';
   document.getElementById('calGrid').parentNode.style.display = other ? 'none' : '';
-  document.getElementById('allcalNav').style.display = other ? 'flex' : 'none';   /* month arrows move here when the personal calendar is hidden */
+  
   document.getElementById('calMonthLabel').textContent = `${MONTHS[viewedM]} ${viewedY}`;
 
   const f = nowDhakaFields();
   const isCurrentMonth = (viewedY===f.y && viewedM===f.m);
   document.getElementById('calJump').style.display = isCurrentMonth ? 'none' : 'block';
+  { const j2 = document.getElementById('allcalJump'); if(j2) j2.style.display = isCurrentMonth ? 'none' : 'block'; }
 
   const grid = document.getElementById('calGrid');
   grid.innerHTML = '';
@@ -27008,6 +27023,76 @@ window.HSIA_APP_SIM = { mount: mount };
       if(card && card.classList.contains('air-editing') && !e.target.closest('.air-pen-btn')){ card.classList.remove('air-editing'); Array.prototype.forEach.call(card.querySelectorAll('.air-pen-btn'), function(x){ x.classList.remove('on'); }); }
     }
   }, true);
+})();
+</script>
+<style>
+/* Training is red (other leave types stay orange) */
+.roster-sp-cell.roster-sp-cell-training{ background:rgba(245,34,45,0.2); box-shadow:inset 0 0 0 2px #f5222d, 0 0 16px rgba(245,34,45,0.85); animation:none; }
+.roster-sp-badge.roster-sp-training, .rsp-sp.rsp-training{ color:#fff; background:#f5222d; }
+.roster-sp-badge.roster-sp-training{ box-shadow:0 0 12px rgba(245,34,45,0.85); }
+.roster-sp-cell.roster-sp-cell-training .roster-name-input{ text-decoration-color:rgba(245,34,45,0.9); }
+</style>
+<script>
+/* user-chosen tag colours (per device). Only a colour the person picked overrides the built-in style. */
+(function(){
+  var KEY='dutyBoardTagColors';
+  var T=[['xch','Exchange','#ffb020','.rsp-ex,.roster-exchange-badge,.roster-tag-xch','.roster-exchange-cell'],
+    ['cl','CL / Vacant','#e5142f','.rsp-cl:not(.rsp-mv),.roster-vacant-badge:not(.roster-moved-badge),.roster-tag-cl','.roster-vacant-cell:not(.roster-moved-cell)'],
+    ['tr','Training','#f5222d','.rsp-sp.rsp-training,.roster-sp-badge.roster-sp-training','.roster-sp-cell.roster-sp-cell-training'],
+    ['oth','অন্যান্য ছুটি','#ff6a00','.rsp-sp:not(.rsp-training),.roster-sp-badge:not(.roster-sp-training)','.roster-sp-cell:not(.roster-sp-cell-training)'],
+    ['n1','1st Night','#409cff','.rsp-h1,.roster-exchange-badge-night1','.roster-exchange-cell-night1'],
+    ['n2','2nd Night','#b066ff','.rsp-h2,.roster-exchange-badge-night2','.roster-exchange-cell-night2']];
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+  var st=document.createElement('style'); document.head.appendChild(st);
+  function apply(){
+    var c=load(), css='';
+    T.forEach(function(t){
+      var v=c[t[0]]; if(!/^#[0-9a-f]{6}$/i.test(v||'')) return;
+      var n=parseInt(v.slice(1),16), lum=0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255);
+      css+=t[3]+'{background:'+v+'!important;color:'+(lum>150?'#14161c':'#fff')+'!important;box-shadow:none!important}';
+      css+=t[4]+'{background:'+v+'33!important;box-shadow:inset 0 0 0 2px '+v+'!important;animation:none!important}';
+    });
+    st.textContent=css;
+  }
+  apply();
+  document.addEventListener('DOMContentLoaded',function(){
+    var box=document.getElementById('moreColorsBox'), btn=document.getElementById('moreColorsBtn'); if(!box||!btn) return;
+    function draw(){
+      var c=load();
+      box.innerHTML=T.map(function(t){ return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 2px;">'+t[1]+'<input type="color" data-k="'+t[0]+'" value="'+(c[t[0]]||t[2])+'" style="width:52px;height:32px;border:0;background:none;padding:0;"></label>'; }).join('');
+    }
+    draw();
+    btn.addEventListener('click',function(){ var open=box.style.display==='none'; box.style.display=open?'block':'none'; btn.setAttribute('aria-expanded',open); });
+    box.addEventListener('input',function(e){ var k=e.target.getAttribute('data-k'); if(!k) return; var c=load(); c[k]=e.target.value; try{ localStorage.setItem(KEY,JSON.stringify(c)); }catch(x){} apply(); });
+    var r=document.getElementById('resetColors');
+    if(r) r.addEventListener('click',function(){ try{ localStorage.removeItem(KEY); }catch(x){} apply(); draw(); });
+  });
+})();
+</script>
+<style>
+.duty-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.duty-head .duty-ticker-title{margin:0;text-align:left;font-size:10px;letter-spacing:.08em}
+#myTeamChip{flex:none;background:none;border:1px solid var(--border);border-radius:99px;color:var(--text);font:600 11px 'Space Grotesk',sans-serif;padding:6px 11px;cursor:pointer}
+.board .week{background:none;border:0;box-shadow:none;border-radius:0;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--border)}
+/* "Select shift": a light running round the border */
+@property --chipa{syntax:"<angle>";inherits:false;initial-value:0deg}
+#myTeamChip{position:relative;z-index:0;border:0}
+#myTeamChip::before{content:"";position:absolute;inset:-2px;border-radius:99px;z-index:-2;background:conic-gradient(from var(--chipa),var(--border) 0 70%,var(--text),var(--border));animation:chiprun 5s linear infinite}
+#myTeamChip::after{content:"";position:absolute;inset:0;border-radius:99px;background:var(--panel-2);z-index:-1}
+@keyframes chiprun{to{--chipa:360deg}}
+#myTeamPanel{border:1px solid var(--border);border-radius:14px;padding:10px 8px;margin-bottom:12px}
+</style>
+<script>
+/* "My team" chip: the picker stays closed once a team is chosen, and opens by itself until then */
+(function(){
+  var chip=document.getElementById('myTeamChip'), panel=document.getElementById('myTeamPanel'), row=document.getElementById('pickerRow');
+  if(!chip||!panel||!row) return;
+  function saved(){ try{ return localStorage.getItem('dutyBoardMyTeamIndex'); }catch(e){ return null; } }
+  function label(){ var v=saved(), t=v===null?'':(['A','B','C','D','E'][+v]||'Other'); chip.textContent='Select shift'+(t?': '+t:'')+' ✎'; }
+  function show(on){ panel.style.display=on?'block':'none'; chip.setAttribute('aria-expanded',on); }
+  chip.addEventListener('click',function(){ show(panel.style.display==='none'); });
+  row.addEventListener('click',function(e){ if(e.target.closest('.picker-btn')){ label(); show(false); } });
+  label(); show(saved()===null);
 })();
 </script>
 </body></html>
