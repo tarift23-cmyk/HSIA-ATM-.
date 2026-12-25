@@ -296,7 +296,7 @@ function route(){
     bar(''); if(ts) return screen('expired',function(m){ login(m,1); });
     return screen('gate',gate);
   }
-  if(!Pready){ bar(''); return screen('load',function(m){ m.innerHTML='<div class="card mut">Loading...</div>'; }); }
+  if(!Pready){ bar(''); var cs=U&&localStorage.getItem('HSIA_REG_ST_'+U.uid); if(cs){ show(false); cur=''; return; } return screen('load',function(m){ m.innerHTML='<div class="card mut">Loading...</div>'; }); }
   if(!P||v==='form'){ bar(P?statusHtml():''); return screen('form',form); }
   if(P.st==='draft'){ bar(statusHtml()); if(!R.querySelector('.ov')) rosterPick(function(sel){ finish(U.uid,sel); }); return show(true); }
   if(P.st==='approved'){
@@ -379,7 +379,7 @@ function attach(u){
   loadRole(u);
   if(!u||u.isAnonymous) return;
   clearDraft();
-  var r=ref('hsia_people/profiles/'+u.uid), h=function(s){ P=s.val(); window.__hsiaRegProfile=P||null; try{ if(window.hsiaMeAuthRefresh) setTimeout(window.hsiaMeAuthRefresh,0); }catch(e){} if(P) db.prof[u.uid]=P; Pready=true; route(); };
+  var r=ref('hsia_people/profiles/'+u.uid), h=function(s){ P=s.val(); window.__hsiaRegProfile=P||null; try{ if(window.hsiaMeAuthRefresh) setTimeout(window.hsiaMeAuthRefresh,0); }catch(e){} if(P) db.prof[u.uid]=P; if(P&&P.st){ try{ localStorage.setItem('HSIA_REG_ST_'+u.uid,P.st); }catch(e){} } Pready=true; route(); };
   r.on('value',h,function(){ P=null; Pready=true; route(); }); unsub=function(){ r.off('value',h); };
   loadPics(u.uid);
 }
