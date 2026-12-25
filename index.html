@@ -4345,10 +4345,10 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
             </div>
       <div class="fl-pane" id="flPaneBomb">
         <div id="bmDesk"><div id="bmPaper"><h3>SABOTAGE OF BOMB THREAT</h3>
-          <table><colgroup><col style="width:36%"><col style="width:31%"><col style="width:15%"><col style="width:18%"></colgroup>
-          <thead><tr><th>Person Informed</th><th>Contact NO.</th><th>Time to Inform</th><th>Remarks</th></tr></thead><tbody id="bmBody"></tbody></table>
+          <table><colgroup id="bmCg"></colgroup>
+          <thead><tr id="bmHead"></tr></thead><tbody id="bmBody"></tbody></table>
         </div></div>
-        <div class="bm-bar"><button type="button" id="bmPdf">PDF</button><button type="button" id="bmEdit">Admin edit</button><button type="button" id="bmAdd" hidden>+ Row</button></div>
+        <div class="bm-bar"><button type="button" id="bmPdf">PDF</button><button type="button" id="bmEdit" title="Edit" aria-label="Edit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" id="bmAdd" hidden>+ Row</button><button type="button" id="bmCol" hidden>+ Column</button></div>
         <dialog id="bmDlg"><b></b><p><textarea></textarea></p><a>📞 Call</a> <button type="button">Close</button></dialog>
       </div>
       <div class="fl-pane" id="flPaneAcc">
@@ -27158,29 +27158,42 @@ window.HSIA_APP_SIM = { mount: mount };
   function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
   var DEF=[["Fire", "8111"], ["PIC", ""], ["ACC", "601121 / 601114"], ["M/OPS", "01894902000"], ["Chairman", "01894900000"], ["D/ATM", "01894903100"], ["M/FSR", "01894901000"], ["M/ATM", "01894903000"], ["M/S", "01894904000"], ["D/FSR", "41091012"], ["D/CNS-1", "01894903200"], ["NSI", "8901160"], ["DD(F)", "01894902311"], ["Exchange", "8901904-18 / 4002"], ["PCR", "01320020504"], ["BIMAN (OPS)", "01777715570"], ["Concerned A/R", ""], ["Army", "01769012084"], ["BAF", "01769905275"], ["SRB", "01777720029"], ["Health", "01799430033"], ["DSO", "01894904426"], ["D/AVSEC, HQ", "01894904100"], ["D/ATM: SATO", "01894908900"], ["ED, HSIA", "01894908010"], ["Army HQ (DMO)", "01769012100"], ["GSO-2", "01769012090"]];
   /* rows saved earlier with a blank number get the number from the printed sheet */
-  function withNumbers(t){ return t.map(function(r){ var d=DEF.filter(function(x){return x[0]===r[0]})[0]; return [r[0], r[1]||(d?d[1]:'')] }) }
-  var T=withNumbers(load(TK,DEF)), F=load(FK,{});
+  function withNumbers(t){ return t.map(function(r){ var d=DEF.filter(function(x){return x[0]===r[0]})[0]; return [r[0], r[1]||(d?d[1]:'')].concat(r.slice(2)) }) }
+  var T=withNumbers(load(TK,DEF)), F=load(FK,{}), CK='hsia_bombColsV1', C=load(CK,[]), admin=false;
+  var BASE=['Person Informed','Contact NO.','Time to Inform','Remarks'], W=[180,270,125,132];
+  function widths(){ var w=W.concat(C.map(function(){return 120})), t=w.reduce(function(a,b){return a+b}); return w.map(function(x){return x/t}) }
   if(!F._t || Date.now()-F._t>432e5) F={};
   function saveF(){F._t=Date.now(); store(FK,F)}
-  function saveT(){store(TK,T); if(typeof pushSarToFirebaseDebounced==='function') pushSarToFirebaseDebounced('bombForm');}
+  function saveT(){store(TK,T); store(CK,C); if(typeof pushSarToFirebaseDebounced==='function') pushSarToFirebaseDebounced('bombForm');}
   function fill(n){return F[n]||(F[n]={})}
   function inp(v,ink,ro,fn){var x=document.createElement('input'); x.value=v||''; if(ink)x.className='bm-ink'; x.readOnly=ro; x.oninput=function(){fn(x.value)}; return x}
   function btn(t,fn){var b=document.createElement('span'); b.className='bm-b'; b.textContent=t; b.onclick=fn; return b}
   function draw(){
+    var ed=editing&&admin;
+    $('bmCg').innerHTML=widths().map(function(w){return '<col style="width:'+(w*100).toFixed(2)+'%">'}).join('');
+    var head=$('bmHead'); head.innerHTML='';
+    BASE.concat(C).forEach(function(h,i){
+      var th=document.createElement('th'), x=i-4;
+      if(i>3&&ed){ var d=document.createElement('div'); d.className='bm-f';
+        d.append(inp(h,false,false,function(v){C[x]=v}), btn('✕',function(){ if(!confirm('Delete column '+C[x]+'?')) return; C.splice(x,1); T.forEach(function(r){r.splice(x+2,1)}); draw() })); th.append(d) }
+      else th.textContent=h;
+      head.append(th);
+    });
     body.innerHTML='';
     T.forEach(function(r,i){
-      var tr=body.insertRow(), c=[0,1,2,3].map(function(){return tr.insertCell()}), f=F[r[0]]||{};
-      var tick=btn(f.k?'✓':'',function(){ if(editing) return;var o=fill(r[0]); o.k=!o.k; saveF(); draw()}); tick.className='bm-tick';
+      var tr=body.insertRow(), c=BASE.concat(C).map(function(){return tr.insertCell()}), f=F[r[0]]||{};
+      var tick=btn(f.k?'✓':'',function(){ var o=fill(r[0]); o.k=!o.k; saveF(); draw() }); tick.className='bm-tick';
       var a=document.createElement('div'); a.className='bm-f';
-      var nm=inp(r[0],false,!editing,function(v){r[0]=v}); nm.style.textAlign='left';
-      if(!editing){ var n=0, tm; nm.classList.add('bm-name'); nm.onclick=function(){ n++; clearTimeout(tm); tm=setTimeout(function(){ var k=n; n=0; if(k===2) call(r); else if(k>=3) tick.onclick(); },350); }; }
+      var nm=inp(r[0],false,!ed,function(v){r[0]=v}); nm.style.textAlign='left';
+      if(!ed){ var n=0, tm; nm.classList.add('bm-name'); nm.onclick=function(){ n++; clearTimeout(tm); tm=setTimeout(function(){ var k=n; n=0; if(k===2) call(r); else if(k>=3) tick.onclick(); },350); }; }
       a.append(tick,nm); c[0].append(a);
       var b=document.createElement('div'); b.className='bm-f';
-      b.append(inp(r[1],false,!editing,function(v){r[1]=v}), editing?btn('✕',function(){if(confirm('Delete '+r[0]+'?')){T.splice(i,1);draw()}}):'');
+      b.append(inp(r[1],false,!ed,function(v){r[1]=v}), ed?btn('✕',function(){ if(confirm('Delete row '+r[0]+'?')){T.splice(i,1);draw()} }):'');
       c[1].append(b);
-      var t=inp(f.t,true,false,function(v){fill(r[0]).t=v;saveF()}); t.inputMode='numeric';
-      t.ondblclick=function(){t.value=new Date().toTimeString().slice(0,5).replace(':',''); t.oninput()};
-      c[2].append(t); c[3].append(inp(f.r,true,false,function(v){fill(r[0]).r=v;saveF()}));
+      var t=inp(f.t,true,!editing,function(v){fill(r[0]).t=v;saveF()}); t.inputMode='numeric';
+      t.ondblclick=function(){ if(!editing) return; t.value=new Date().toTimeString().slice(0,5).replace(':',''); t.oninput() };
+      c[2].append(t); c[3].append(inp(f.r,true,!editing,function(v){fill(r[0]).r=v;saveF()}));
+      C.forEach(function(h,x){ c[4+x].append(inp(r[2+x],false,!ed,function(v){r[2+x]=v})) });
     });
   }
   function call(r){
@@ -27189,13 +27202,15 @@ window.HSIA_APP_SIM = { mount: mount };
     a.href='tel:'+num; a.style.display=num?'':'none'; d.showModal();
   }
   $('bmDlg').querySelector('button').onclick=function(){$('bmDlg').close()};
+  var PEN=$('bmEdit').innerHTML;
   $('bmEdit').onclick=function(){
-    if(!editing && !requireRosterAuth()) return;
-    if(editing) saveT();
-    editing=!editing; this.textContent=editing?'Save':'Admin edit';
-    $('bmAdd').hidden=!editing; draw();
+    if(!editing) admin=typeof rosterUnlocked!=='undefined' && !!rosterUnlocked;
+    else if(admin) saveT();
+    editing=!editing; this.innerHTML=editing?'✓ Save':PEN;
+    $('bmAdd').hidden=$('bmCol').hidden=!(editing&&admin); draw();
   };
   $('bmAdd').onclick=function(){T.push(['','']);draw()};
+  $('bmCol').onclick=function(){var h=prompt('Column name'); if(!h) return; C.push(h); draw()};
   function makePdf(cv){
     var jpg=atob(cv.toDataURL('image/jpeg',0.95).split(',')[1]), W=595, H=842;
     var k=Math.min(W/cv.width,H/cv.height), w=(cv.width*k).toFixed(2), h=(cv.height*k).toFixed(2);
@@ -27246,15 +27261,15 @@ window.HSIA_APP_SIM = { mount: mount };
     var cv=document.createElement('canvas'), h=Math.max(1170,170+T.length*30); cv.width=1654; cv.height=h*2;
     var g=cv.getContext('2d'); g.scale(2,2); g.fillStyle='#fff'; g.fillRect(0,0,827,h); g.fillStyle=g.strokeStyle='#111'; g.textAlign='center';
     g.font='bold 22px serif'; g.fillText('SABOTAGE OF BOMB THREAT',413,70); g.fillRect(260,76,307,1.5);
-    var X=[60,240,510,635,767];
-    function row(a,y,ink){a.forEach(function(v,k){g.strokeRect(X[k],y,X[k+1]-X[k],30); g.fillStyle=ink&&k>1?'#1b2a6b':'#111'; drawText(g,v||'',(X[k]+X[k+1])/2,y+21,X[k+1]-X[k]-8)})}
-    row(['Person Informed','Contact NO.','Time to Inform','Remarks'],100);
-    T.forEach(function(r,i){var f=F[r[0]]||{}; row([(f.k?'✓ ':'')+r[0],r[1],f.t,f.r],130+i*30,true)});
+    var X=[60]; widths().forEach(function(w){X.push(X[X.length-1]+w*707)});
+    function row(a,y,ink){a.forEach(function(v,k){g.strokeRect(X[k],y,X[k+1]-X[k],30); g.fillStyle=ink&&(k===2||k===3)?'#1b2a6b':'#111'; drawText(g,v||'',(X[k]+X[k+1])/2,y+21,X[k+1]-X[k]-8)})}
+    row(BASE.concat(C),100);
+    T.forEach(function(r,i){var f=F[r[0]]||{}; row([(f.k?'✓ ':'')+r[0],r[1],f.t,f.r].concat(C.map(function(h,x){return r[2+x]})),130+i*30,true)});
     var a=document.createElement('a'); a.href=URL.createObjectURL(makePdf(cv)); a.download='bomb_threat.pdf'; document.body.appendChild(a); a.click(); a.remove();
   };
   window.sarSyncGet=window.sarSyncGet||{}; window.sarSyncApply=window.sarSyncApply||{};
-  window.sarSyncGet.bombForm=function(){return JSON.stringify(T)};
-  window.sarSyncApply.bombForm=function(j){if(editing) return; try{var d=JSON.parse(j); if(Array.isArray(d)){T=withNumbers(d);store(TK,T);draw()}}catch(e){}};
+  window.sarSyncGet.bombForm=function(){return JSON.stringify({rows:T,cols:C})};
+  window.sarSyncApply.bombForm=function(j){ if(editing&&admin) return; try{ var d=JSON.parse(j), rows=Array.isArray(d)?d:d.rows; if(!Array.isArray(rows)) return; T=withNumbers(rows); C=d.cols||[]; store(TK,T); store(CK,C); if(!editing) draw() }catch(e){} };
   draw();
 })();
 </script>
