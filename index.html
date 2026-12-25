@@ -27116,6 +27116,13 @@ window.HSIA_APP_SIM = { mount: mount };
 @keyframes chiprun{to{--chipa:360deg}}
 #myTeamPanel{border:1px solid var(--border);border-radius:14px;padding:10px 8px;margin-bottom:12px}
 </style>
+<style>
+/* shift picker as a popup over a blurred page (panel is moved to <body>) */
+body>#myTeamPanel{position:fixed;inset:0;z-index:100000;margin:0;padding:20px;border:0;border-radius:0;box-sizing:border-box;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body>#myTeamPanel .picker-title,body>#myTeamPanel .picker-row{width:100%;max-width:360px;box-sizing:border-box;background:var(--panel-2);margin:0}
+body>#myTeamPanel .picker-title{padding:18px 14px 4px;border-radius:18px 18px 0 0;text-align:center}
+body>#myTeamPanel .picker-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:14px 14px 20px;border-radius:0 0 18px 18px}
+</style>
 <script>
 /* "My team" chip: the picker stays closed once a team is chosen, and opens by itself until then */
 (function(){
@@ -27123,7 +27130,9 @@ window.HSIA_APP_SIM = { mount: mount };
   if(!chip||!panel||!row) return;
   function saved(){ try{ return localStorage.getItem('dutyBoardMyTeamIndex'); }catch(e){ return null; } }
   function label(){ var v=saved(), t=v===null?'':(['A','B','C','D','E'][+v]||'Other'); chip.textContent='Select shift'+(t?': '+t:'')+' ✎'; }
-  function show(on){ panel.style.display=on?'block':'none'; chip.setAttribute('aria-expanded',on); }
+  document.body.appendChild(panel);
+  function show(on){ panel.style.display=on?'flex':'none'; chip.setAttribute('aria-expanded',on); document.body.style.overflow=on?'hidden':''; }
+  panel.addEventListener('click',function(e){ if(e.target===panel) show(false); });
   chip.addEventListener('click',function(){ show(panel.style.display==='none'); });
   row.addEventListener('click',function(e){ if(e.target.closest('.picker-btn')){ label(); show(false); } });
   label(); show(saved()===null);
