@@ -4348,7 +4348,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
           <table><colgroup><col style="width:36%"><col style="width:31%"><col style="width:15%"><col style="width:18%"></colgroup>
           <thead><tr><th>Person Informed</th><th>Contact NO.</th><th>Time to Inform</th><th>Remarks</th></tr></thead><tbody id="bmBody"></tbody></table>
         </div></div>
-        <div class="bm-bar"><button type="button" id="bmPdf">PDF</button><button type="button" id="bmEdit">Admin edit</button><button type="button" id="bmAdd" hidden>+ Row</button><label id="bmImp" hidden>Import numbers<input type="file" accept=".json" hidden></label></div>
+        <div class="bm-bar"><button type="button" id="bmPdf">PDF</button><button type="button" id="bmEdit">Admin edit</button><button type="button" id="bmAdd" hidden>+ Row</button></div>
         <dialog id="bmDlg"><b></b><p><textarea></textarea></p><a>📞 Call</a> <button type="button">Close</button></dialog>
       </div>
       <div class="fl-pane" id="flPaneAcc">
@@ -27144,7 +27144,7 @@ window.HSIA_APP_SIM = { mount: mount };
 #bmPaper .bm-b{cursor:pointer;flex:none;font-size:.85em}
 #bmPaper .bm-tick{display:inline-block;width:13px;cursor:pointer;color:#1b2a6b;font-weight:700}
 .bm-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
-.bm-bar button,.bm-bar label,#bmDlg button,#bmDlg a{border:0;border-radius:99px;padding:8px 14px;background:#d8dade;color:#111;font:700 13px system-ui;cursor:pointer;text-decoration:none}
+.bm-bar button,#bmDlg button,#bmDlg a{border:0;border-radius:99px;padding:8px 14px;background:#d8dade;color:#111;font:700 13px system-ui;cursor:pointer;text-decoration:none}
 .bm-bar [hidden]{display:none}
 #bmDlg{border-radius:14px;max-width:88vw}#bmDlg textarea{width:72vw;max-width:420px;height:130px}
 </style>
@@ -27193,14 +27193,9 @@ window.HSIA_APP_SIM = { mount: mount };
     if(!editing && !requireRosterAuth()) return;
     if(editing) saveT();
     editing=!editing; this.textContent=editing?'Save':'Admin edit';
-    $('bmAdd').hidden=$('bmImp').hidden=!editing; draw();
+    $('bmAdd').hidden=!editing; draw();
   };
   $('bmAdd').onclick=function(){T.push(['','']);draw()};
-  $('bmImp').querySelector('input').onchange=function(){
-    var f=this.files[0]; if(!f) return;
-    f.text().then(function(x){var d=JSON.parse(x); if(!Array.isArray(d.rows)) throw 0; T=d.rows.map(function(r){return [String(r[0]||''),String(r[1]||'')]}); saveT(); draw()}).catch(function(){alert('This file could not be read.')});
-    this.value='';
-  };
   function makePdf(cv){
     var jpg=atob(cv.toDataURL('image/jpeg',0.95).split(',')[1]), W=595, H=842;
     var k=Math.min(W/cv.width,H/cv.height), w=(cv.width*k).toFixed(2), h=(cv.height*k).toFixed(2);
