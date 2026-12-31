@@ -1703,6 +1703,7 @@ table.thg-table.ab-table td.ab-off{ opacity:.55; }
 table.thg-table.ab-table td.ab-live{ background:rgba(166,171,180,0.16); box-shadow:inset 0 0 0 1px var(--gold); }
 table.thg-table.ab-table th.ab-live{ background:linear-gradient(135deg, var(--gold), var(--gold-soft)); color:#1B2130; }
 table.thg-table.ab-table th.ab-live b{ color:#1B2130; }
+.ab-names{ display:block; width:100%; box-sizing:border-box; margin:6px 0; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; color:var(--text); font:12px 'Inter',sans-serif; padding:8px; resize:vertical; outline:none; } .ab-names:focus{ border-color:var(--gold); } .ab-span .ab-names{ max-width:260px; } .ab-span .ab-grp .ab-chips.row{ justify-content:flex-start; max-width:300px; flex-wrap:wrap; }
 .ab-add{ display:none; flex-wrap:wrap; gap:8px; margin-top:8px; }
 body.hsia-staff .ab-add{ display:flex; }
 .ab-add input{ flex:1 1 140px; min-width:0; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:'Inter',sans-serif; font-size:12px; padding:9px 10px; outline:none; }
@@ -1744,7 +1745,7 @@ body:not(.hsia-staff) .roster-rowtools{ display:none !important; }
 body:not(.roster-editing) .roster-addrow,
 body:not(.roster-editing) .roster-rowtools,
 body:not(.roster-editing) #abControls{ display:none !important; }
-
+#abControls{ display:none !important; }
 .iflow-save-row:not(.is-editing) .fr-dbimport:not(#iflowAdjEditBtn):not(#iflowVccEditBtn):not(#vccExtraEditBtn):not(#iflowTwrEditBtn):not(#iflowRccEditBtn):not(#iflowAccEditBtn):not(#iflowOthersEditBtn):not(#freqEditBtn){ display:none !important; }
 body:not(.np-editing) #npAddBtn,
 body:not(.np-editing) .np-chip-rename,
@@ -26262,20 +26263,32 @@ window.HSIA_APP_SIM = { mount: mount };
       var o = isOff(p, pl), on = !o && st === cur;
       return '<div class="ab-chip' + (on ? ' live' : '') + (o ? ' off' : '') + (ed ? ' ed' : '') + '" data-g="' + g + '" data-i="' + i + '">' + esc(p.n) + (o ? '<small>Off</small>' : '') + (window.hsiaSbTag ? window.hsiaSbTag(p.n) : '') + (ed ? '<span class="ab-x">✕</span>' : '') + '</div>';
     }
+    if(ed && body.contains(document.activeElement) && document.activeElement.classList.contains('ab-names')) return;
+    function chipsOf(g){
+      if(g === 'sato') return SATO.map(function(nm, i){ return oc({ n:nm, off:[] }, 'sato', i, 'SATO / Admin'); }).join('');
+      if(g === 'day') return ST.day.map(function(p, i){ return oc(p, 'day', i, 'Aero Billing'); }).join('');
+      return ST[g].map(function(p, i){ return chip(p, g, i, pl[g]); }).join('');
+    }
+    body._chipsOf = chipsOf;
+    function box(g, hint, row){
+      var names = g === 'sato' ? SATO : ST[g].map(function(p){ return p.n; }), txt = names.join(', ');
+      return '<div class="ab-grp"><div class="ab-chips' + (row ? ' row' : '') + '" data-chips="' + g + '">' + chipsOf(g) + '</div>'
+        + (ed ? '<textarea class="ab-names" data-list="' + g + '" rows="' + Math.max(2, Math.ceil(txt.length / (row ? 34 : 12))) + '" placeholder="' + hint + '" autocomplete="off">' + esc(txt) + '</textarea>' : '') + '</div>';
+    }
     var h = '<tr class="ab-sep"><td class="roster-pos"><div class="ab-lbl" data-l="ab"><span data-p="0">' + esc(LBL.ab[0]) + '</span><small data-p="1">' + esc(LBL.ab[1]) + '</small></div></td>';
     for(var k = 0; k < 5; k++){
       var gs = at[k];
-      h += gs ? '<td><div class="ab-chips">' + gs.map(function(g){ return ST[g].map(function(p, i){ return chip(p, g, i, pl[g]); }).join(''); }).join('') + '</div></td>' : '<td class="ab-empty">—</td>';
+      h += gs ? '<td>' + gs.map(function(g){ return box(g, 'নাম, নাম', false); }).join('') + '</td>' : '<td class="ab-empty">—</td>';
     }
     h += '</tr>';
     function oc(p, g, i, tag){
       var o = isOff(p, pl);
       return '<div class="ab-chip' + (office && !o ? ' live' : '') + (o ? ' off' : '') + (ed ? ' ed' : '') + '" data-g="' + g + '" data-i="' + i + '">' + esc(p.n) + '<small>' + (o ? 'Off' : tag) + '</small>' + (window.hsiaSbTag ? window.hsiaSbTag(p.n) : '') + (ed ? '<span class="ab-x">✕</span>' : '') + '</div>';
     }
-    h += '<tr class="ab-sep"><td class="roster-pos"><div class="ab-lbl" data-l="off"><span data-p="0">' + esc(LBL.off[0]) + '</span><small data-p="1">' + esc(LBL.off[1]) + '</small></div></td><td class="ab-span" colspan="5"><div class="ab-chips row">'
-      + ST.day.map(function(p, i){ return oc(p, 'day', i, 'Aero Billing'); }).join('')
-      + SATO.map(function(nm, i){ return oc({ n:nm, off:[] }, 'sato', i, 'SATO / Admin'); }).join('')
-      + '</div></td></tr>';
+    h += '<tr class="ab-sep"><td class="roster-pos"><div class="ab-lbl" data-l="off"><span data-p="0">' + esc(LBL.off[0]) + '</span><small data-p="1">' + esc(LBL.off[1]) + '</small></div></td><td class="ab-span" colspan="5">'
+      + box('day', 'Aero Billing (Day): নাম, নাম', true)
+      + box('sato', 'SATO / Admin: নাম, নাম', true)
+      + '</td></tr>';
     var sig = h + cur + ed + office + cc.M + cc.A + iso;
     if(body._sig !== sig){ body._sig = sig; body.innerHTML = h; }
     body.setAttribute('data-ed', ed ? '1' : '0');
@@ -26284,6 +26297,24 @@ window.HSIA_APP_SIM = { mount: mount };
   render();
   setInterval(function(){ if(!document.querySelector('.hsia-full')) render(); }, 1000);
 
+
+  body.addEventListener('input', function(e){
+    var ta = e.target; if(!ta.classList.contains('ab-names') || !editOn('ab')) return;
+    var g = ta.getAttribute('data-list'), names = ta.value.split(/[,\n]/).map(function(x){ return x.trim(); }).filter(Boolean);
+    if(g === 'sato'){ SATO.length = 0; names.forEach(function(n){ SATO.push(n); }); ssave(); }
+    else {
+      var old = ST[g].slice();
+      ST[g] = names.map(function(n, i){
+        var p = old.filter(function(o){ return o.n === n; })[0] || (old.length === names.length ? old[i] : null);
+        return { n:n, off:p ? (p.off || []).slice() : [] };
+      });
+      save();
+    }
+    body.querySelector('[data-chips="' + g + '"]').innerHTML = body._chipsOf(g);
+  });
+  body.addEventListener('focusout', function(e){
+    if(e.target.classList.contains('ab-names')) setTimeout(function(){ body._sig = ''; render(); }, 250);
+  });
 
   function gate(){ return isStaff(); }
   var abBtn = document.getElementById('abAddBtn');
