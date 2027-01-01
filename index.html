@@ -27330,9 +27330,10 @@ body>#myTeamPanel .picker-row{display:flex;flex-wrap:wrap;justify-content:center
 #hsNav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:26px;background:none;color:var(--muted);font:700 11px sans-serif}
 #hsNav button.on{background:var(--panel-2);color:var(--gold-soft)}
 body.hs-nav #hsNav{display:flex} body.hs-nav{padding-bottom:84px!important}
-body.hs-nav:not([data-tab=home]) .wrap>:not(#rosterCardOuter), body.hs-nav:not([data-tab=home]) footer,
+body.hs-nav:not([data-tab=home]) #viewToggle, body.hs-nav:not([data-tab=home]) .wrap>:not(#rosterCardOuter), body.hs-nav:not([data-tab=home]) footer,
 body.hs-nav:not([data-tab=roster]) #rosterCardOuter, body.hs-nav:not([data-tab=info]) #infoflowCardOuter,
 body.hs-nav:not([data-tab=maps]) #mapCardOuter, body.hs-nav:not([data-tab=tracker]) #flightrCardOuter{display:none!important}
+#hsNav{max-width:560px;margin:0 auto} #hsGroupBtn{display:flex;justify-content:space-between;width:100%;box-sizing:border-box;margin:10px 0;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:700 13px sans-serif}
 #hsTheme{margin:14px 0;color:var(--text);font:600 13px sans-serif} #hsTheme button, #hsTheme select{margin:4px 6px 4px 0;padding:9px 13px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text)}
 #hsTheme button.on{outline:2px solid var(--gold-soft)} #hsTheme label{display:block;margin-top:8px}
 #hsGreet{display:none;text-align:center;font:800 15px sans-serif;color:var(--gold);margin:4px 0}
@@ -27353,8 +27354,8 @@ body.hs-nav:not([data-tab=maps]) #mapCardOuter, body.hs-nav:not([data-tab=tracke
     ['2027-05-20','#8A6223','বুদ্ধ পূর্ণিমার শুভেচ্ছা'],['2027-06-16','#3F4A55','আশুরা',1],['2027-08-15','#0E6B45','ঈদে মিলাদুন্নবী',1],['2027-08-25','#1F5FA8','জন্মাষ্টমীর শুভেচ্ছা'],
     ['2027-10-09','#1F5FA8','শারদীয় শুভেচ্ছা'],['2027-10-10','#1F5FA8','শারদীয় শুভেচ্ছা']];
   function occasion(){
-    var off=+get('HSIA_MOON','0'), now=new Date();
-    for(var i=0;i<OCC.length;i++){ var o=OCC[i], d=new Date(now); if(o[3]) d.setDate(d.getDate()-off);
+    var now=new Date();
+    for(var i=0;i<OCC.length;i++){ var o=OCC[i], d=now;
       var md=('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); if(o[0]===md||o[0]===d.getFullYear()+'-'+md) return o; }
     return null;
   }
@@ -27401,13 +27402,21 @@ body.hs-nav:not([data-tab=maps]) #mapCardOuter, body.hs-nav:not([data-tab=tracke
   var greet=document.createElement('div'); greet.id='hsGreet'; var hd=document.querySelector('header'); hd.parentNode.insertBefore(greet,hd);
   function settings(){
     var box=document.querySelector('#settingsModalOverlay .modal-box'); if(!box) return;
-    var el=$('hsTheme'); if(!el){ el=document.createElement('div'); el.id='hsTheme'; box.appendChild(el); }
-    var th=get('HSIA_THEME','dark'), lv=get('HSIA_LIGHT','A'), moon=get('HSIA_MOON','0');
+    var grp=$('hsGroup');
+    if(!grp){
+      var head=document.createElement('button'); head.type='button'; head.id='hsGroupBtn'; head.innerHTML='<span>🎨 Color &amp; Theme settings</span><span>▾</span>';
+      grp=document.createElement('div'); grp.id='hsGroup'; grp.style.display='none';
+      var first=$('settingsTitle'); box.insertBefore(head,first); box.insertBefore(grp,first);
+      ['settingsTitle','targetRow','moreColorsBtn','moreColorsBox','resetColors'].forEach(function(id){ if($(id)) grp.appendChild($(id)); });
+      var wheel=box.querySelector('.wheel-area'); if(wheel) grp.appendChild(wheel);
+      head.onclick=function(e){ e.stopPropagation(); var open=grp.style.display==='none'; grp.style.display=open?'block':'none'; head.lastChild.textContent=open?'▴':'▾'; if(open) window.dispatchEvent(new Event('resize')); };
+    }
+    var el=$('hsTheme'); if(!el){ el=document.createElement('div'); el.id='hsTheme'; grp.appendChild(el); }
+    var th=get('HSIA_THEME','dark'), lv=get('HSIA_LIGHT','A');
     function b(k,v,t,on){ return '<button type="button" data-k="'+k+'" data-v="'+v+'"'+(on?' class="on"':'')+'>'+t+'</button>'; }
     el.innerHTML='<div>Theme</div>'+b('HSIA_THEME','light','☀️ Light',th==='light')+b('HSIA_THEME','dark','🌙 Dark',th==='dark')
       +(th==='light'?'<div>'+Object.keys(LIGHT).map(function(k){return b('HSIA_LIGHT',k,LIGHT[k][0],lv===k)}).join('')+'</div>':'')
-      +'<label><input type="checkbox" id="hsAuto"'+(get('HSIA_AUTO2','0')==='1'?' checked':'')+'> অকেশন থিম স্বয়ংক্রিয়</label>'
-      +'<label>চাঁদনির্ভর তারিখ ঠিক করুন <select id="hsMoon">'+[-1,0,1].map(function(n){return '<option value="'+n+'"'+(String(n)===moon?' selected':'')+'>'+(n>0?'+':'')+n+' দিন</option>'}).join('')+'</select></label>';
+      +'<label><input type="checkbox" id="hsAuto"'+(get('HSIA_AUTO2','0')==='1'?' checked':'')+'> অকেশন থিম স্বয়ংক্রিয়</label>';
     if(admin()) el.insertAdjacentHTML('beforeend','<button type="button" id="hsAll">📢 এই থিম সবার জন্য সেট করুন</button><div id="hsAllMsg"></div>');
     var all=$('hsAll'); if(all) all.onclick=function(e){
       e.stopPropagation(); var r=ref(), msg=$('hsAllMsg');
@@ -27417,7 +27426,10 @@ body.hs-nav:not([data-tab=maps]) #mapCardOuter, body.hs-nav:not([data-tab=tracke
     };
     el.querySelectorAll('button[data-k]').forEach(function(x){ x.onclick=function(e){ e.stopPropagation(); put(x.getAttribute('data-k'),x.getAttribute('data-v')); apply(); settings(); }; });
     $('hsAuto').onchange=function(){ put('HSIA_AUTO2',this.checked?'1':'0'); apply(); };
-    $('hsMoon').onchange=function(){ put('HSIA_MOON',this.value); apply(); };
+    if(window.hsiaIsModerator&&window.hsiaIsModerator()){
+      el.insertAdjacentHTML('beforeend','<button type="button" id="hsImg">🖼️ অকেশন থিম ছবি</button>');
+      $('hsImg').onclick=function(e){ e.stopPropagation(); $('ocSheet').style.display='flex'; };
+    }
   }
   // Admin's choice for everyone: applied once per publish, each person can still change their own afterwards
   function admin(){ return !!(window.hsiaRole&&window.hsiaRole()==='admin'); }
@@ -27445,8 +27457,7 @@ body.hs-nav:not([data-tab=maps]) #mapCardOuter, body.hs-nav:not([data-tab=tracke
     };
     nav.appendChild(b);
   });
-  function phone(){ var m=$('modeMobileBtn'); document.body.classList.toggle('hs-nav',!!m&&m.classList.contains('active')); }
-  new MutationObserver(phone).observe($('modeMobileBtn'),{attributes:true,attributeFilter:['class']}); phone();
+  document.body.classList.add('hs-nav'); if($('ocBtn')) $('ocBtn').remove();
   apply(); setInterval(apply,60000);
 })();
 </script>
