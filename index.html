@@ -466,7 +466,7 @@ Output rule (owner request): after any change to this file, always deliver BOTH 
   .rl-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; margin-bottom:6px; }
   .rl-who{ min-width:0; display:flex; flex-direction:column; } .rl-who b{ font-size:13.5px; overflow-wrap:anywhere; } .rl-who span{ font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
   .rl-row select{ flex:0 0 auto; background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 6px; font-size:12.5px; }
-  body:not(.hsia-staff) #exReqOpenBtn{ display:none !important; }    
+  body:not(.hsia-staff):not(.hsia-tabadmin) #exReqOpenBtn{ display:none !important; }    
   .xmode-off #exchangeDate, .xmode-off .dfmt, .xmode-off .xpos-wrap, .xmode-off #exchangeNightHalf, .xmode-off #exchangeSubName, .xmode-off #exchangeConfirmBtn, .xmode-nosub #exchangeSubName{ display:none !important; }
   .xbtn-row{ display:flex; gap:5px; width:100%; flex:0 0 100%; }
   .xbtn-row .xbtn{ flex:1 1 auto; min-width:0; padding:10px 3px; font-size:11px; letter-spacing:-0.1px; white-space:nowrap; overflow:hidden; text-align:center; }
@@ -3027,7 +3027,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
         </div>
         <div class="datestr" id="datestr">&nbsp;</div>
       </div>
-      <button type="button" class="tc-icon-btn" id="timeConvertIconBtn" title="Converts: Important PDF &amp; Time Converter">
+      <button type="button" class="tc-icon-btn" id="timeConvertIconBtn" title="Converts: Time Converter">
         <svg viewBox="0 0 24 24" width="30" height="30" fill="none">
           <g class="gB"><circle cx="15.5" cy="15" r="6.6" stroke="#9a9a9a" stroke-width="1.4"></circle>
             <g class="hB"><path class="tc-h2" d="M15.5 11V15" stroke="#9a9a9a" stroke-width="1.3" stroke-linecap="round"></path><path d="M15.5 15l2 1.1" stroke="#9a9a9a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path></g></g>
@@ -3721,7 +3721,7 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
       </div>
       <div class="imp-hero" id="impPdfHead" role="button" tabindex="0">
         <span class="imp-ic">📄</span>
-        <span class="imp-tx"><b>Important PDF</b><span>ফর্ম ও জরুরি ডকুমেন্ট</span></span>
+        <span class="imp-tx"><b>Forms &amp; PDF</b></span>
         <button type="button" id="impPdfBtn" class="imp-cv" title="দেখান/লুকান">▾</button>
       </div>
       <div id="impPdfList" style="display:none;"></div>
@@ -3780,14 +3780,15 @@ html:not(.hsia-ready) #dutyTickerRecenter{ visibility:hidden; }
     { key:'cl', title:'CL Form', file:'cl-form.pdf', name:'CL-Form.pdf' },
     { key:'ex', title:'Exchange Form', file:'exchange-form.pdf', name:'Exchange-Form.pdf' },
     { key:'noc', title:'NOC' },
-    { key:'earned', title:'অর্জিত ছুটির আবেদন (CSC-2/A)', file:'earned-leave-form.pdf', name:'Earned-Leave-Form.pdf' },
-    { key:'abroad', title:'বিদেশ ভ্রমণের আবেদন (CA/Pro-3)', file:'foreign-travel-form.pdf', name:'Foreign-Travel-Form.pdf' },
-    { key:'others', title:'Others', folder:true, items:[] }
+    { key:'others', title:'Others', folder:true, items:[
+      { key:'earned', title:'অর্জিত ছুটির আবেদন (CSC-2/A)', file:'earned-leave-form.pdf', name:'Earned-Leave-Form.pdf' },
+      { key:'abroad', title:'বিদেশ ভ্রমণের আবেদন (CA/Pro-3)', file:'foreign-travel-form.pdf', name:'Foreign-Travel-Form.pdf' }
+    ] }
   ];
   function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
   function formItem(f){
     if(f.folder) return '<div class="imp-item" data-k="' + f.key + '"><button type="button" class="imp-h"><span>📁 ' + f.title + '</span><span>▾</span></button>'
-      + '<div class="imp-sub">' + f.items.map(function(it){ return '<div class="imp-item" data-k="' + it.key + '"><button type="button" class="imp-h"><span>📝 ' + it.title + '</span><span>▾</span></button><div class="imp-act"><button type="button" data-edit="' + it.key + '">✏️ Edit</button></div></div>'; }).join('') + '</div></div>';
+      + '<div class="imp-sub">' + f.items.map(formItem).join('') + '</div></div>';
     if(f.key === 'blank') return '<div class="imp-item" data-k="blank"><button type="button" class="imp-h"><span>📝 ' + f.title + '</span><span>▾</span></button>'
       + '<div class="imp-act"><button type="button" data-edit="blank">✏️ Edit</button>'
       + '<button type="button" data-scan="blank" aria-label="Scan page" title="Scan page" style="flex:0 0 52px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button></div></div>';
@@ -9253,7 +9254,23 @@ async function adminGoogleSignIn(){
     return false;
   }
 }
+/* tab admins: full access to their own Duty Roster tab only */
+window.__hsiaTabHit = null;
+['pointerdown','click'].forEach(ev=> document.addEventListener(ev, e=>{
+  window.__hsiaTabHit = e.target;
+  if(window.__hsiaTabAdmin && !window.hsiaTabOk()) document.body.classList.remove('roster-editing');
+}, true));
+window.hsiaTabCol = function(){ return document.getElementById({rosterCtrl:'rosterCtrlCol', roster:'rosterAsstCol', rosterComm:'rosterCommCol'}[window.__hsiaTabAdmin] || ''); };
+window.hsiaTabActive = function(){ const c = window.hsiaTabCol(); return !!c && c.classList.contains('rost-active'); };
+window.hsiaTabOk = function(){
+  const c = window.hsiaTabCol(), card = c && c.closest('.cardpanel');
+  return !!card && window.hsiaTabActive() && card.contains(window.__hsiaTabHit);
+};
 function adminGate(unlockInputs){
+  if(!rosterUnlocked && !(window.hsiaIsModerator && window.hsiaIsModerator()) && window.hsiaTabOk()){
+    if(unlockInputs) window.hsiaTabCol().querySelectorAll('input, textarea').forEach(i=>{ i.readOnly = false; });
+    return true;
+  }
 
   if(rosterUnlocked || (window.hsiaIsModerator && window.hsiaIsModerator())){
     if(rosterUnlocked) rememberAdmin();
@@ -9726,9 +9743,9 @@ function rosterLabelFor(key){ return key === 'th' ? 'Traffic Hand' : key === 'mr
 try{ if(typeof applyColors === 'function') applyColors(); }catch(e){}
 try{ if(typeof tick === 'function') tick(); }catch(e){}
 
-function saveRoster(r){ saveRosterGeneric(ROSTER_KEY, r); pushRosterToFirebaseDebounced(); try{ rosterHistNote(); }catch(e){} }
-function saveRosterCtrl(r){ saveRosterGeneric(ROSTER_CTRL_KEY, r); pushRosterCtrlToFirebaseDebounced(); try{ rosterHistNote(); }catch(e){} }
-function saveRosterComm(r){ saveRosterGeneric(ROSTER_COMM_KEY, r); pushRosterCommToFirebaseDebounced(); try{ rosterHistNote(); }catch(e){} }
+function saveRoster(r){ if(window.__hsiaTabAdmin && window.__hsiaTabAdmin !== 'roster' && !rosterUnlocked) return; saveRosterGeneric(ROSTER_KEY, r); pushRosterToFirebaseDebounced(); try{ rosterHistNote(); }catch(e){} }
+function saveRosterCtrl(r){ if(window.__hsiaTabAdmin && window.__hsiaTabAdmin !== 'rosterCtrl' && !rosterUnlocked) return; saveRosterGeneric(ROSTER_CTRL_KEY, r); pushRosterCtrlToFirebaseDebounced(); try{ rosterHistNote(); }catch(e){} }
+function saveRosterComm(r){ if(window.__hsiaTabAdmin && window.__hsiaTabAdmin !== 'rosterComm' && !rosterUnlocked) return; saveRosterGeneric(ROSTER_COMM_KEY, r); pushRosterCommToFirebaseDebounced(); try{ rosterHistNote(); }catch(e){} }
 
 function flashRosterSaved(msg){
   const chip = document.getElementById('rosterSavedChip');
@@ -14627,6 +14644,7 @@ function exMyNames(){
 }
 function exIsMe(name){ const n = exNormName(name); return !!n && exMyNames().indexOf(n) !== -1; }
 function exIsAdmin(){ return !!rosterUnlocked || !!(window.hsiaIsModerator && window.hsiaIsModerator()); }
+function exReqCanAct(q){ return exIsAdmin() || !!(q && window.__hsiaTabAdmin && q.table === window.__hsiaTabAdmin); }
 function exReqKindLabel(k){ return k === 'cl' ? 'CL' : k === 'special' ? 'EL / Special' : 'Exchange'; }
 function exReqTitle(q){ return (q.kind === 'special' && q.spType) ? q.spType : exReqKindLabel(q.kind); }
 function exReqDates(q){ return String(q.dateKey) + ((q.dateTo && q.dateTo > q.dateKey) ? ' \u2192 ' + q.dateTo : ''); }
@@ -14644,7 +14662,7 @@ function exAfterApply(){
 }
 
 function exReqApply(q){
-  if(!q || q.status !== 'approved' || q.applied || !exIsAdmin()) return false;
+  if(!q || q.status !== 'approved' || q.applied || !exReqCanAct(q)) return false;
   if(exReqAppliedSet().has(q.id)) return false;
   const dk = q.dateKey, sub = String(q.subName || '').trim();
   const base = { table:q.table, pos:q.pos, team:+q.team, who:q.who };
@@ -14752,7 +14770,7 @@ function exReqSubRespond(id, accept){
 }
 
 function exReqAdminDecide(id, accept, opts){
-  const q = EX_REQUESTS[id]; if(!q || !exReqOpen(q) || !exIsAdmin()) return;
+  const q = EX_REQUESTS[id]; if(!q || !exReqOpen(q) || !exReqCanAct(q)) return;
   opts = opts || {};
   q.admin = { status: accept ? 'approved' : 'rejected', at: Date.now() };
   const patch = { admin:q.admin };
@@ -14775,7 +14793,7 @@ function exReqCancel(id){
 }
 
 function exReqOpenAssign(id){
-  const q = EX_REQUESTS[id]; if(!q || !exIsAdmin()) return;
+  const q = EX_REQUESTS[id]; if(!q || !exReqCanAct(q)) return;
   window._exReqAssignId = id; window._exReqAssignDate = q.dateKey; window._pendingClAfterPick = false;
   if(_XP_TABS.some(t=> t[0] === q.table)) _xpTab = q.table;
   const qEl = document.getElementById('exchangePickerSearch'); if(qEl) qEl.value = '';
@@ -14786,7 +14804,7 @@ function exReqOpenAssign(id){
 
 function exReqNeedsAction(){
   return Object.values(EX_REQUESTS).filter(q=>
-    (q.status === 'sub' && exIsMe(q.subName)) || (exIsAdmin() && exReqOpen(q)));
+    (q.status === 'sub' && exIsMe(q.subName)) || (exReqCanAct(q) && exReqOpen(q)));
 }
 function exReqNotifyCheck(){
   const s = loadAuthSession(), admin = exIsAdmin();
@@ -14842,7 +14860,7 @@ function exReqRender(){
   const s = loadAuthSession(), admin = exIsAdmin();
   const esc = _xEsc;
   let top = '';
-  if(!admin) top = '<div class="exr-actions" style="margin:0 0 4px;"><button type="button" data-act="adminlogin">\uD83D\uDD11 Admin login</button></div>';
+  if(!admin && !window.__hsiaTabAdmin) top = '<div class="exr-actions" style="margin:0 0 4px;"><button type="button" data-act="adminlogin">\uD83D\uDD11 Admin login</button></div>';
   if(!s && !admin){ box.innerHTML = top + '<div class="exr-empty">Log in (\u2699\uFE0F Settings) to send or confirm exchange / CL requests.</div>'; return; }
   const all = Object.values(EX_REQUESTS).sort((a,b)=> (b.createdAt || 0) - (a.createdAt || 0));
   const mineId = s ? String(s.identifier) : '';
@@ -14853,7 +14871,7 @@ function exReqRender(){
     const steps = (q.kind === 'exchange' ? 'Substitute <b>' + esc(q.subName) + '</b> ' + mark(q.sub && q.sub.status) + ' \u2192 ' : '') + 'Admin ' + mark(q.admin && q.admin.status);
     let acts = '';
     if(subAsk(q)) acts += '<button class="ok" data-act="subyes" data-id="' + q.id + '">Confirm</button><button class="no" data-act="subno" data-id="' + q.id + '">Decline</button>';
-    if(admin && exReqOpen(q)){
+    if(exReqCanAct(q) && exReqOpen(q)){
       if(q.kind === 'exchange') acts += '<button class="ok" data-act="aok" data-id="' + q.id + '">' + (q.status === 'sub' ? 'Approve anyway' : 'Approve') + '</button>';
       else acts += '<button class="ok" data-act="avac" data-id="' + q.id + '">Approve \u00b7 leave vacant</button><button class="ok" data-act="aassign" data-id="' + q.id + '">Approve \u00b7 assign someone</button>';
       acts += '<button class="no" data-act="arej" data-id="' + q.id + '">Reject</button>';
@@ -14869,12 +14887,12 @@ function exReqRender(){
       (acts ? '<div class="exr-actions">' + acts + '</div>' : '') + '</div>';
   };
   const askMe = all.filter(subAsk);
-  const forAdmin = admin ? all.filter(q=> exReqOpen(q) && !subAsk(q)) : [];
+  const forAdmin = all.filter(q=> exReqCanAct(q) && exReqOpen(q) && !subAsk(q));
   const shown = new Set(askMe.concat(forAdmin).map(q=> q.id));
   let h = top;
   if(askMe.length) h += '<div class="exr-h">Waiting for your confirmation</div>' + askMe.map(q=> card(q, true)).join('');
-  if(admin) h += '<div class="exr-h">Admin \u00b7 waiting for approval</div>' + (forAdmin.length ? forAdmin.map(q=> card(q, true)).join('') : '<div class="exr-empty">Nothing waiting for approval.</div>');
-  if(!askMe.length && !admin) h += '<div class="exr-empty">Nothing waiting for you.</div>';
+  if(admin || window.__hsiaTabAdmin) h += '<div class="exr-h">Admin \u00b7 waiting for approval</div>' + (forAdmin.length ? forAdmin.map(q=> card(q, true)).join('') : '<div class="exr-empty">Nothing waiting for approval.</div>');
+  if(!askMe.length && !admin && !window.__hsiaTabAdmin) h += '<div class="exr-empty">Nothing waiting for you.</div>';
   box.innerHTML = h;
 }
 function exReqAdminLogin(){
@@ -14905,6 +14923,7 @@ function initExReq(){
 }
 
 function exAddMode(){
+  if(window.__hsiaTabAdmin && (document.getElementById('exchangeTable') || {}).value === window.__hsiaTabAdmin) return 'direct';
   if(exIsAdmin()){ requireRosterAuth(); return 'direct'; }
   if(loadAuthSession()) return 'request';
   if(confirm('You are not logged in.\n\nOK = enter the admin password and add it directly\nCancel = log in first (\u2699\uFE0F Settings) to send a request')){
@@ -20576,7 +20595,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
   const dl = dk=>{ const a = String(dk).split('-'); return (+a[2]) + ' ' + MON[+a[1]-1] + ' ' + a[0]; };
   const tl = t=>{ const d = new Date(t + DHAKA_OFFSET); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
   const who = ()=>{ try{ return auditWho(); }catch(e){ return ''; } };
-  const isAdmin = ()=> { try{ return !!rosterUnlocked || !!(window.hsiaIsModerator && window.hsiaIsModerator()); }catch(e){ return false; } };    
+  const isAdmin = ()=> { try{ return !!window.__hsiaTabAdmin || !!rosterUnlocked || !!(window.hsiaIsModerator && window.hsiaIsModerator()); }catch(e){ return false; } };    
 
 
   function rhLoad(){
@@ -21073,7 +21092,7 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
   var SW = 230, PAD = 16, GAP = 12, BIG = 5000;
   var LET = ['A','B','C','D','E'];
   function $(id){ return document.getElementById(id); }
-  function isAdmin(){ try{ return !!rosterUnlocked || !!(window.hsiaIsModerator && window.hsiaIsModerator()); }catch(e){ return false; } }    
+  function isAdmin(){ try{ return !!(window.hsiaTabActive && window.hsiaTabActive()) || !!rosterUnlocked || !!(window.hsiaIsModerator && window.hsiaIsModerator()); }catch(e){ return false; } }    
   function pad2(n){ return String(n).padStart(2, '0'); }
   function selKey(){ return (typeof window._rosterSelKey === 'string' && window._rosterSelKey) ? window._rosterSelKey : todayDateKey(); }
   function dateInfo(){
@@ -23258,7 +23277,7 @@ function dirFor(rk, f){
 
 function getLib(){ try{ var o = JSON.parse(localStorage.getItem(LS_LIB) || '{}'); return o && typeof o === 'object' ? o : {}; }catch(e){ return {}; } }
 function putLib(o){ try{ localStorage.setItem(LS_LIB, JSON.stringify(o)); }catch(e){} }
-function getSet(){ var d = {mode:'auto', need:3, sep:10, dur:10, spd:1, voice:true, cgen:'m', freeze:false, diff:'med', ctl:'ai', ver:3, rate:1, req:true, cnt:{B465:{f:2,r:2},G463:{f:1,r:1},A201:{f:1,r:1}}, on:{B465:true,G463:true,A201:true}}; try{ var o = JSON.parse(localStorage.getItem(LS_SET) || '{}'); for(var k in o) d[k] = o[k]; if(!(o && o.ver >= 3)){ d.freeze = false; } d.ver = 3; if(!d.diff) d.diff = 'med'; if(!o.modeUser) d.mode = 'auto'; }catch(e){} return d; }
+function getSet(){ var d = {mode:'auto', need:3, sep:10, dur:10, spd:1, voice:true, cgen:'m', freeze:false, diff:'med', ctl:'you', ver:3, rate:1, req:true, cnt:{B465:{f:2,r:2},G463:{f:1,r:1},A201:{f:1,r:1}}, on:{B465:true,G463:true,A201:true}}; try{ var o = JSON.parse(localStorage.getItem(LS_SET) || '{}'); for(var k in o) d[k] = o[k]; if(!(o && o.ver >= 3)){ d.freeze = false; } if(!(o && o.ver >= 4)){ d.ctl = 'you'; } d.ver = 4; if(!d.diff) d.diff = 'med'; if(!o.modeUser) d.mode = 'auto'; }catch(e){} return d; }
 function putSet(o){ try{ localStorage.setItem(LS_SET, JSON.stringify(o)); }catch(e){} }
 
 
@@ -26188,7 +26207,7 @@ window.HSIA_APP_SIM = { mount: mount };
   applyZoom();
 })();
 </script>
-</div><div id="pwaBars"></div><div id="pwaOffline" style="display: none;">📴 অফলাইন — শেষ সংরক্ষিত তথ্য</div><script>(function(){ var s = document.createElement('script'); s.src = 'reg.js?v=20261207'; s.async = true; document.body.appendChild(s); })();</script>
+</div><div id="pwaBars"></div><div id="pwaOffline" style="display: none;">📴 অফলাইন — শেষ সংরক্ষিত তথ্য</div><script>(function(){ var s = document.createElement('script'); s.src = 'reg.js?v=2027010103'; s.async = true; document.body.appendChild(s); })();</script>
 
 <script>
 
@@ -27332,7 +27351,15 @@ body>#myTeamPanel .picker-row{display:flex;flex-wrap:wrap;justify-content:center
 body.hs-nav #hsNav{display:flex} body.hs-nav{padding-bottom:84px!important}
 body.hs-nav:not([data-tab=home]) #viewToggle, body.hs-nav:not([data-tab=home]) .wrap>:not(#rosterCardOuter), body.hs-nav:not([data-tab=home]) footer,
 body.hs-nav:not([data-tab=roster]) #rosterCardOuter, body.hs-nav:not([data-tab=info]) #infoflowCardOuter,
-body.hs-nav:not([data-tab=maps]) #mapCardOuter, body.hs-nav:not([data-tab=tracker]) #flightrCardOuter{display:none!important}
+body.hs-nav:not([data-tab=mt]) #mapCardOuter, body.hs-nav:not([data-tab=mt]) #flightrCardOuter, body.hs-nav:not([data-tab=mt]) #hsSub, body.hs-nav:not([data-tab=notice]) #noticeCardOuter,
+body.hs-nav[data-sub=maps] #flightrCardOuter, body.hs-nav[data-sub=tracker] #mapCardOuter{display:none!important}
+#hsSub,#noticeCardOuter{display:none;width:100%;max-width:560px;margin:12px auto;padding:0 16px;box-sizing:border-box}
+body.hs-nav[data-tab=mt] #hsSub{display:flex;gap:8px}
+#hsSub button{flex:1;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font:700 14px sans-serif}
+#hsSub button.on{background:var(--panel-2);color:var(--text);border-color:var(--gold-soft)}
+body.hs-nav[data-tab=notice] #noticeCardOuter{display:block}
+
+#noticePane{color:var(--text)}
 #hsNav{max-width:560px;margin:0 auto} #hsGroupBtn{display:flex;justify-content:space-between;width:100%;box-sizing:border-box;margin:10px 0;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:700 13px sans-serif}
 #hsTheme{margin:14px 0;color:var(--text);font:600 13px sans-serif} #hsTheme button, #hsTheme select{margin:4px 6px 4px 0;padding:9px 13px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text)}
 #hsTheme button.on{outline:2px solid var(--gold-soft)} #hsTheme label{display:block;margin-top:8px}
@@ -27444,16 +27471,31 @@ body.hs-nav:not([data-tab=maps]) #mapCardOuter, body.hs-nav:not([data-tab=tracke
   },3000);
   $('settingsIconBtn').addEventListener('click',function(){ setTimeout(settings,50); });
   // ---- phone mode bottom bar; Home is selected on every load ----
-  var I={home:['Home','M3 11l9-8 9 8v10h-6v-6H9v6H3z'],roster:['Roster','M5 5h14v16H5zM9 3h6v4H9zM8 11h8M8 15h8'],info:['Info','M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7v1'],maps:['Maps','M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14'],tracker:['Tracker','M21 15l-8-4V5a1.5 1.5 0 00-3 0v6l-8 4v2l8-2v4l-2 2 3.5-1 3.5 1-2-2v-4l8 2z']};
+  var I={mt:['Maps/Tracker','M3 6l5-2 5 2v4M3 6v14l5-2 4 1.6M8 4v14M22 12l-8 3.5 3.500 1.500 1.500 3.500z'],roster:['Roster','M5 5h14v16H5zM9 3h6v4H9zM8 11h8M8 15h8'],home:['Home','M3 11l9-8 9 8v10h-6v-6H9v6H3z'],info:['Info','M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7v1'],notice:['Notice Board','M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4']};
   var CARD={roster:'rosterCardOuter',info:'infoflowCardOuter',maps:'mapCardOuter',tracker:'flightrCardOuter'};
+  function openCard(k){ var c=$(CARD[k]); if(c&&c.classList.contains('collapsed')){ var h=c.querySelector('.collapse-head,[id$="Head"]'); if(h) h.click(); } window.scrollTo(0,0); window.dispatchEvent(new Event('resize')); }
+  // Maps/Tracker window: two sub tabs, Maps first
+  var sub=document.createElement('div'); sub.id='hsSub';
+  [['maps','🗺️ Maps'],['tracker','✈️ Tracker']].forEach(function(t){
+    var b=document.createElement('button'); b.type='button'; b.textContent=t[1]; if(t[0]==='maps') b.className='on';
+    b.onclick=function(){ sub.querySelectorAll('button').forEach(function(x){x.className=''}); b.className='on'; document.body.setAttribute('data-sub',t[0]); openCard(t[0]); };
+    sub.appendChild(b);
+  });
+  var mc=$('mapCardOuter'), fc=$('flightrCardOuter'), first=mc.compareDocumentPosition(fc)&2?fc:mc;
+  first.parentNode.insertBefore(sub,first); document.body.setAttribute('data-sub','maps');
+  var notice=document.createElement('section'); notice.id='noticeCardOuter';
+  notice.innerHTML='<div id="noticePane"></div>';
+  first.parentNode.insertBefore(notice,first);
+  // Important PDF (moved as is from the clock icon window) now lives on the Notice Board
+  var pl=$('impPdfList'), ph=$('impPdfHead');
+  if(pl&&ph){ var np=notice.querySelector('#noticePane'); np.appendChild(ph); np.appendChild(pl); }
   var nav=document.createElement('nav'); nav.id='hsNav'; document.body.appendChild(nav); document.body.setAttribute('data-tab','home');
   Object.keys(I).forEach(function(k){
     var b=document.createElement('button'); b.type='button'; if(k==='home') b.className='on';
     b.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="'+I[k][1]+'"/></svg>'+I[k][0];
     b.onclick=function(){
       nav.querySelectorAll('button').forEach(function(x){x.className=''}); b.className='on'; document.body.setAttribute('data-tab',k);
-      var c=$(CARD[k]); if(c&&c.classList.contains('collapsed')){ var h=c.querySelector('.collapse-head,[id$="Head"]'); if(h) h.click(); }
-      window.scrollTo(0,0); window.dispatchEvent(new Event('resize'));
+      openCard(k==='mt'?document.body.getAttribute('data-sub'):k);
     };
     nav.appendChild(b);
   });
