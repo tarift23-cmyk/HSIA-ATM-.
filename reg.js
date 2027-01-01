@@ -139,7 +139,11 @@ function rosterTabs(){
   [['roster','Aerodrome Assistant','ROSTER'],['rosterCtrl','Controllers','ROSTER_CTRL'],['rosterComm','Communication','ROSTER_COMM']].forEach(function(x){ var r=g(x[2]); if(Array.isArray(r)&&r.length) t.push({k:x[0],n:x[1],rows:r}); });
   return t;
 }
-function rosterPick(cb,cx){
+function shiftPick(cb){
+   var o=document.createElement('div'); o.className='ov'; R.appendChild(o);
+   o.innerHTML='<div><div class="ttl">Select shift</div><div style="display:flex;justify-content:space-between;gap:6px">'+['A','B','C','D','E','Other'].map(function(t){ return '<button type="button" class="pk" data-s="'+t+'" style="width:44px;height:44px;padding:0;margin:0;border-radius:50%;text-align:center;font-size:'+(t.length>1?11:16)+'px">'+t+'</button>'; }).join('')+'</div></div>';
+   o.onclick=function(e){ var b=e.target.closest('[data-s]'); if(!b) return; var t=b.dataset.s; o.remove(); cb({team:t==='Other'?'O':t,pos:'',rn:'',oth:''}); };
+ } function rosterPick(cb,cx){
   var o=document.createElement('div'); o.className='ov'; R.appendChild(o); var tabs=rosterTabs(), at=0;
   function s1(){
     var T=tabs[at], rows=T?T.rows:[];
@@ -217,11 +221,11 @@ function signup(m){
   bind(); $('#sb').onclick=function(){ clearDraft(); v='login'; render(); };
   $('#sv').onclick=function(){
     var a=$('#pw1').value; if(!dn(f.ein||'').trim()) return alert('EIN number is required: it is your login ID'); if(a.length<5) return alert('Password must be at least 5 characters'); if(a!==$('#pw2').value) return alert('Passwords do not match'); if(!check()) return;
-    busy=true; firebase.auth().createUserWithEmailAndPassword(f.ein+'@hsia.app','HSIA#'+a).then(function(cr){ savePw(cr.user.uid,a); clearDraft(); f._u=cr.user.uid; f.man=true; commit('draft'); rosterPick(function(sel){ finish(f._u,sel); }); }).catch(function(e){
+    busy=true; firebase.auth().createUserWithEmailAndPassword(f.ein+'@hsia.app','HSIA#'+a).then(function(cr){ savePw(cr.user.uid,a); clearDraft(); f._u=cr.user.uid; f.man=true; commit('draft'); shiftPick(function(sel){ finish(f._u,sel); }); }).catch(function(e){
       if(/email-already-in-use/.test((e&&e.code)||'')){          /* ID was deleted by the admin earlier: the login still exists, so reuse it when the password is the same */
         return firebase.auth().signInWithEmailAndPassword(f.ein+'@hsia.app','HSIA#'+a).then(function(cr){ return ref('hsia_people/profiles/'+cr.user.uid).once('value').then(function(sn){
           if(sn.exists()){ busy=false; alert('An account with this EIN already exists. Please log in.'); return; }
-          savePw(cr.user.uid,a); clearDraft(); f._u=cr.user.uid; f.man=true; commit('draft'); rosterPick(function(sel){ finish(f._u,sel); }); }); })
+          savePw(cr.user.uid,a); clearDraft(); f._u=cr.user.uid; f.man=true; commit('draft'); shiftPick(function(sel){ finish(f._u,sel); }); }); })
           .catch(function(x){ busy=false; alert('This EIN already has a login. Use the SAME password you used before, or ask the admin to delete it from Firebase \u2192 Authentication.'); });
       }
       busy=false; alert(ferr(e)); });
@@ -230,7 +234,7 @@ function signup(m){
 function form(m){
   var em=(U&&U.email)||''; f=P?Object.assign({},P,{_u:U.uid}):/@hsia\.app$/.test(em)?{ein:em.split('@')[0],mail:'',man:true,_u:U.uid}:{mail:em,_u:U.uid}; np={};
   m.innerHTML='<div class="card"><div class="ttl">Registration</div><p class="mut">Fields marked * are required. The admin will review your details.</p>'+fields(f._u)+'<button class="b" id="sv">Save</button></div>';
-  bind(); $('#sv').onclick=function(){ if(check()&&commit('draft')) rosterPick(function(sel){ finish(U.uid,sel); }); };
+  bind(); $('#sv').onclick=function(){ if(check()&&commit('draft')) shiftPick(function(sel){ finish(U.uid,sel); }); };
 }
 function ask(t,val,cb){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div><div class="ttl">${t}</div><input id="at" value="${esc(val)}"><button class="b" id="aok">\u09b8\u09c7\u09ad</button><button class="b gh" id="acx">\u09ac\u09be\u09a4\u09bf\u09b2</button></div>`;R.appendChild(o);const i=o.querySelector('#at');i.focus();o.querySelector('#acx').onclick=()=>o.remove();o.querySelector('#aok').onclick=()=>{const x=i.value.trim();if(x){o.remove();cb(x)}}}
 function sortable(box,sel,hs,done){box.addEventListener('pointerdown',e=>{const h=e.target.closest(hs),it=h&&h.closest(sel);if(!it||it.parentNode!==box)return;e.preventDefault();
@@ -265,15 +269,15 @@ function admin(m){ if(!modOnly&&db.pw===undefined){ db.pw=null; ref('hsia_people
   else if(e.target.id==='bk'){v='home';m.onclick=null;render()}}}
 
 function review(u){f={...db.prof[u],_u:u};const om=(db.prof[u]||{}).mail;np={};const o=document.createElement('div');o.className='ov';
- o.innerHTML=`<div><h3>\u09af\u09be\u099a\u09be\u0987 \u0993 \u0985\u09a8\u09c1\u09ae\u09cb\u09a6\u09a8</h3>${fields(u)}<label>Roster position<button type="button" class="in" id="rp">${esc(tl(f))}</button></label>${modOnly?'':'<label>Role<select id="rl" disabled><option value="">User</option><option value="m">Moderator</option><option value="s">Sub-moderator</option></select></label>'}<label>\u0985\u09cd\u09af\u09be\u09a1\u09ae\u09bf\u09a8 \u09a8\u09cb\u099f (\u09ac\u09be\u09a4\u09bf\u09b2 \u09b9\u09b2\u09c7 \u0987\u0989\u099c\u09be\u09b0 \u09a6\u09c7\u0996\u09ac\u09c7)<input id="nt" value="${esc(f.note)}"></label><button class="b" id="ap">\u2714 Approve</button><button class="b" id="rj" style="background:var(--no);color:#fff">\u2715 Reject</button>${modOnly?'':'<button class="b" id="dl" style="background:#5a1d24;color:#fff">\ud83d\uddd1 Delete this ID</button>'}<button class="b" id="cl" style="background:var(--c);color:var(--t);border:1px solid var(--l)">\u09ac\u09a8\u09cd\u09a7 \u0995\u09b0\u09c1\u09a8</button></div>`;
+ o.innerHTML=`<div><h3>\u09af\u09be\u099a\u09be\u0987 \u0993 \u0985\u09a8\u09c1\u09ae\u09cb\u09a6\u09a8</h3>${fields(u)}<label>Roster position<button type="button" class="in" id="rp">${esc(tl(f))}</button></label>${modOnly?'':'<label>Role<select id="rl" disabled><option value="">User</option><option value="m">Moderator</option><option value="s">Sub-moderator</option><option value="rosterCtrl">Admin (Controllers)</option><option value="roster">Admin (Area)</option><option value="rosterComm">Admin (Communication)</option></select></label>'}<label>\u0985\u09cd\u09af\u09be\u09a1\u09ae\u09bf\u09a8 \u09a8\u09cb\u099f (\u09ac\u09be\u09a4\u09bf\u09b2 \u09b9\u09b2\u09c7 \u0987\u0989\u099c\u09be\u09b0 \u09a6\u09c7\u0996\u09ac\u09c7)<input id="nt" value="${esc(f.note)}"></label><button class="b" id="ap">\u2714 Approve</button><button class="b" id="rj" style="background:var(--no);color:#fff">\u2715 Reject</button>${modOnly?'':'<button class="b" id="dl" style="background:#5a1d24;color:#fff">\ud83d\uddd1 Delete this ID</button>'}<button class="b" id="cl" style="background:var(--c);color:var(--t);border:1px solid var(--l)">\u09ac\u09a8\u09cd\u09a7 \u0995\u09b0\u09c1\u09a8</button></div>`;
  R.appendChild(o);bind();
- let r0=null; if(!modOnly){ Promise.all([ref('hsia_private/mods/'+u).once('value'),ref('hsia_private/submods/'+u).once('value')]).then(x=>{ r0=x[0].val()===true?'m':x[1].val()===true?'s':''; const s=$('#rl'); if(s){ s.value=r0; s.disabled=false; } }).catch(()=>{}); }
+ let r0=null; if(!modOnly){ Promise.all([ref('hsia_private/mods/'+u).once('value'),ref('hsia_private/submods/'+u).once('value'),ref('hsia_private/tabadmins/'+u).once('value')]).then(x=>{ r0=x[0].val()===true?'m':x[2].val()?x[2].val():x[1].val()===true?'s':''; const s=$('#rl'); if(s){ s.value=r0; s.disabled=false; } }).catch(()=>{}); }
  if(modOnly) o.querySelectorAll('input,select,textarea,button.in,.pic button,.pic label').forEach(function(el){ if(el.id!=='nt') el.disabled=true; });
  $('#rp').onclick=()=>rosterPick(sel=>{Object.assign(f,sel);$('#rp').textContent=tl(f)},1);
  if($('#dl')) $('#dl').onclick=()=>{ const p0=db.prof[u]||{}; if(!confirm('Delete ID '+(p0.ein||'')+' ('+(p0.en||p0.bn||'')+') permanently?\n\nProfile, photos, phone, Gmail link and saved password will be removed.\nএই আইডি পুরোপুরি মুছে যাবে।')) return;
   const pm=p0.mail; delete db.prof[u]; delete pics[u]; if(db.pw) delete db.pw[u];
-  W(()=>Promise.all([ref('hsia_people/profiles/'+u).remove(),ref('hsia_people/pics/'+u).remove(),ref('hsia_people/dir/'+u).remove(),ref('hsia_people/phones/'+u).remove(),ref('hsia_people/pw/'+u).remove(),ref('hsia_private/mods/'+u).remove(),ref('hsia_private/submods/'+u).remove(),pm?ref('hsia_people/mail/'+mk(pm)).remove():null])).then(()=>{ o.remove(); cur=''; render(); }); };
- $('#cl').onclick=()=>o.remove();$('#ap').onclick=()=>{if(markInc()&&commit('approved')){publish(f._u,f);if(om&&mk(om)!==mk(f.mail||''))W(()=>ref('hsia_people/mail/'+mk(om)).remove());const s=$('#rl'),nr=s&&!s.disabled?s.value:null;if(nr!==null&&nr!==r0){const id=f._u;W(()=>Promise.all([nr==='m'?ref('hsia_private/mods/'+id).set(true):ref('hsia_private/mods/'+id).remove(),nr==='s'?ref('hsia_private/submods/'+id).set(true):ref('hsia_private/submods/'+id).remove()]))}o.remove();render()}};
+  W(()=>Promise.all([ref('hsia_people/profiles/'+u).remove(),ref('hsia_people/pics/'+u).remove(),ref('hsia_people/dir/'+u).remove(),ref('hsia_people/phones/'+u).remove(),ref('hsia_people/pw/'+u).remove(),ref('hsia_private/mods/'+u).remove(),ref('hsia_private/submods/'+u).remove(),ref('hsia_private/tabadmins/'+u).remove(),pm?ref('hsia_people/mail/'+mk(pm)).remove():null])).then(()=>{ o.remove(); cur=''; render(); }); };
+ $('#cl').onclick=()=>o.remove();$('#ap').onclick=()=>{if(markInc()&&commit('approved')){publish(f._u,f);if(om&&mk(om)!==mk(f.mail||''))W(()=>ref('hsia_people/mail/'+mk(om)).remove());const s=$('#rl'),nr=s&&!s.disabled?s.value:null;if(nr!==null&&nr!==r0){const id=f._u;W(()=>Promise.all([nr==='m'?ref('hsia_private/mods/'+id).set(true):ref('hsia_private/mods/'+id).remove(),(nr==='s'||/^roster/.test(nr))?ref('hsia_private/submods/'+id).set(true):ref('hsia_private/submods/'+id).remove(),/^roster/.test(nr)?ref('hsia_private/tabadmins/'+id).set(nr):ref('hsia_private/tabadmins/'+id).remove()]))}o.remove();render()}};
  $('#rj').onclick=()=>{const n=$('#nt').value.trim();if(!n)return alert('\u0995\u09be\u09b0\u09a3 \u09b2\u09bf\u0996\u09c1\u09a8');if(commit('rejected',n)){unpublish(f._u);o.remove();render()}}}
 /* ---------- routing ---------- */
 function show(on){ R.style.display=on?'block':'none'; }
@@ -298,7 +302,7 @@ function route(){
   }
   if(!Pready){ bar(''); var cs=U&&localStorage.getItem('HSIA_REG_ST_'+U.uid); if(cs){ show(false); cur=''; return; } return screen('load',function(m){ m.innerHTML='<div class="card mut">Loading...</div>'; }); }
   if(!P||v==='form'){ bar(P?statusHtml():''); return screen('form',form); }
-  if(P.st==='draft'){ bar(statusHtml()); if(!R.querySelector('.ov')) rosterPick(function(sel){ finish(U.uid,sel); }); return show(true); }
+  if(P.st==='draft'){ bar(statusHtml()); if(!R.querySelector('.ov')) shiftPick(function(sel){ finish(U.uid,sel); }); return show(true); }
   if(P.st==='approved'){
     /* approved: the green Welcome bar is shown only the first 2 times (6 s each), then never again */
     var wk='HSIA_WELCOME_N_'+(U?U.uid:''), wn=+localStorage.getItem(wk)||0, ws=sessionStorage.getItem('HSIA_WELCOME');
@@ -365,11 +369,12 @@ function setRole(x){ window.__hsiaRegRole=x||''; try{ if(window.hsiaUpdatePrivUI
 var roleOff=null;
 function loadRole(u){
   if(roleOff){ try{ roleOff(); }catch(e){} roleOff=null; }
-  if(!u||u.isAnonymous){ setRole(''); return; }
+  window.__hsiaTabAdmin=''; document.body.classList.remove('hsia-tabadmin'); if(!u||u.isAnonymous){ setRole(''); return; }
   var a=ref('hsia_private/mods/'+u.uid), b=ref('hsia_private/submods/'+u.uid), m=false, s=false, er=function(){ window.__hsiaRoleErr=true; try{ updateAcct(); }catch(e){} };
   /* each role node is handled on its own: one that cannot be read must not block the other */
   window.__hsiaRoleErr=false;
   var up=function(){ setRole(m?'moderator':s?'submoderator':''); };
+  var t=ref('hsia_private/tabadmins/'+u.uid); t.on('value',function(x){ window.__hsiaTabAdmin=x.val()||''; setRole(window.__hsiaRegRole); document.body.classList.toggle('hsia-tabadmin', !!x.val()); try{ window.exReqApplyAll(); window.exReqUiRefresh(); }catch(e){} },function(){});
   var ha=function(x){ m=x.val()===true; up(); }, hb=function(x){ s=x.val()===true; up(); };
   a.on('value',ha,er); b.on('value',hb,er);
   roleOff=function(){ a.off('value',ha); b.off('value',hb); };
@@ -408,7 +413,8 @@ function acctInfo(){
   if(u){
     var nm=(P&&(P.en||P.bn))||u.displayName||u.email||'';
     var pic=(pics[u.uid]||{}).p||'';
-    var rl=window.__hsiaRegRole==='moderator'?' (Moderator)':window.__hsiaRegRole==='submoderator'?' (Sub-moderator)':window.__hsiaRoleErr?' (role পড়া যায়নি)':'';
+    var tn={rosterCtrl:'Controllers',roster:'Area',rosterComm:'Communication'}[window.__hsiaTabAdmin];
+    var rl=tn?' (Admin '+tn+')':window.__hsiaRegRole==='moderator'?' (Moderator)':window.__hsiaRegRole==='submoderator'?' (Sub-moderator)':window.__hsiaRoleErr?' (role পড়া যায়নি)':'';
     return {name:String(nm)+rl,pic:pic};
   }
   try{ if(typeof loadAuthSession==='function'){ var x=loadAuthSession(); if(x&&x.identifier) return {name:String(x.displayName||x.identifier),pic:''}; } }catch(e){}
