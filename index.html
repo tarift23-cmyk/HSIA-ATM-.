@@ -1506,7 +1506,7 @@ body:not(.hsia-priv) .hsia-priv-only{ display:none !important; }
 #iflowTwrTable .twr-x{ display:none; position:absolute; right:8px; top:6px; width:26px; height:26px; border-radius:50%; border:1px solid #b33; background:transparent; color:#f66; font-size:13px; line-height:1; padding:0; cursor:pointer; }
 #iflowTwrColumn:has(.iflow-save-row.is-editing) #iflowTwrTable .twr-x{ display:block; }
 body:not(.hsia-priv) .fr-adminbar,
-body:not(.hsia-priv) .iflow-save-row,
+body:not(.hsia-staff) .iflow-save-row,
 body:not(.hsia-priv) .air-notepad-actions,
 body:not(.hsia-priv) #eqEditBtn{ display:none !important; }
 body:not(.hsia-priv) .fr-manualform:has(#eqEditBtn){ display:none !important; }
@@ -27461,4 +27461,5 @@ body.hs-nav:not([data-tab=maps]) #mapCardOuter, body.hs-nav:not([data-tab=tracke
   apply(); setInterval(apply,60000);
 })();
 </script>
+<style>body.hs-nav{ height:auto!important; min-height:100vh; padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important; } body.hs-nav #rosterCardOuter, body.hs-nav #infoflowCardOuter, body.hs-nav #mapCardOuter, body.hs-nav #flightrCardOuter, body.hs-nav .wrap{ margin-bottom:24px!important; } body.hs-nav #settingsModalOverlay{ z-index:9500!important; }</style>
 </body></html>
